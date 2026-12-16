@@ -1,0 +1,1324 @@
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Banknote,
+  Building2,
+  Calendar,
+  Camera,
+  CheckCircle2,
+  Clock,
+  Edit3,
+  ExternalLink,
+  FileDown,
+  FileText,
+  Globe2,
+  History,
+  Home,
+  ImageOff,
+  Link2,
+  Loader2,
+  MapPin,
+  Maximize2,
+  Package,
+  Play,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  Truck,
+  Upload,
+  UserMinus,
+  X,
+  XCircle,
+} from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { parseApiError } from '../api/errors'
+import type { ParsedApiError } from '../api/errors'
+import {
+  completeDeliveryApi,
+  downloadShipmentInvoiceApi,
+  failDeliveryApi,
+  getDeliveryPhotoBlobApi,
+  getShipmentByIdApi,
+  getShipmentHistoryApi,
+  startRouteApi,
+  unassignDriverApi,
+  updateShipmentStatusApi,
+  uploadDeliveryPhotoApi,
+} from '../api/shipmentsApi'
+import { ErrorAlert } from '../components/ErrorAlert'
+import { ShipmentFormModal } from '../components/ShipmentFormModal'
+import { SmartDispatchModal } from '../components/SmartDispatchModal'
+import { useAuth } from '../context/AuthContext'
+import type { ShipmentHistoryItem, ShipmentResponse } from '../types/api'
+import {
+  PRIORITY_BADGE_STYLES,
+  STATUS_BADGE_STYLES,
+  STATUS_DOT_STYLES,
+  formatDateTime,
+  formatMoney,
+  formatTimeShort,
+} from '../utils/shipmentStyles'
+
+const ALLOWED_POD_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const MAX_POD_FILE_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB
+
+function isExternalHttpUrl(url: string | null | undefined): boolean {
+  if (!url) return false
+  return /^https?:\/\//i.test(url.trim())
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+export function ShipmentDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const shipmentId = Number(id)
+  const { role, getStatusLabel } = useAuth()
+  const isAdminOrDispatcher = role === 'ADMIN' || role === 'DISPATCHER'
+
+  const [shipment, setShipment] = useState<ShipmentResponse | null>(null)
+  const [history, setHistory] = useState<ShipmentHistoryItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [downloadingPdf, setDownloadingPdf] = useState(false)
+  const [error, setError] = useState<ParsedApiError | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const [dispatchModalOpen, setDispatchModalOpen] = useState(false)
+  const [editModalOpen, setEditModalOpen] = useState(false)
+
+  // Çatdırılma tamamlama (POD) modalı
+  const [podModalOpen, setPodModalOpen] = useState(false)
+  const [receiverName, setReceiverName] = useState('')
+  const [deliveryNote, setDeliveryNote] = useState('')
+  const [podPhotoTab, setPodPhotoTab] = useState<'upload' | 'url'>('upload')
+  const [deliveryPhotoUrl, setDeliveryPhotoUrl] = useState('')
+  const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null)
+  const [selectedPhotoPreviewUrl, setSelectedPhotoPreviewUrl] = useState<string | null>(null)
+  const [photoFileError, setPhotoFileError] = useState<string | null>(null)
+  const [podModalError, setPodModalError] = useState<ParsedApiError | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  // POD şəkil göstərmə (Axios blob və ya xarici link) + Lightbox
+  const [podBlobUrl, setPodBlobUrl] = useState<string | null>(null)
+  const [podPhotoLoading, setPodPhotoLoading] = useState(false)
+  const [podPhotoLoadError, setPodPhotoLoadError] = useState<string | null>(null)
+  const [externalPhotoError, setExternalPhotoError] = useState(false)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+
+  // Uğursuz çatdırılma səbəb modalı
+  const [failModalOpen, setFailModalOpen] = useState(false)
+  const [failReason, setFailReason] = useState('')
+  const [failReasonError, setFailReasonError] = useState('')
+
+  const showToast = (msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => setToast(null), 3500)
+  }
+
+  const loadData = useCallback(async () => {
+    if (!Number.isFinite(shipmentId) || shipmentId <= 0) {
+      setError({
+        status: 400,
+        errorTitle: 'Yanlış ID',
+        message: 'Yük ID-si düzgün deyil.',
+        fieldErrors: {},
+        isRateLimited: false,
+        retryAfterSeconds: null,
+        isNetworkError: false,
+      })
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    try {
+      const [detail, hist] = await Promise.all([
+        getShipmentByIdApi(shipmentId),
+        getShipmentHistoryApi(shipmentId),
+      ])
+      setShipment(detail)
+      setHistory(hist)
+    } catch (err) {
+      setError(parseApiError(err))
+    } finally {
+      setLoading(false)
+    }
+  }, [shipmentId])
+
+  useEffect(() => {
+    void loadData()
+  }, [loadData])
+
+  // Modalda seçilmiş fayl üçün lokal önizləmə URL-ni idarə et və yaddaşı təmizlə
+  useEffect(() => {
+    if (!selectedPhotoFile) {
+      setSelectedPhotoPreviewUrl(null)
+      return
+    }
+    const objectUrl = window.URL.createObjectURL(selectedPhotoFile)
+    setSelectedPhotoPreviewUrl(objectUrl)
+    return () => {
+      window.URL.revokeObjectURL(objectUrl)
+    }
+  }, [selectedPhotoFile])
+
+  // Yüklənmiş server POD şəklini Axios blob ilə çək və unmount/dəyişiklikdə URL.revokeObjectURL et
+  useEffect(() => {
+    const photoUrl = shipment?.deliveryPhotoUrl?.trim()
+    setExternalPhotoError(false)
+    setPodPhotoLoadError(null)
+
+    if (!shipment || !photoUrl || isExternalHttpUrl(photoUrl)) {
+      setPodBlobUrl(null)
+      setPodPhotoLoading(false)
+      return
+    }
+
+    let cancelled = false
+    let activeObjectUrl: string | null = null
+    setPodPhotoLoading(true)
+
+    getDeliveryPhotoBlobApi(shipment.id)
+      .then((blob) => {
+        if (cancelled) return
+        activeObjectUrl = window.URL.createObjectURL(blob)
+        setPodBlobUrl(activeObjectUrl)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        const parsed = parseApiError(err)
+        setPodPhotoLoadError(parsed.message || 'Çatdırılma şəkli yüklənə bilmədi.')
+        setPodBlobUrl(null)
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setPodPhotoLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+      if (activeObjectUrl) {
+        window.URL.revokeObjectURL(activeObjectUrl)
+      }
+    }
+  }, [shipment?.id, shipment?.deliveryPhotoUrl])
+
+  // Lightbox açıqkən Escape düyməsi ilə bağla
+  useEffect(() => {
+    if (!lightboxOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [lightboxOpen])
+
+  const refreshHistoryOnly = async () => {
+    try {
+      const hist = await getShipmentHistoryApi(shipmentId)
+      setHistory(hist)
+    } catch {
+      // Tarixçə yenilənməsə də əsas detal artıq yenilənib
+    }
+  }
+
+  const runAction = async (
+    key: string,
+    fn: () => Promise<ShipmentResponse>,
+    successMsg: string,
+  ) => {
+    setActionLoading(key)
+    setError(null)
+    try {
+      const updated = await fn()
+      setShipment(updated)
+      await refreshHistoryOnly()
+      showToast(successMsg)
+    } catch (err) {
+      setError(parseApiError(err))
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const resetPodModal = () => {
+    setPodModalOpen(false)
+    setReceiverName('')
+    setDeliveryNote('')
+    setDeliveryPhotoUrl('')
+    setPodPhotoTab('upload')
+    setSelectedPhotoFile(null)
+    setPhotoFileError(null)
+    setPodModalError(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  const handlePhotoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setPhotoFileError(null)
+    setPodModalError(null)
+    const file = e.target.files?.[0] ?? null
+    if (!file) {
+      setSelectedPhotoFile(null)
+      return
+    }
+    if (!ALLOWED_POD_MIME_TYPES.has(file.type)) {
+      setSelectedPhotoFile(null)
+      setPhotoFileError('Yalnız JPEG, PNG və WEBP formatında şəkillər yüklənə bilər.')
+      e.target.value = ''
+      return
+    }
+    if (file.size > MAX_POD_FILE_SIZE_BYTES) {
+      setSelectedPhotoFile(null)
+      setPhotoFileError('Şəkil ölçüsü maksimum 5 MB ola bilər.')
+      e.target.value = ''
+      return
+    }
+    setSelectedPhotoFile(file)
+  }
+
+  const clearSelectedPhoto = () => {
+    setSelectedPhotoFile(null)
+    setPhotoFileError(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  const handleCompleteDelivery = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setPodModalError(null)
+    setPhotoFileError(null)
+    setActionLoading('complete')
+    setError(null)
+
+    try {
+      let photoUploaded = false
+      if (podPhotoTab === 'upload' && selectedPhotoFile) {
+        await uploadDeliveryPhotoApi(shipmentId, selectedPhotoFile)
+        photoUploaded = true
+      }
+
+      const updated = await completeDeliveryApi(shipmentId, {
+        receiverName: receiverName.trim() || undefined,
+        deliveryNote: deliveryNote.trim() || undefined,
+        deliveryPhotoUrl:
+          podPhotoTab === 'url' && !photoUploaded
+            ? deliveryPhotoUrl.trim() || undefined
+            : undefined,
+      })
+
+      setShipment(updated)
+      await refreshHistoryOnly()
+      resetPodModal()
+      showToast(
+        photoUploaded
+          ? 'Çatdırılma şəkli yükləndi və çatdırılma uğurla tamamlandı!'
+          : 'Çatdırılma uğurla tamamlandı!',
+      )
+    } catch (err) {
+      setPodModalError(parseApiError(err))
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const handleFailDelivery = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!failReason.trim()) {
+      setFailReasonError('Uğursuz çatdırılmanın səbəbi mütləq qeyd edilməlidir.')
+      return
+    }
+    setFailReasonError('')
+    await runAction(
+      'fail',
+      () => failDeliveryApi(shipmentId, failReason.trim()),
+      'Yük uğursuz (FAILED) olaraq qeyd edildi.',
+    )
+    setFailModalOpen(false)
+    setFailReason('')
+  }
+
+  const handleDownloadInvoice = async () => {
+    setDownloadingPdf(true)
+    setError(null)
+    try {
+      const filename = await downloadShipmentInvoiceApi(shipmentId)
+      showToast(`PDF faktura endirildi: ${filename}`)
+    } catch (err) {
+      setError(parseApiError(err))
+    } finally {
+      setDownloadingPdf(false)
+    }
+  }
+
+  const backPath = role === 'DRIVER' ? '/my-shipments' : '/shipments'
+
+  if (loading && !shipment) {
+    return (
+      <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <p className="text-sm text-slate-500">Yük detalları yüklənir...</p>
+      </div>
+    )
+  }
+
+  if (!shipment) {
+    return (
+      <div className="space-y-4">
+        <Link
+          to={backPath}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Siyahıya qayıt
+        </Link>
+        <ErrorAlert error={error} />
+      </div>
+    )
+  }
+
+  const allowedList = shipment.allowedNextStatuses ?? []
+  const allowedCodes = new Set(allowedList.map((o) => o.code))
+
+  const canAssignDriver = isAdminOrDispatcher && shipment.status === 'PENDING'
+  const canUnassignDriver = isAdminOrDispatcher && shipment.status === 'SCHEDULED'
+  const canEdit =
+    isAdminOrDispatcher && (shipment.status === 'PENDING' || shipment.status === 'SCHEDULED')
+  const canStartRoute = shipment.status === 'SCHEDULED' && allowedCodes.has('ON_ROUTE')
+  const canComplete = allowedCodes.has('COMPLETED')
+  const canFail = allowedCodes.has('FAILED')
+
+  // Xüsusi düymələrlə örtülməyən ümumi status keçidləri (ADMIN / DISPATCHER)
+  const genericTransitions = isAdminOrDispatcher
+    ? allowedList.filter((opt) => {
+        if (opt.code === 'COMPLETED' || opt.code === 'FAILED') return false
+        if (opt.code === 'SCHEDULED' && shipment.status === 'PENDING') return false
+        if (opt.code === 'PENDING' && shipment.status === 'SCHEDULED') return false
+        if (opt.code === 'ON_ROUTE' && shipment.status === 'SCHEDULED') return false
+        return true
+      })
+    : []
+
+  const hasAnyAction =
+    canAssignDriver ||
+    canUnassignDriver ||
+    canStartRoute ||
+    canComplete ||
+    canFail ||
+    genericTransitions.length > 0
+
+  const statusStyle =
+    STATUS_BADGE_STYLES[shipment.status] ?? 'bg-slate-100 text-slate-700 ring-slate-200'
+  const priorityCode = shipment.priority || 'NORMAL'
+  const priorityStyle =
+    PRIORITY_BADGE_STYLES[priorityCode] ?? 'bg-slate-100 text-slate-700 ring-slate-200'
+
+  return (
+    <div className="space-y-6">
+      {/* Yuxarı naviqasiya və əsas düymələr */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to={backPath}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Geri
+          </Link>
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-bold tracking-tight text-slate-900">
+                {shipment.trackingNumber}
+              </h2>
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusStyle}`}
+              >
+                {shipment.statusDisplayName || getStatusLabel(shipment.status)}
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${priorityStyle}`}
+              >
+                {shipment.priorityDisplayName || priorityCode}
+              </span>
+              {shipment.isInternational ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                  <Globe2 className="h-3.5 w-3.5" />
+                  Beynəlxalq
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                  <Home className="h-3.5 w-3.5" />
+                  Daxili
+                </span>
+              )}
+              {shipment.isLate && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  Gecikir
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Yaradılıb: {formatDateTime(shipment.createdAt)} · Son yenilənmə:{' '}
+              {formatDateTime(shipment.updatedAt)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setEditModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <Edit3 className="h-4 w-4 text-blue-600" />
+              Redaktə et
+            </button>
+          )}
+
+          {isAdminOrDispatcher && (
+            <button
+              type="button"
+              onClick={() => void handleDownloadInvoice()}
+              disabled={downloadingPdf}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+            >
+              {downloadingPdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileDown className="h-4 w-4 text-rose-600" />
+              )}
+              PDF Qaimə / Faktura
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            Yenilə
+          </button>
+        </div>
+      </div>
+
+      {toast && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          {toast}
+        </div>
+      )}
+
+      <ErrorAlert error={error} />
+
+      {/* Dinamik Əməliyyat Paneli */}
+      {hasAnyAction && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <p className="mb-3 text-xs font-bold tracking-wider text-slate-400 uppercase">
+            İcazəli Əməliyyatlar
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {canAssignDriver && (
+              <button
+                type="button"
+                onClick={() => setDispatchModalOpen(true)}
+                disabled={actionLoading !== null}
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60"
+              >
+                <Sparkles className="h-4 w-4" />
+                Sürücü Təyin Et (Smart Dispatch)
+              </button>
+            )}
+
+            {canStartRoute && (
+              <button
+                type="button"
+                onClick={() =>
+                  void runAction(
+                    'start-route',
+                    () => startRouteApi(shipmentId),
+                    'Yük yola çıxarıldı (ON_ROUTE)!',
+                  )
+                }
+                disabled={actionLoading !== null}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
+              >
+                {actionLoading === 'start-route' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Play className="h-4 w-4" />
+                )}
+                Yola Çıx
+              </button>
+            )}
+
+            {canComplete && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPodModalError(null)
+                  setPhotoFileError(null)
+                  setPodModalOpen(true)
+                }}
+                disabled={actionLoading !== null}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Çatdırılmanı Tamamla
+              </button>
+            )}
+
+            {canFail && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFailReason('')
+                  setFailReasonError('')
+                  setFailModalOpen(true)
+                }}
+                disabled={actionLoading !== null}
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-60"
+              >
+                <XCircle className="h-4 w-4" />
+                Uğursuz Qeyd Et
+              </button>
+            )}
+
+            {canUnassignDriver && (
+              <button
+                type="button"
+                onClick={() =>
+                  void runAction(
+                    'unassign',
+                    () => unassignDriverApi(shipmentId),
+                    'Sürücü yükdən ayrıldı və status Gözləmədə (PENDING) oldu.',
+                  )
+                }
+                disabled={actionLoading !== null}
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-60"
+              >
+                {actionLoading === 'unassign' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <UserMinus className="h-4 w-4" />
+                )}
+                Sürücünü Ayır
+              </button>
+            )}
+
+            {genericTransitions.map((opt) => {
+              const isDanger = opt.code === 'CANCELLED' || opt.code === 'REJECTED'
+              const isBusy = actionLoading === `status-${opt.code}`
+              return (
+                <button
+                  key={opt.code}
+                  type="button"
+                  disabled={actionLoading !== null}
+                  onClick={() =>
+                    void runAction(
+                      `status-${opt.code}`,
+                      () => updateShipmentStatusApi(shipmentId, opt.code),
+                      `Status yeniləndi: ${opt.displayName}`,
+                    )
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+                    isDanger
+                      ? 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {opt.displayName}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Əsas Məlumat Gridi */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Sol 7 sütun: Marşrut, Maliyyə, POD */}
+        <div className="space-y-6 lg:col-span-7">
+          {/* Marşrut və Yük Məlumatları */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+              <Package className="h-5 w-5 text-blue-600" />
+              Yük və Marşrut Məlumatları
+            </h3>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl bg-slate-50 p-3.5">
+                <p className="text-xs font-medium text-slate-500">Çıxış nöqtəsi (Origin)</p>
+                <p className="mt-1 text-sm font-bold text-slate-900">{shipment.origin}</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3.5">
+                <p className="text-xs font-medium text-slate-500">Təyinat nöqtəsi (Destination)</p>
+                <p className="mt-1 text-sm font-bold text-slate-900">{shipment.destination}</p>
+              </div>
+            </div>
+
+            <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+              <div className="flex justify-between border-b border-slate-100 pb-2">
+                <dt className="text-slate-500">Çəki</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums">{shipment.weight} kq</dd>
+              </div>
+              <div className="flex justify-between border-b border-slate-100 pb-2">
+                <dt className="text-slate-500">Hesablanmış məsafə</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums">
+                  {shipment.distanceKm != null ? `${shipment.distanceKm} km` : '—'}
+                </dd>
+              </div>
+              <div className="flex justify-between border-b border-slate-100 pb-2">
+                <dt className="text-slate-500">Sifariş növü</dt>
+                <dd className="font-semibold text-slate-900">
+                  {shipment.typeDisplayName || shipment.type || '—'}
+                </dd>
+              </div>
+              <div className="flex justify-between border-b border-slate-100 pb-2">
+                <dt className="flex items-center gap-1 text-slate-500">
+                  <Calendar className="h-3.5 w-3.5" />
+                  Son çatdırılma tarixi və saatı
+                </dt>
+                <dd className="font-semibold text-slate-900">
+                  {formatDateTime(shipment.scheduledAt)}
+                </dd>
+              </div>
+              <div className="flex justify-between border-b border-slate-100 pb-2">
+                <dt className="flex items-center gap-1 text-slate-500">
+                  <Clock className="h-3.5 w-3.5" />
+                  Çatdırılma aralığı
+                </dt>
+                <dd className="font-semibold text-slate-900 tabular-nums">
+                  {shipment.timeWindowStart || shipment.timeWindowEnd
+                    ? `${formatTimeShort(shipment.timeWindowStart)} – ${formatTimeShort(shipment.timeWindowEnd)}`
+                    : '—'}
+                </dd>
+              </div>
+              <div className="flex justify-between border-b border-slate-100 pb-2">
+                <dt className="flex items-center gap-1 text-slate-500">
+                  <MapPin className="h-3.5 w-3.5" />
+                  Koordinatlar
+                </dt>
+                <dd className="font-semibold text-slate-900 tabular-nums">
+                  {shipment.latitude != null && shipment.longitude != null
+                    ? `${shipment.latitude}, ${shipment.longitude}`
+                    : '—'}
+                </dd>
+              </div>
+              {shipment.customsDeclarationNumber && (
+                <div className="flex justify-between border-b border-slate-100 pb-2 sm:col-span-2">
+                  <dt className="flex items-center gap-1 text-slate-500">
+                    <FileText className="h-3.5 w-3.5" />
+                    CMR / Gömrük bəyannaməsi
+                  </dt>
+                  <dd className="font-semibold text-indigo-700">
+                    {shipment.customsDeclarationNumber}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+
+          {/* Maliyyə Bölgüsü */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+              <Banknote className="h-5 w-5 text-emerald-600" />
+              Maliyyə Bölgüsü
+            </h3>
+
+            <div className="space-y-2.5 text-sm">
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Əsas daşıma haqqı (Freight)</span>
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {formatMoney(shipment.freightCost, shipment.currency)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Yanacaq əlavəsi (Fuel Surcharge)</span>
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {formatMoney(shipment.fuelSurcharge, shipment.currency)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Beynəlxalq / Gömrük sabit rüsumu</span>
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {formatMoney(shipment.internationalFee, shipment.currency)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-900">
+                <span>Yekun Məbləğ</span>
+                <span className="text-blue-700 tabular-nums">
+                  {formatMoney(shipment.totalCost, shipment.currency)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Çatdırılma Sübutu (POD) — əgər tamamlanıbsa */}
+          {(shipment.deliveredAt ||
+            shipment.receiverName ||
+            shipment.deliveryNote ||
+            shipment.deliveryPhotoUrl) && (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-6 shadow-xs">
+              <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-emerald-900">
+                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                Çatdırılma Sübutu (POD)
+              </h3>
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-slate-500">Təhvil tarixi</dt>
+                  <dd className="font-semibold text-slate-900">
+                    {formatDateTime(shipment.deliveredAt)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Təhvil alan şəxs</dt>
+                  <dd className="font-semibold text-slate-900">
+                    {shipment.receiverName || '—'}
+                  </dd>
+                </div>
+                {shipment.deliveryNote && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-slate-500">Çatdırılma qeydi</dt>
+                    <dd className="mt-0.5 text-slate-800">{shipment.deliveryNote}</dd>
+                  </div>
+                )}
+                {shipment.deliveryPhotoUrl && (
+                  <div className="sm:col-span-2">
+                    <dt className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                      <Camera className="h-3.5 w-3.5 text-emerald-600" />
+                      Çatdırılma Şəkli / İmza Sübutu
+                    </dt>
+                    <dd>
+                      {isExternalHttpUrl(shipment.deliveryPhotoUrl) ? (
+                        externalPhotoError ? (
+                          <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
+                            <div className="flex items-center gap-2 font-semibold">
+                              <ImageOff className="h-4 w-4 shrink-0" />
+                              Xarici linkdən şəkil açıla bilmədi (keçid etibarsız ola bilər və ya giriş məhduddur).
+                            </div>
+                            <a
+                              href={shipment.deliveryPhotoUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 truncate font-medium text-blue-700 hover:underline"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                              {shipment.deliveryPhotoUrl}
+                            </a>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <button
+                              type="button"
+                              onClick={() => setLightboxOpen(true)}
+                              className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-xs transition hover:border-emerald-400"
+                              title="Tam ekran böyüt"
+                            >
+                              <img
+                                src={shipment.deliveryPhotoUrl}
+                                alt={`Çatdırılma sübutu — ${shipment.trackingNumber}`}
+                                onError={() => setExternalPhotoError(true)}
+                                className="max-h-60 w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                              />
+                              <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                                <Maximize2 className="h-3 w-3" />
+                                Böyüt
+                              </span>
+                            </button>
+                            <a
+                              href={shipment.deliveryPhotoUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              Xarici linki yeni pəncərədə aç
+                            </a>
+                          </div>
+                        )
+                      ) : podPhotoLoading ? (
+                        <div className="flex h-44 max-w-sm flex-col items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white text-xs text-slate-500">
+                          <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+                          Çatdırılma şəkli yüklənir...
+                        </div>
+                      ) : podPhotoLoadError ? (
+                        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-800">
+                          <ImageOff className="h-4 w-4 shrink-0" />
+                          <span>{podPhotoLoadError}</span>
+                        </div>
+                      ) : podBlobUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setLightboxOpen(true)}
+                          className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-xs transition hover:border-emerald-400"
+                          title="Tam ekran böyüt"
+                        >
+                          <img
+                            src={podBlobUrl}
+                            alt={`Çatdırılma sübutu — ${shipment.trackingNumber}`}
+                            className="max-h-60 w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                          />
+                          <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                            <Maximize2 className="h-3 w-3" />
+                            Tam ekran bax
+                          </span>
+                        </button>
+                      ) : null}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          )}
+        </div>
+
+        {/* Sağ 5 sütun: Müştəri, Sürücü və Audit Timeline */}
+        <div className="space-y-6 lg:col-span-5">
+          {/* Müştəri və Sürücü */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+                <Building2 className="h-4 w-4 text-violet-600" />
+                Müştəri Məlumatı
+              </h3>
+              <p className="text-sm font-bold text-slate-900">
+                {shipment.customerCompanyName || '—'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Əlaqədar şəxs: {shipment.customerFullName || '—'}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <Truck className="h-4 w-4 text-blue-600" />
+                  Təyin Olunmuş Sürücü
+                </h3>
+                {canAssignDriver && (
+                  <button
+                    type="button"
+                    onClick={() => setDispatchModalOpen(true)}
+                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                  >
+                    + Sürücü seç
+                  </button>
+                )}
+              </div>
+
+              {shipment.driver ? (
+                <div className="space-y-1 text-sm">
+                  <p className="font-bold text-slate-900">
+                    {shipment.driver.firstName} {shipment.driver.lastName}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    Avtomobil: <strong>{shipment.driver.vehiclePlate}</strong>
+                  </p>
+                  <p className="text-xs text-slate-600">Telefon: {shipment.driver.phone}</p>
+                  {shipment.driver.shiftStart && shipment.driver.shiftEnd && (
+                    <p className="text-xs text-slate-500">
+                      Növbə: {formatTimeShort(shipment.driver.shiftStart)} –{' '}
+                      {formatTimeShort(shipment.driver.shiftEnd)}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 italic">
+                  Hələ sürücü təyin edilməyib.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Audit Tarixçəsi (Şaquli Timeline) */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+              <History className="h-5 w-5 text-blue-600" />
+              Audit Tarixçəsi
+            </h3>
+
+            {history.length === 0 ? (
+              <p className="text-xs text-slate-500">Hələ tarixçə qeydi yoxdur.</p>
+            ) : (
+              <ol className="relative ml-2 space-y-5 border-l-2 border-slate-200 pl-5">
+                {history.map((item) => {
+                  const dotColor = STATUS_DOT_STYLES[item.status] ?? 'bg-blue-500'
+                  const badgeStyle =
+                    STATUS_BADGE_STYLES[item.status] ??
+                    'bg-slate-100 text-slate-700 ring-slate-200'
+
+                  return (
+                    <li key={item.id} className="relative">
+                      <span
+                        className={`absolute top-1.5 -left-[27px] h-3 w-3 rounded-full ring-4 ring-white ${dotColor}`}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeStyle}`}
+                        >
+                          {getStatusLabel(item.status)}
+                        </span>
+                        <time className="text-[11px] text-slate-400 tabular-nums">
+                          {formatDateTime(item.timestamp)}
+                        </time>
+                      </div>
+                      {item.description && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                          {item.description}
+                        </p>
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Smart Dispatch Modalı */}
+      <SmartDispatchModal
+        open={dispatchModalOpen}
+        shipmentId={shipment.id}
+        trackingNumber={shipment.trackingNumber}
+        shipmentWeight={shipment.weight}
+        onClose={() => setDispatchModalOpen(false)}
+        onAssigned={(updated) => {
+          setShipment(updated)
+          setDispatchModalOpen(false)
+          showToast('Sürücü uğurla təyin edildi!')
+          void refreshHistoryOnly()
+        }}
+      />
+
+      {/* Redaktə Modalı */}
+      <ShipmentFormModal
+        open={editModalOpen}
+        initialShipment={shipment}
+        onClose={() => setEditModalOpen(false)}
+        onSaved={(updated) => {
+          setShipment(updated)
+          setEditModalOpen(false)
+          showToast('Yük məlumatları yeniləndi!')
+          void refreshHistoryOnly()
+        }}
+      />
+
+      {/* Çatdırılma Tamamlama (POD) Modalı */}
+      {podModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <h3 className="text-base font-bold text-slate-900">
+                Çatdırılmanı Tamamla (POD)
+              </h3>
+              <button
+                type="button"
+                onClick={resetPodModal}
+                disabled={actionLoading === 'complete'}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCompleteDelivery} className="space-y-4 overflow-y-auto p-5">
+              <p className="text-xs text-slate-500">
+                Aşağıdakı çatdırılma sübutu sahələri opsionaldır, amma şəkil və təhvil alan şəxsi
+                qeyd etməyiniz tövsiyə olunur.
+              </p>
+
+              <ErrorAlert error={podModalError} />
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Təhvil alan şəxsin adı
+                </label>
+                <input
+                  type="text"
+                  placeholder="Rəşad Məmmədov"
+                  value={receiverName}
+                  onChange={(e) => setReceiverName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Çatdırılma qeydi
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Anbarın 2-ci qapısında sağlam təhvil verildi"
+                  value={deliveryNote}
+                  onChange={(e) => setDeliveryNote(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                />
+              </div>
+
+              {/* Şəkil yükləmə / Birbaşa link sekmələri */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Çatdırılma Şəkli (POD Foto)
+                </label>
+                <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPodPhotoTab('upload')
+                      setPhotoFileError(null)
+                    }}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      podPhotoTab === 'upload'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    Şəkil yüklə
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPodPhotoTab('url')
+                      setPhotoFileError(null)
+                    }}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      podPhotoTab === 'url'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    Və ya birbaşa şəkil linki
+                  </button>
+                </div>
+
+                {podPhotoTab === 'upload' ? (
+                  <div className="space-y-2.5">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handlePhotoFileChange}
+                      className="hidden"
+                    />
+
+                    {!selectedPhotoFile ? (
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40"
+                      >
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                          <Camera className="h-5 w-5" />
+                        </div>
+                        <span className="text-xs font-semibold text-slate-700">
+                          Kompüterdən şəkil seçin
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          JPEG, PNG və ya WEBP · Maksimum 5 MB
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/40">
+                        {selectedPhotoPreviewUrl && (
+                          <img
+                            src={selectedPhotoPreviewUrl}
+                            alt="Seçilmiş POD şəklinin önizləməsi"
+                            className="max-h-48 w-full bg-slate-100 object-contain"
+                          />
+                        )}
+                        <div className="flex items-center justify-between gap-2 border-t border-emerald-100 px-3 py-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-slate-800">
+                              {selectedPhotoFile.name}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {formatFileSize(selectedPhotoFile.size)}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              Dəyiş
+                            </button>
+                            <button
+                              type="button"
+                              onClick={clearSelectedPhoto}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                              title="Seçilmiş şəkli sil"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Sil
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {photoFileError && (
+                      <p className="text-xs font-medium text-rose-600">{photoFileError}</p>
+                    )}
+                  </div>
+                ) : (
+                  <input
+                    type="url"
+                    placeholder="https://example.com/pod-photo.jpg"
+                    value={deliveryPhotoUrl}
+                    onChange={(e) => setDeliveryPhotoUrl(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  />
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={resetPodModal}
+                  disabled={actionLoading === 'complete'}
+                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Ləğv et
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading === 'complete'}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {actionLoading === 'complete' && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {actionLoading === 'complete' ? 'Yüklənir...' : 'Tamamla'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* POD Şəkli Tam Ekran Lightbox Modalı */}
+      {lightboxOpen &&
+        shipment.deliveryPhotoUrl &&
+        (isExternalHttpUrl(shipment.deliveryPhotoUrl)
+          ? !externalPhotoError
+          : Boolean(podBlobUrl)) && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-xs"
+            onClick={() => setLightboxOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Çatdırılma şəkli tam ekran baxışı"
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              className="absolute top-4 right-4 rounded-full bg-white/15 p-2 text-white transition hover:bg-white/25"
+              aria-label="Bağla"
+            >
+              <X className="h-6 w-6" />
+            </button>
+
+            <div
+              className="flex max-h-[90vh] max-w-[92vw] flex-col items-center gap-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={
+                  isExternalHttpUrl(shipment.deliveryPhotoUrl)
+                    ? shipment.deliveryPhotoUrl
+                    : (podBlobUrl ?? '')
+                }
+                alt={`Çatdırılma sübutu — ${shipment.trackingNumber}`}
+                className="max-h-[82vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
+              />
+              <div className="rounded-full bg-slate-900/80 px-4 py-1.5 text-xs font-medium text-slate-200">
+                {shipment.trackingNumber}
+                {shipment.receiverName ? ` · Təhvil alan: ${shipment.receiverName}` : ''}
+                {shipment.deliveredAt ? ` · ${formatDateTime(shipment.deliveredAt)}` : ''}
+              </div>
+            </div>
+          </div>
+        )}
+
+      {/* Uğursuz Çatdırılma (Fail Delivery) Modalı */}
+      {failModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <h3 className="text-base font-bold text-rose-700">
+                Çatdırılma Uğursuz Oldu
+              </h3>
+              <button
+                type="button"
+                onClick={() => setFailModalOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleFailDelivery} className="space-y-4 p-5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Uğursuz olma səbəbi <span className="text-rose-500">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Məs: Alıcı ünvanda tapılmadı / Telefon cavab vermədi"
+                  value={failReason}
+                  onChange={(e) => {
+                    setFailReason(e.target.value)
+                    if (failReasonError) setFailReasonError('')
+                  }}
+                  className={`w-full rounded-xl border px-3.5 py-2 text-sm outline-none focus:ring-2 ${
+                    failReasonError
+                      ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
+                      : 'border-slate-300 focus:border-rose-500 focus:ring-rose-100'
+                  }`}
+                />
+                {failReasonError && (
+                  <p className="mt-1 text-xs font-medium text-rose-600">{failReasonError}</p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFailModalOpen(false)}
+                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Ləğv et
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading === 'fail'}
+                  className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                >
+                  {actionLoading === 'fail' && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Uğursuz qeyd et
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

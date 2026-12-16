@@ -1,0 +1,458 @@
+export type Role = 'ADMIN' | 'DISPATCHER' | 'DRIVER' | 'CUSTOMER'
+
+export interface AuthenticationRequest {
+  email: string
+  password: string
+}
+
+export interface CompanyRegisterRequest {
+  companyName: string
+  taxNumber: string
+  address?: string
+  contactPhone?: string
+  adminEmail: string
+  adminPassword: string
+}
+
+export interface RefreshTokenRequest {
+  refreshToken: string
+}
+
+export interface AuthenticationResponse {
+  token: string
+  refreshToken: string
+}
+
+export interface UserProfileResponse {
+  id: number
+  email: string
+  role: Role
+  companyId: number | null
+  companyName: string | null
+  driverId: number | null
+  customerId: number | null
+}
+
+export interface StatusOption {
+  code: string
+  displayName: string
+  internationalOnly: boolean
+}
+
+export interface PriorityOption {
+  code: string
+  displayName: string
+  multiplier: number
+}
+
+export interface SimpleOption {
+  code: string
+  displayName: string
+}
+
+export interface EnumMetadataResponse {
+  statuses: StatusOption[]
+  priorities: PriorityOption[]
+  shipmentTypes: SimpleOption[]
+  roles: SimpleOption[]
+}
+
+export interface DashboardResponse {
+  totalShipments: number
+  pendingShipments: number
+  deliveredShipments: number
+  inTransitShipments: number
+  failedShipments: number
+  lateShipments: number
+  onTimeDeliveryRate: number
+
+  domesticShipments: number
+  internationalShipments: number
+  domesticRevenue: number
+  internationalRevenue: number
+
+  totalCustomers: number
+  totalDrivers: number
+  restingDrivers: number
+
+  totalDistanceKm: number
+  totalRevenue: number
+  totalFuelSurcharge: number
+  totalInternationalFee: number
+  currency: string
+
+  statusCounts: Record<string, number>
+}
+
+export interface ApiErrorResponse {
+  timestamp?: string
+  status: number
+  error?: string
+  message: string
+  fieldErrors?: Record<string, string>
+}
+
+export interface PageResponse<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  size: number
+  number: number
+  first: boolean
+  last: boolean
+  empty: boolean
+}
+
+export interface CustomerResponse {
+  id: number
+  companyName: string
+  fullName: string
+  phone: string | null
+  email: string
+  address: string | null
+  portalUserId: number | null
+}
+
+export interface DriverResponse {
+  id: number
+  firstName: string
+  lastName: string
+  phone: string
+  email: string
+  vehiclePlate: string
+  maxCapacity: number | null
+  isResting: boolean | null
+  shiftStart: string | null
+  shiftEnd: string | null
+  userId: number | null
+}
+
+export interface ShipmentResponse {
+  id: number
+  trackingNumber: string
+  origin: string
+  destination: string
+  weight: number
+  isInternational: boolean | null
+  distanceKm: number | null
+
+  freightCost: number | null
+  currency: string | null
+  fuelSurcharge: number | null
+  internationalFee: number | null
+  totalCost: number | null
+
+  status: string
+  statusDisplayName: string | null
+  allowedNextStatuses: SimpleOption[] | null
+
+  driver: DriverResponse | null
+
+  latitude: number | null
+  longitude: number | null
+  scheduledAt: string | null
+  timeWindowStart: string | null
+  timeWindowEnd: string | null
+
+  priority: string | null
+  priorityDisplayName: string | null
+
+  type: string | null
+  typeDisplayName: string | null
+
+  customerId: number | null
+  customerCompanyName: string | null
+  customerFullName: string | null
+
+  deliveredAt: string | null
+  isLate: boolean | null
+  receiverName: string | null
+  deliveryNote: string | null
+  deliveryPhotoUrl: string | null
+  customsDeclarationNumber: string | null
+
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+export interface ShipmentRequest {
+  trackingNumber?: string
+  isInternational: boolean
+  origin: string
+  destination: string
+  weight: number
+  customerId: number
+  latitude?: number | null
+  longitude?: number | null
+  scheduledAt?: string | null
+  timeWindowStart?: string | null
+  timeWindowEnd?: string | null
+  priority?: string
+  type?: string
+  customsDeclarationNumber?: string | null
+}
+
+export interface ShipmentUpdateRequest {
+  isInternational: boolean
+  origin: string
+  destination: string
+  weight: number
+  latitude?: number | null
+  longitude?: number | null
+  scheduledAt?: string | null
+  timeWindowStart?: string | null
+  timeWindowEnd?: string | null
+  priority?: string
+  type?: string
+  customsDeclarationNumber?: string | null
+}
+
+export interface ShipmentEstimateRequest {
+  latitude?: number | null
+  longitude?: number | null
+  isInternational: boolean
+  priority?: string
+}
+
+export interface ShipmentEstimateResponse {
+  warehouseName: string
+  distanceKm: number
+  isInternational: boolean
+  priority: string
+  priorityDisplayName: string
+  appliedTariffPerKm: number
+  freightCost: number
+  fuelSurcharge: number
+  internationalFee: number
+  totalCost: number
+  currency: string
+}
+
+export interface SuggestedDriver {
+  driverId: number
+  fullName: string
+  phone: string
+  vehiclePlate: string
+  maxCapacity: number | null
+  activeWeight: number | null
+  remainingCapacity: number | null
+  activeShipmentsCount: number
+  isResting: boolean | null
+  shiftStart: string | null
+  shiftEnd: string | null
+  eligible: boolean
+  score: number
+  aetrWarningLevel: string | null
+  remainingDailyDrivingMinutes: number
+  ineligibilityReasons: string[]
+}
+
+export interface ShipmentHistoryItem {
+  id: number
+  status: string
+  description: string | null
+  timestamp: string
+}
+
+export interface CompleteDeliveryRequest {
+  receiverName?: string
+  deliveryNote?: string
+  deliveryPhotoUrl?: string
+}
+
+export interface CompanySettingsResponse {
+  warehouseName: string
+  warehouseLatitude: number
+  warehouseLongitude: number
+  domesticTariffPerKm: number
+  internationalTariffPerKm: number
+  internationalFixedFee: number
+  fuelSurchargeRate: number
+  minimumCharge: number
+  roadFactor: number
+  currency: string
+  timezone: string
+  companyPhone?: string | null
+  companyEmail?: string | null
+  companyWebsite?: string | null
+  taxId?: string | null
+  invoiceNotes?: string | null
+  logoPath?: string | null
+}
+
+export interface CustomerRequest {
+  companyName: string
+  fullName: string
+  phone?: string | null
+  email: string
+  address?: string | null
+}
+
+export interface DriverRequest {
+  firstName: string
+  lastName: string
+  phone: string
+  email: string
+  vehiclePlate: string
+  maxCapacity?: number | null
+  shiftStart?: string | null
+  shiftEnd?: string | null
+}
+
+export interface WarehousePoint {
+  name: string
+  latitude: number
+  longitude: number
+}
+
+export interface RouteStop {
+  stopOrder: number
+  shipmentId: number
+  trackingNumber: string
+  status: string
+  statusDisplayName: string | null
+  priority: string | null
+  priorityDisplayName: string | null
+  destination: string
+  customerCompanyName: string | null
+  weight: number | null
+  latitude: number
+  longitude: number
+  timeWindowStart: string | null
+  timeWindowEnd: string | null
+  legDistanceKm: number
+  cumulativeDistanceKm: number
+}
+
+export interface UnroutableShipment {
+  shipmentId: number
+  trackingNumber: string
+  destination: string
+  priority: string | null
+  status: string
+  reason: string
+}
+
+export interface OptimizedRouteResponse {
+  driverId: number
+  driverFullName: string
+  vehiclePlate: string
+  startWarehouse: WarehousePoint | null
+  roadFactor: number
+  totalStops: number
+  totalRouteDistanceKm: number
+  estimatedTotalMinutes: number
+  stops: RouteStop[]
+  unroutableShipments: UnroutableShipment[]
+}
+
+export type TachographWarningLevel = 'OK' | 'WARNING' | 'VIOLATION'
+
+export interface TachographStatus {
+  driverId: number
+  driverFullName: string
+  vehiclePlate: string
+  isResting: boolean
+  activeSessionType: string | null
+  activeSessionStartedAt: string | null
+
+  continuousDrivingMinutes: number
+  dailyDrivingMinutes: number
+  remainingContinuousMinutes: number
+  remainingDailyMinutes: number
+
+  maxContinuousDrivingMinutes: number
+  maxDailyDrivingMinutes: number
+  requiredBreakMinutes: number
+
+  warningLevel: TachographWarningLevel
+  warningLevelDisplayName: string
+  warningMessage: string
+}
+
+export type DriverLocationStatus = 'ONLINE' | 'STALE' | 'OFFLINE'
+
+export interface DriverLocationUpdateRequest {
+  latitude: number
+  longitude: number
+  speedKmh?: number | null
+}
+
+export interface DriverLiveLocation {
+  driverId: number
+  driverFullName: string
+  vehiclePlate: string
+  isResting: boolean
+  currentLatitude: number | null
+  currentLongitude: number | null
+  currentSpeedKmh: number | null
+  lastLocationUpdatedAt: string | null
+  secondsSinceLastUpdate: number | null
+  status: DriverLocationStatus
+}
+
+export type StaffRole = 'ADMIN' | 'DISPATCHER' | 'DRIVER'
+
+export interface StaffResponse {
+  id: number
+  email: string
+  role: Role
+  roleDisplayName: string | null
+  companyName: string | null
+  driverId: number | null
+  active: boolean
+}
+
+export interface CreateStaffRequest {
+  email: string
+  password: string
+  role: StaffRole
+  firstName?: string | null
+  lastName?: string | null
+  phone?: string | null
+  vehiclePlate?: string | null
+  maxCapacity?: number | null
+  shiftStart?: string | null
+  shiftEnd?: string | null
+}
+
+export interface CompanyProfileResponse {
+  id: number
+  name: string
+  taxNumber: string
+  address: string | null
+  contactEmail: string | null
+  contactPhone: string | null
+  active?: boolean
+  createdAt: string | null
+}
+
+export interface CompanyProfileUpdateRequest {
+  name: string
+  address?: string | null
+  contactEmail?: string | null
+  contactPhone?: string | null
+}
+
+export interface CompanySettingsUpdateRequest {
+  warehouseName: string
+  warehouseLatitude: number
+  warehouseLongitude: number
+  domesticTariffPerKm: number
+  internationalTariffPerKm: number
+  internationalFixedFee: number
+  fuelSurchargeRate: number
+  minimumCharge: number
+  roadFactor: number
+  currency: string
+  timezone: string
+  companyPhone?: string | null
+  companyEmail?: string | null
+  companyWebsite?: string | null
+  taxId?: string | null
+  invoiceNotes?: string | null
+}
+
+
+
+

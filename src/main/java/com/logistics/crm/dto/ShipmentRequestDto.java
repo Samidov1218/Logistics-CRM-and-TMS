@@ -1,0 +1,64 @@
+package com.logistics.crm.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Schema(description = "Yeni kargo qeydiyyatı üçün tələb olunan məlumatlar")
+public class ShipmentRequestDto {
+
+    @Schema(description = "İzləmə nömrəsi", example = "TRK-OPT-001")
+    private String trackingNumber;
+
+    @Schema(description = "Beynəlxalq daşımadır (true) yoxsa daxili (false)?", example = "false")
+    private Boolean isInternational;
+
+    @NotBlank(message = "Göndərmə nöqtəsi boş ola bilməz!")
+    @Schema(description = "Təhvil alınacaq ünvan", example = "Bakı, Nərimanov")
+    private String origin;
+
+    @NotBlank(message = "Təyinat nöqtəsi boş ola bilməz!")
+    @Schema(description = "Çatdırılacaq ünvan", example = "Bakı, Gənclik")
+    private String destination;
+
+    @NotNull(message = "Çəki qeyd olunmalıdır!")
+    @Positive(message = "Çəki sıfırdan böyük olmalıdır!")
+    @Schema(description = "Kargonun çəkisi", example = "12.5")
+    private Double weight;
+
+    @NotNull(message = "Müştəri ID-si qeyd olunmalıdır!")
+    @Schema(description = "Müştərinin unikal ID-si", example = "1")
+    private Long customerId;
+
+
+    @Schema(description = "Xəritədə enlem (latitude)", example = "40.409264")
+    private Double latitude;
+
+    @Schema(description = "Xəritədə boylam (longitude)", example = "49.867092")
+    private Double longitude;
+
+    @Schema(description = "Planlaşdırılmış çatdırılma tarixi və saatı (çoxgünlük/beynəlxalq gecikmə nəzarəti üçün)", example = "2026-12-20T18:00:00")
+    private java.time.LocalDateTime scheduledAt;
+
+    @Schema(description = "Çatdırılma aralığının başlanğıcı", example = "14:00:00", type = "string")
+    private java.time.LocalTime timeWindowStart;
+
+    @Schema(description = "Çatdırılma aralığının sonu", example = "16:00:00", type = "string")
+    private java.time.LocalTime timeWindowEnd;
+
+    @Schema(description = "Öncelik dərəcəsi", example = "High")
+    private String priority;
+
+    @Schema(description = "Sifarişin növü", example = "DELIVERY")
+    private String type;
+
+    @Schema(description = "Beynəlxalq yüklər üçün CMR / Gömrük bəyannaməsi nömrəsi", example = "CMR-2026-00451")
+    private String customsDeclarationNumber;
+}

@@ -1,0 +1,949 @@
+import {
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+  Globe2,
+  Home,
+  Loader2,
+  MapPin,
+  PackagePlus,
+  Save,
+  Sparkles,
+  X,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { getCustomersApi } from '../api/customersApi'
+import { parseApiError } from '../api/errors'
+import type { ParsedApiError } from '../api/errors'
+import {
+  createShipmentApi,
+  estimateShipmentApi,
+  updateShipmentApi,
+} from '../api/shipmentsApi'
+import { useAuth } from '../context/AuthContext'
+import type {
+  CustomerResponse,
+  ShipmentEstimateResponse,
+  ShipmentResponse,
+} from '../types/api'
+import { formatMoney } from '../utils/shipmentStyles'
+import { ErrorAlert } from './ErrorAlert'
+import { LocationPickerMap } from './LocationPickerMap'
+
+interface ShipmentFormModalProps {
+  open: boolean
+  initialShipment?: ShipmentResponse | null
+  onClose: () => void
+  onSaved: (shipment: ShipmentResponse) => void
+}
+
+function toDatetimeLocalInput(iso: string | null | undefined): string {
+  if (!iso) return ''
+  return iso.length >= 16 ? iso.slice(0, 16) : iso
+}
+
+function toTimeInput(time: string | null | undefined): string {
+  if (!time) return ''
+  return time.length >= 5 ? time.slice(0, 5) : time
+}
+
+function formatScheduledAtForApi(val: string): string | null {
+  const trimmed = val.trim()
+  if (!trimmed) return null
+  // Lokal datetime-local dəyərini heç vaxt UTC-yə (.toISOString()) çevirmədən YYYY-MM-DDTHH:mm:ss formatında saxla
+  const normalized = trimmed.replace(/(Z|[+-]\d{2}:\d{2})$/i, '')
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(normalized)) {
+    return `${normalized}:00`
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(normalized)) {
+    return normalized.slice(0, 19)
+  }
+  return normalized
+}
+
+function formatTimeForApi(val: string): string | null {
+  const trimmed = val.trim()
+  if (!trimmed) return null
+  if (/^\d{2}:\d{2}$/.test(trimmed)) {
+    return `${trimmed}:00`
+  }
+  return trimmed.slice(0, 8)
+}
+
+function parseLocalDeadline(scheduledAtVal: string, timeWindowEndVal: string): Date | null {
+  const sched = formatScheduledAtForApi(scheduledAtVal)
+  const endTime = formatTimeForApi(timeWindowEndVal)
+
+  if (sched && endTime) {
+    const [y, m, d] = sched.slice(0, 10).split('-').map(Number)
+    const [hh, mm, ss] = endTime.split(':').map(Number)
+    return new Date(y, m - 1, d, hh, mm, ss || 0)
+  }
+  if (sched) {
+    const [datePart, timePart] = sched.split('T')
+    const [y, m, d] = datePart.split('-').map(Number)
+    const [hh, mm, ss] = timePart.split(':').map(Number)
+    return new Date(y, m - 1, d, hh, mm, ss || 0)
+  }
+  if (endTime) {
+    const now = new Date()
+    const [hh, mm, ss] = endTime.split(':').map(Number)
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, ss || 0)
+  }
+  return null
+}
+
+export function ShipmentFormModal({
+  open,
+  initialShipment,
+  onClose,
+  onSaved,
+}: ShipmentFormModalProps) {
+  const { enums } = useAuth()
+  const isEditMode = Boolean(initialShipment)
+
+  const [customers, setCustomers] = useState<CustomerResponse[]>([])
+  const [customersLoading, setCustomersLoading] = useState(false)
+
+  const [trackingNumber, setTrackingNumber] = useState('')
+  const [customerId, setCustomerId] = useState('')
+  const [origin, setOrigin] = useState('')
+  const [destination, setDestination] = useState('')
+  const [weight, setWeight] = useState('')
+  const [isInternational, setIsInternational] = useState(false)
+  const [priority, setPriority] = useState('NORMAL')
+  const [type, setType] = useState('DELIVERY')
+  const [latitude, setLatitude] = useState('')
+  const [longitude, setLongitude] = useState('')
+  const [scheduledAt, setScheduledAt] = useState('')
+  const [timeWindowStart, setTimeWindowStart] = useState('')
+  const [timeWindowEnd, setTimeWindowEnd] = useState('')
+  const [customsDeclarationNumber, setCustomsDeclarationNumber] = useState('')
+
+  const [submitting, setSubmitting] = useState(false)
+  const [apiError, setApiError] = useState<ParsedApiError | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
+  const [estimate, setEstimate] = useState<ShipmentEstimateResponse | null>(null)
+  const [estimateLoading, setEstimateLoading] = useState(false)
+  const [estimateError, setEstimateError] = useState<string | null>(null)
+  const [showManualCoords, setShowManualCoords] = useState(false)
+
+  // Modal açıldıqda formanı ilkin dəyərlərlə doldur
+  useEffect(() => {
+    if (!open) return
+
+    setApiError(null)
+    setFieldErrors({})
+    setEstimateError(null)
+
+    if (initialShipment) {
+      setTrackingNumber(initialShipment.trackingNumber || '')
+      setCustomerId(initialShipment.customerId ? String(initialShipment.customerId) : '')
+      setOrigin(initialShipment.origin || '')
+      setDestination(initialShipment.destination || '')
+      setWeight(initialShipment.weight != null ? String(initialShipment.weight) : '')
+      setIsInternational(Boolean(initialShipment.isInternational))
+      setPriority(initialShipment.priority || 'NORMAL')
+      setType(initialShipment.type || 'DELIVERY')
+      setLatitude(initialShipment.latitude != null ? String(initialShipment.latitude) : '')
+      setLongitude(initialShipment.longitude != null ? String(initialShipment.longitude) : '')
+      setScheduledAt(toDatetimeLocalInput(initialShipment.scheduledAt))
+      setTimeWindowStart(toTimeInput(initialShipment.timeWindowStart))
+      setTimeWindowEnd(toTimeInput(initialShipment.timeWindowEnd))
+      setCustomsDeclarationNumber(initialShipment.customsDeclarationNumber || '')
+    } else {
+      setTrackingNumber('')
+      setCustomerId('')
+      setOrigin('')
+      setDestination('')
+      setWeight('')
+      setIsInternational(false)
+      setPriority('NORMAL')
+      setType('DELIVERY')
+      setLatitude('')
+      setLongitude('')
+      setScheduledAt('')
+      setTimeWindowStart('')
+      setTimeWindowEnd('')
+      setCustomsDeclarationNumber('')
+    }
+  }, [open, initialShipment])
+
+  // Yeni yük yaradarkən müştəri siyahısını çək
+  useEffect(() => {
+    if (!open || isEditMode) return
+    let cancelled = false
+    setCustomersLoading(true)
+
+    getCustomersApi(undefined, 0, 50)
+      .then((page) => {
+        if (!cancelled) {
+          setCustomers(page.content)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCustomers([])
+      })
+      .finally(() => {
+        if (!cancelled) setCustomersLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [open, isEditMode])
+
+  // Canlı Qiymət Təxmini (400ms debounce)
+  useEffect(() => {
+    if (!open) return
+
+    const hasLat = latitude.trim() !== ''
+    const hasLng = longitude.trim() !== ''
+
+    if (hasLat !== hasLng) {
+      setEstimateError('Məsafə hesablanması üçün həm enlik (lat), həm də uzunluq (lng) daxil edin.')
+      return
+    }
+
+    let parsedLat: number | null = null
+    let parsedLng: number | null = null
+
+    if (hasLat && hasLng) {
+      parsedLat = Number(latitude)
+      parsedLng = Number(longitude)
+      if (
+        Number.isNaN(parsedLat) ||
+        Number.isNaN(parsedLng) ||
+        parsedLat < -90 ||
+        parsedLat > 90 ||
+        parsedLng < -180 ||
+        parsedLng > 180
+      ) {
+        setEstimateError('Koordinatlar düzgün aralıqda olmalıdır (Lat: -90..90, Lng: -180..180).')
+        return
+      }
+    }
+
+    let cancelled = false
+    setEstimateError(null)
+
+    const timer = window.setTimeout(async () => {
+      setEstimateLoading(true)
+      try {
+        const res = await estimateShipmentApi({
+          latitude: parsedLat,
+          longitude: parsedLng,
+          isInternational,
+          priority,
+        })
+        if (!cancelled) {
+          setEstimate(res)
+          setEstimateError(null)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const parsed = parseApiError(err)
+          setEstimateError(parsed.message)
+        }
+      } finally {
+        if (!cancelled) {
+          setEstimateLoading(false)
+        }
+      }
+    }, 400)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [open, latitude, longitude, isInternational, priority])
+
+  if (!open) return null
+
+  const clearError = (name: string) => {
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: '' }))
+    }
+  }
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setApiError(null)
+
+    const errors: Record<string, string> = {}
+    if (!isEditMode && !customerId) {
+      errors.customerId = 'Müştəri seçilməlidir!'
+    }
+    if (!origin.trim()) {
+      errors.origin = 'Göndərmə nöqtəsi boş ola bilməz!'
+    }
+    if (!destination.trim()) {
+      errors.destination = 'Təyinat nöqtəsi boş ola bilməz!'
+    }
+    const parsedWeight = Number(weight)
+    if (!weight.trim() || Number.isNaN(parsedWeight) || parsedWeight <= 0) {
+      errors.weight = 'Çəki sıfırdan böyük olmalıdır!'
+    }
+
+    const hasLat = latitude.trim() !== ''
+    const hasLng = longitude.trim() !== ''
+    if (hasLat !== hasLng) {
+      errors.latitude = 'Koordinatların hər ikisini doldurun və ya boş buraxın.'
+    }
+
+    if (timeWindowStart && timeWindowEnd && timeWindowStart > timeWindowEnd) {
+      errors.timeWindowEnd = 'Bitiş saatı başlanğıc saatından əvvəl ola bilməz!'
+    }
+
+    if (!isEditMode) {
+      const effectiveDeadline = parseLocalDeadline(scheduledAt, timeWindowEnd)
+      if (effectiveDeadline && effectiveDeadline.getTime() < Date.now()) {
+        const msg = 'Son çatdırılma tarixi və saatı keçmişdə ola bilməz! Gələcək bir vaxt seçin.'
+        if (scheduledAt.trim()) {
+          errors.scheduledAt = msg
+        } else {
+          errors.timeWindowEnd = msg
+        }
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors)
+      return
+    }
+
+    setFieldErrors({})
+    setSubmitting(true)
+
+    const parsedLat = hasLat ? Number(latitude) : null
+    const parsedLng = hasLng ? Number(longitude) : null
+
+    try {
+      let saved: ShipmentResponse
+      if (isEditMode && initialShipment) {
+        saved = await updateShipmentApi(initialShipment.id, {
+          isInternational,
+          origin: origin.trim(),
+          destination: destination.trim(),
+          weight: parsedWeight,
+          latitude: parsedLat,
+          longitude: parsedLng,
+          scheduledAt: formatScheduledAtForApi(scheduledAt),
+          timeWindowStart: formatTimeForApi(timeWindowStart),
+          timeWindowEnd: formatTimeForApi(timeWindowEnd),
+          priority,
+          type,
+          customsDeclarationNumber: customsDeclarationNumber.trim() || null,
+        })
+      } else {
+        saved = await createShipmentApi({
+          trackingNumber: trackingNumber.trim() || undefined,
+          customerId: Number(customerId),
+          isInternational,
+          origin: origin.trim(),
+          destination: destination.trim(),
+          weight: parsedWeight,
+          latitude: parsedLat,
+          longitude: parsedLng,
+          scheduledAt: formatScheduledAtForApi(scheduledAt),
+          timeWindowStart: formatTimeForApi(timeWindowStart),
+          timeWindowEnd: formatTimeForApi(timeWindowEnd),
+          priority,
+          type,
+          customsDeclarationNumber: customsDeclarationNumber.trim() || null,
+        })
+      }
+
+      onSaved(saved)
+    } catch (err) {
+      const parsed = parseApiError(err)
+      setApiError(parsed)
+      setFieldErrors(parsed.fieldErrors)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const priorityOptions = enums?.priorities ?? [
+    { code: 'LOW', displayName: 'Aşağı', multiplier: 1 },
+    { code: 'NORMAL', displayName: 'Normal', multiplier: 1 },
+    { code: 'HIGH', displayName: 'Yüksək', multiplier: 1.2 },
+    { code: 'URGENT', displayName: 'Təcili', multiplier: 1.5 },
+  ]
+
+  const typeOptions = enums?.shipmentTypes ?? [
+    { code: 'DELIVERY', displayName: 'Çatdırılma' },
+    { code: 'PICKUP', displayName: 'Təhvil alma' },
+    { code: 'TASK', displayName: 'Tapşırıq' },
+  ]
+
+  const inputCls = (field: string) =>
+    `w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
+      fieldErrors[field]
+        ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
+        : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+    }`
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        {/* Başlıq */}
+        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <PackagePlus className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                {isEditMode
+                  ? `Yükü Redaktə Et — ${initialShipment?.trackingNumber}`
+                  : 'Yeni Yük Qeydiyyatı'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {isEditMode
+                  ? 'Yük məlumatları yeniləndikdə daşıma qiyməti avtomatik yenidən hesablanacaq.'
+                  : 'Məlumatları daxil edin, sağ paneldə canlı qiymət təxminini izləyin.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Bağla"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Məzmun */}
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden" noValidate>
+          <div className="grid flex-1 gap-6 overflow-y-auto p-6 lg:grid-cols-12">
+            {/* Sol tərəf: Form */}
+            <div className="space-y-4 lg:col-span-8">
+              <ErrorAlert error={apiError} />
+
+              {/* Daxili vs Beynəlxalq seçimi */}
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Daşıma növü
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsInternational(false)}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
+                      !isInternational
+                        ? 'border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Home className="h-4 w-4" />
+                    Daxili Daşıma
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsInternational(true)}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
+                      isInternational
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-500'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Globe2 className="h-4 w-4" />
+                    Beynəlxalq Daşıma
+                  </button>
+                </div>
+              </div>
+
+              {/* Müştəri və İzləmə nömrəsi */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Müştəri {!isEditMode && <span className="text-rose-500">*</span>}
+                  </label>
+                  {isEditMode ? (
+                    <input
+                      type="text"
+                      disabled
+                      value={
+                        initialShipment?.customerCompanyName
+                          ? `${initialShipment.customerCompanyName} (${initialShipment.customerFullName ?? ''})`
+                          : `Müştəri #${initialShipment?.customerId ?? '—'}`
+                      }
+                      className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-500"
+                    />
+                  ) : (
+                    <>
+                      <select
+                        value={customerId}
+                        onChange={(e) => {
+                          setCustomerId(e.target.value)
+                          clearError('customerId')
+                        }}
+                        disabled={customersLoading}
+                        className={inputCls('customerId')}
+                      >
+                        <option value="">
+                          {customersLoading ? 'Müştərilər yüklənir...' : 'Müştəri seçin...'}
+                        </option>
+                        {customers.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.companyName} — {c.fullName}
+                          </option>
+                        ))}
+                      </select>
+                      {!customersLoading && customers.length === 0 && (
+                        <p className="mt-1 text-xs text-amber-700">
+                          Hələ müştəri yaradılmayıb. Yük yaratmaq üçün əvvəlcə müştəri əlavə olunmalıdır.
+                        </p>
+                      )}
+                      {fieldErrors.customerId && (
+                        <p className="mt-1 text-xs font-medium text-rose-600">
+                          {fieldErrors.customerId}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    İzləmə nömrəsi{' '}
+                    {!isEditMode && (
+                      <span className="font-normal text-slate-400">(boş qalsa avtomatik yaranır)</span>
+                    )}
+                  </label>
+                  <input
+                    type="text"
+                    disabled={isEditMode}
+                    placeholder="Məs: TRK-2026-001"
+                    value={trackingNumber}
+                    onChange={(e) => {
+                      setTrackingNumber(e.target.value)
+                      clearError('trackingNumber')
+                    }}
+                    className={
+                      isEditMode
+                        ? 'w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-500'
+                        : inputCls('trackingNumber')
+                    }
+                  />
+                  {fieldErrors.trackingNumber && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      {fieldErrors.trackingNumber}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Çıxış və Təyinat */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Çıxış ünvanı (Origin) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Bakı, Nərimanov anbarı"
+                    value={origin}
+                    onChange={(e) => {
+                      setOrigin(e.target.value)
+                      clearError('origin')
+                    }}
+                    className={inputCls('origin')}
+                  />
+                  {fieldErrors.origin && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.origin}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Təyinat ünvanı (Destination) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Gəncə mərkəz / Tbilisi"
+                    value={destination}
+                    onChange={(e) => {
+                      setDestination(e.target.value)
+                      clearError('destination')
+                    }}
+                    className={inputCls('destination')}
+                  />
+                  {fieldErrors.destination && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      {fieldErrors.destination}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Çəki, Prioritet, Növ */}
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Çəki (kq) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    placeholder="25.5"
+                    value={weight}
+                    onChange={(e) => {
+                      setWeight(e.target.value)
+                      clearError('weight')
+                    }}
+                    className={inputCls('weight')}
+                  />
+                  {fieldErrors.weight && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.weight}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Prioritet
+                  </label>
+                  <select
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value)}
+                    className={inputCls('priority')}
+                  >
+                    {priorityOptions.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.displayName} (×{opt.multiplier})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Sifariş növü
+                  </label>
+                  <select
+                    value={type}
+                    onChange={(e) => setType(e.target.value)}
+                    className={inputCls('type')}
+                  >
+                    {typeOptions.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.displayName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Xəritə ilə Konum Seçimi + Opsional Əllə Koordinatlar */}
+              <div className="space-y-2.5">
+                <LocationPickerMap
+                  latitude={
+                    latitude.trim() !== '' && !Number.isNaN(Number(latitude))
+                      ? Number(latitude)
+                      : null
+                  }
+                  longitude={
+                    longitude.trim() !== '' && !Number.isNaN(Number(longitude))
+                      ? Number(longitude)
+                      : null
+                  }
+                  onChange={(lat, lng) => {
+                    setLatitude(String(lat))
+                    setLongitude(String(lng))
+                    clearError('latitude')
+                    clearError('longitude')
+                  }}
+                  onClear={() => {
+                    setLatitude('')
+                    setLongitude('')
+                    clearError('latitude')
+                    clearError('longitude')
+                  }}
+                  onPlaceSelected={(placeName) => {
+                    if (!destination.trim()) {
+                      const shortName = placeName.split(',').slice(0, 2).join(',').trim()
+                      if (shortName) {
+                        setDestination(shortName)
+                        clearError('destination')
+                      }
+                    }
+                  }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowManualCoords((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-slate-800"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  Koordinatları əllə daxil et / düzəlt (opsional)
+                  {showManualCoords ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
+
+                {(showManualCoords || fieldErrors.latitude || fieldErrors.longitude) && (
+                  <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                        <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                        Enlik (Latitude)
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        placeholder="40.5897"
+                        value={latitude}
+                        onChange={(e) => {
+                          setLatitude(e.target.value)
+                          clearError('latitude')
+                        }}
+                        className={inputCls('latitude')}
+                      />
+                      {fieldErrors.latitude && (
+                        <p className="mt-1 text-xs font-medium text-rose-600">
+                          {fieldErrors.latitude}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                        <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                        Uzunluq (Longitude)
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        placeholder="49.6686"
+                        value={longitude}
+                        onChange={(e) => {
+                          setLongitude(e.target.value)
+                          clearError('longitude')
+                        }}
+                        className={inputCls('longitude')}
+                      />
+                      {fieldErrors.longitude && (
+                        <p className="mt-1 text-xs font-medium text-rose-600">
+                          {fieldErrors.longitude}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Son çatdırılma tarixi və vaxt pəncərəsi */}
+              <div className="space-y-1.5">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Son çatdırılma tarixi və saatı
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={scheduledAt}
+                      onChange={(e) => {
+                        setScheduledAt(e.target.value)
+                        clearError('scheduledAt')
+                        clearError('timeWindowEnd')
+                      }}
+                      className={inputCls('scheduledAt')}
+                    />
+                    {fieldErrors.scheduledAt && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        {fieldErrors.scheduledAt}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Vaxt aralığı (Başlanğıc)
+                    </label>
+                    <input
+                      type="time"
+                      value={timeWindowStart}
+                      onChange={(e) => {
+                        setTimeWindowStart(e.target.value)
+                        clearError('timeWindowStart')
+                        clearError('timeWindowEnd')
+                      }}
+                      className={inputCls('timeWindowStart')}
+                    />
+                    {fieldErrors.timeWindowStart && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        {fieldErrors.timeWindowStart}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Vaxt aralığı (Son)
+                    </label>
+                    <input
+                      type="time"
+                      value={timeWindowEnd}
+                      onChange={(e) => {
+                        setTimeWindowEnd(e.target.value)
+                        clearError('timeWindowEnd')
+                        clearError('scheduledAt')
+                      }}
+                      className={inputCls('timeWindowEnd')}
+                    />
+                    {fieldErrors.timeWindowEnd && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        {fieldErrors.timeWindowEnd}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Boş qalarsa gecikmə hesablanmır. Təyin edildikdə gələcək tarix/saat olmalıdır.
+                </p>
+              </div>
+
+              {/* Gömrük bəyannaməsi (beynəlxalq olduqda) */}
+              {isInternational && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    CMR / Gömrük bəyannamə nömrəsi{' '}
+                    <span className="font-normal text-slate-400">(opsional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="CMR-2026-00451"
+                    value={customsDeclarationNumber}
+                    onChange={(e) => setCustomsDeclarationNumber(e.target.value)}
+                    className={inputCls('customsDeclarationNumber')}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Sağ tərəf: Canlı Qiymət Təxmini Kartı */}
+            <div className="lg:col-span-4">
+              <div className="sticky top-0 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
+                      <Calculator className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">Canlı Qiymət Təxmini</h3>
+                      <p className="text-[11px] text-slate-500">Şirkətin cari tarifləri ilə</p>
+                    </div>
+                  </div>
+                  {estimateLoading && <Loader2 className="h-4 w-4 animate-spin text-blue-600" />}
+                </div>
+
+                {estimateError ? (
+                  <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                    {estimateError}
+                  </div>
+                ) : estimate ? (
+                  <div className="mt-4 space-y-3">
+                    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+                      <div className="flex items-center justify-between text-slate-500">
+                        <span>Çıxış anbarı</span>
+                        <span className="font-semibold text-slate-800">
+                          {estimate.warehouseName}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between text-slate-500">
+                        <span>Hesablanmış məsafə</span>
+                        <span className="font-semibold text-slate-900 tabular-nums">
+                          {estimate.distanceKm.toFixed(2)} km
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between text-slate-500">
+                        <span>Tarif (1 km)</span>
+                        <span className="font-semibold text-slate-800 tabular-nums">
+                          {formatMoney(estimate.appliedTariffPerKm, estimate.currency)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
+                      <div className="flex items-center justify-between text-slate-600">
+                        <span>Daşıma haqqı</span>
+                        <span className="font-semibold text-slate-900 tabular-nums">
+                          {formatMoney(estimate.freightCost, estimate.currency)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-slate-600">
+                        <span>Yanacaq əlavəsi</span>
+                        <span className="font-semibold text-slate-900 tabular-nums">
+                          {formatMoney(estimate.fuelSurcharge, estimate.currency)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-slate-600">
+                        <span>Beynəlxalq sabit rüsum</span>
+                        <span className="font-semibold text-slate-900 tabular-nums">
+                          {formatMoney(estimate.internationalFee, estimate.currency)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-sm font-bold text-slate-900">
+                        <span>Yekun qiymət</span>
+                        <span className="text-blue-700 tabular-nums">
+                          {formatMoney(estimate.totalCost, estimate.currency)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-blue-500" />
+                      Koordinat, daşıma növü və ya prioritet dəyişdikdə avtomatik yenilənir.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
+                    Qiymət hesablanır...
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Alt düymələr */}
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-4">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Ləğv et
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Yadda saxlanır...
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4" />
+                  {isEditMode ? 'Dəyişiklikləri yadda saxla' : 'Yükü yarat'}
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
