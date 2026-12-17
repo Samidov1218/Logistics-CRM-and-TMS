@@ -11,18 +11,24 @@ import {
   ExternalLink,
   FileDown,
   FileText,
+  Flame,
   Globe2,
   History,
   Home,
   ImageOff,
+  Layers,
+  Leaf,
   Link2,
   Loader2,
   MapPin,
   Maximize2,
+  Navigation,
   Package,
   Play,
+  Radar,
   RefreshCw,
   Save,
+  Snowflake,
   Sparkles,
   Square,
   Timer,
@@ -46,6 +52,7 @@ import {
   failDeliveryApi,
   getDeliveryPhotoBlobApi,
   getShipmentByIdApi,
+  getShipmentEtaPredictionApi,
   getShipmentHistoryApi,
   startRouteApi,
   startWaitingApi,
@@ -59,7 +66,12 @@ import { ErrorAlert } from '../components/ErrorAlert'
 import { ShipmentFormModal } from '../components/ShipmentFormModal'
 import { SmartDispatchModal } from '../components/SmartDispatchModal'
 import { useAuth } from '../context/AuthContext'
-import type { ShipmentHistoryItem, ShipmentResponse } from '../types/api'
+import type {
+  DelayRiskLevel,
+  EtaPrediction,
+  ShipmentHistoryItem,
+  ShipmentResponse,
+} from '../types/api'
 import {
   PRIORITY_BADGE_STYLES,
   STATUS_BADGE_STYLES,
@@ -71,6 +83,33 @@ import {
 
 const ALLOWED_POD_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_POD_FILE_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB
+const ACTIVE_ETA_STATUSES = new Set([
+  'SCHEDULED',
+  'ON_ROUTE',
+  'TRANSIT',
+  'AT_BORDER',
+  'CUSTOMS_CLEARANCE',
+  'SERVICING',
+])
+
+const ETA_RISK_STYLES: Record<DelayRiskLevel, { badge: string; card: string }> = {
+  WILL_BE_LATE: {
+    badge: 'bg-rose-600 text-white',
+    card: 'border-rose-300 bg-rose-50/40',
+  },
+  AT_RISK: {
+    badge: 'bg-amber-500 text-white',
+    card: 'border-amber-300 bg-amber-50/40',
+  },
+  ON_TRACK: {
+    badge: 'bg-emerald-600 text-white',
+    card: 'border-emerald-200 bg-emerald-50/30',
+  },
+  NO_DEADLINE: {
+    badge: 'bg-slate-200 text-slate-700',
+    card: 'border-slate-200 bg-white',
+  },
+}
 
 function isExternalHttpUrl(url: string | null | undefined): boolean {
   if (!url) return false
@@ -99,6 +138,7 @@ export function ShipmentDetailPage() {
 
   const [shipment, setShipment] = useState<ShipmentResponse | null>(null)
   const [history, setHistory] = useState<ShipmentHistoryItem[]>([])
+  const [etaPrediction, setEtaPrediction] = useState<EtaPrediction | null>(null)
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [downloadingPdf, setDownloadingPdf] = useState(false)
@@ -172,6 +212,13 @@ export function ShipmentDetailPage() {
       ])
       setShipment(detail)
       setHistory(hist)
+      if (ACTIVE_ETA_STATUSES.has(detail.status)) {
+        getShipmentEtaPredictionApi(shipmentId)
+          .then((pred) => setEtaPrediction(pred))
+          .catch(() => setEtaPrediction(null))
+      } else {
+        setEtaPrediction(null)
+      }
     } catch (err) {
       setError(parseApiError(err))
     } finally {
@@ -567,6 +614,33 @@ export function ShipmentDetailPage() {
                   Gecikir
                 </span>
               )}
+              {shipment.requiresRefrigeration && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2.5 py-0.5 text-xs font-semibold text-cyan-700 ring-1 ring-cyan-200">
+                  <Snowflake className="h-3.5 w-3.5" />
+                  Reefer
+                </span>
+              )}
+              {shipment.isHazmat && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-700 ring-1 ring-orange-200">
+                  <Flame className="h-3.5 w-3.5" />
+                  ADR
+                </span>
+              )}
+              {shipment.isFoodGrade && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                  <Leaf className="h-3.5 w-3.5" />
+                  Qida
+                </span>
+              )}
+              {shipment.tripId && shipment.tripNumber && isAdminOrDispatcher && (
+                <Link
+                  to={`/trips/${shipment.tripId}`}
+                  className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-800 ring-1 ring-violet-200 transition hover:bg-violet-200"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  LTL Reys: {shipment.tripNumber}
+                </Link>
+              )}
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
               Yaradılıb: {formatDateTime(shipment.createdAt)} · Son yenilənmə:{' '}
@@ -772,8 +846,12 @@ export function ShipmentDetailPage() {
 
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <div className="flex justify-between border-b border-slate-100 pb-2">
-                <dt className="text-slate-500">Çəki</dt>
-                <dd className="font-semibold text-slate-900 tabular-nums">{shipment.weight} kq</dd>
+                <dt className="text-slate-500">Çəki / Həcm / Palet</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums">
+                  {shipment.weight} kq
+                  {shipment.volumeM3 != null ? ` · ${shipment.volumeM3} m³` : ''}
+                  {shipment.palletCount != null ? ` · ${shipment.palletCount} palet` : ''}
+                </dd>
               </div>
               <div className="flex justify-between border-b border-slate-100 pb-2">
                 <dt className="text-slate-500">Hesablanmış məsafə</dt>
@@ -831,6 +909,84 @@ export function ShipmentDetailPage() {
               )}
             </dl>
           </div>
+
+          {/* SAP TM: Canlı ETA & Gecikmə Proqnozu Kartı (Aktiv yüklərdə) */}
+          {etaPrediction && ACTIVE_ETA_STATUSES.has(shipment.status) && (() => {
+            const etaStyle =
+              ETA_RISK_STYLES[etaPrediction.riskLevel] ?? ETA_RISK_STYLES.NO_DEADLINE
+            return (
+              <div className={`rounded-2xl border p-6 shadow-xs ${etaStyle.card}`}>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                    <Radar className="h-5 w-5 text-blue-600" />
+                    Canlı ETA & Gecikmə Proqnozu (GPS + AETR)
+                  </h3>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${etaStyle.badge}`}
+                  >
+                    {etaPrediction.riskLevelDisplayName}
+                  </span>
+                </div>
+
+                <p className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800">
+                  {etaPrediction.explanation}
+                </p>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="rounded-xl bg-white/90 p-3 ring-1 ring-slate-200/70">
+                    <p className="text-[11px] text-slate-500">Təxmini Çatma (ETA)</p>
+                    <p className="mt-1 text-xs font-bold text-slate-900 tabular-nums">
+                      {formatDateTime(etaPrediction.predictedArrivalAt)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-white/90 p-3 ring-1 ring-slate-200/70">
+                    <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                      <Navigation className="h-3 w-3 text-blue-500" />
+                      Qalan Məsafə
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                      {etaPrediction.remainingDistanceKm} km
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      {etaPrediction.startPointSource === 'DRIVER_GPS'
+                        ? 'Canlı GPS əsasında'
+                        : 'Anbar əsasında'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-white/90 p-3 ring-1 ring-slate-200/70">
+                    <p className="text-[11px] text-slate-500">Sürət / Sürüş Müddəti</p>
+                    <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                      {etaPrediction.effectiveSpeedKmh} km/s
+                    </p>
+                    <p className="text-[10px] text-slate-500 tabular-nums">
+                      ~{etaPrediction.estimatedDrivingMinutes} dəq sürüş
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-white/90 p-3 ring-1 ring-slate-200/70">
+                    <p className="text-[11px] text-slate-500">AETR Fasilə Təsiri</p>
+                    <p
+                      className={`mt-1 text-sm font-bold tabular-nums ${
+                        etaPrediction.mandatoryBreakMinutes > 0
+                          ? 'text-amber-700'
+                          : 'text-emerald-700'
+                      }`}
+                    >
+                      +{etaPrediction.mandatoryBreakMinutes} dəq
+                    </p>
+                    {etaPrediction.requiresDailyRest ? (
+                      <p className="text-[10px] font-bold text-rose-600">
+                        Gündəlik AETR limiti aşılır!
+                      </p>
+                    ) : (
+                      <p className="text-[10px] text-slate-500">
+                        {etaPrediction.mandatoryBreakCount} məcburi fasilə
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
 
           {/* Maliyyə Bölgüsü */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">

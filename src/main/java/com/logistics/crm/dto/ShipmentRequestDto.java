@@ -3,6 +3,7 @@ package com.logistics.crm.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -61,4 +62,42 @@ public class ShipmentRequestDto {
 
     @Schema(description = "Beynəlxalq yüklər üçün CMR / Gömrük bəyannaməsi nömrəsi", example = "CMR-2026-00451")
     private String customsDeclarationNumber;
+
+    @PositiveOrZero(message = "Həcm (m³) mənfi ola bilməz!")
+    @Schema(description = "Yükün həcmi (m³)", example = "12.5")
+    private Double volumeM3;
+
+    @PositiveOrZero(message = "Palet sayı mənfi ola bilməz!")
+    @Schema(description = "Avropalet sayı", example = "6")
+    private Integer palletCount;
+
+    @Schema(description = "Soyuduculu kuzov (Reefer) tələb olunur?", example = "false")
+    private Boolean requiresRefrigeration;
+
+    @Schema(description = "Təhlükəli yükdür (ADR)?", example = "false")
+    private Boolean isHazmat;
+
+    @Schema(description = "Qida məhsuludur (ADR ilə birlikdə daşına bilməz)?", example = "false")
+    private Boolean isFoodGrade;
+
+    public ShipmentRequestDto(
+            String trackingNumber,
+            Boolean isInternational,
+            String origin,
+            String destination,
+            Double weight,
+            Long customerId,
+            Double latitude,
+            Double longitude,
+            java.time.LocalDateTime scheduledAt,
+            java.time.LocalTime timeWindowStart,
+            java.time.LocalTime timeWindowEnd,
+            String priority,
+            String type,
+            String customsDeclarationNumber
+    ) {
+        this(trackingNumber, isInternational, origin, destination, weight, customerId,
+                latitude, longitude, scheduledAt, timeWindowStart, timeWindowEnd,
+                priority, type, customsDeclarationNumber, null, null, false, false, false);
+    }
 }

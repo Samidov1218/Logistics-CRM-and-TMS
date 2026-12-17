@@ -82,6 +82,13 @@ public class ShipmentResponseDto {
     private String origin;
     private String destination;
     private Double weight;
+    private Double volumeM3;
+    private Integer palletCount;
+    private Boolean requiresRefrigeration;
+    private Boolean isHazmat;
+    private Boolean isFoodGrade;
+    private Long tripId;
+    private String tripNumber;
     private DriverDto driver;
 
     private Double latitude;

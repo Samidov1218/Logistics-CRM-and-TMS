@@ -1,10 +1,13 @@
 import {
   AlertCircle,
   Award,
+  Box,
   CheckCircle2,
   Clock,
+  Flame,
   Loader2,
   Phone,
+  Snowflake,
   Sparkles,
   Truck,
   UserCheck,
@@ -180,12 +183,24 @@ export function SmartDispatchModal({
                                     Ən yaxşı seçim
                                   </span>
                                 )}
+                                {d.hasRefrigeration && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-md bg-cyan-50 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-700 ring-1 ring-cyan-200">
+                                    <Snowflake className="h-3 w-3" />
+                                    Reefer
+                                  </span>
+                                )}
+                                {d.adrCertified && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200">
+                                    <Flame className="h-3 w-3" />
+                                    ADR
+                                  </span>
+                                )}
                               </div>
 
                               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
                                 <span className="inline-flex items-center gap-1">
                                   <Weight className="h-3.5 w-3.5 text-slate-400" />
-                                  Boş tutum:{' '}
+                                  Boş çəki:{' '}
                                   <strong className="text-slate-900 tabular-nums">
                                     {d.remainingCapacity != null
                                       ? `${d.remainingCapacity.toFixed(1)} kq`
@@ -198,6 +213,31 @@ export function SmartDispatchModal({
                                     </span>
                                   )}
                                 </span>
+
+                                {d.remainingVolumeM3 != null && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <Box className="h-3.5 w-3.5 text-slate-400" />
+                                    Həcm:{' '}
+                                    <strong className="text-slate-900 tabular-nums">
+                                      {d.remainingVolumeM3.toFixed(1)} m³
+                                    </strong>
+                                    {d.maxVolumeM3 != null && (
+                                      <span className="text-slate-400">/ {d.maxVolumeM3} m³</span>
+                                    )}
+                                  </span>
+                                )}
+
+                                {d.remainingPallets != null && (
+                                  <span className="inline-flex items-center gap-1">
+                                    Palet:{' '}
+                                    <strong className="text-slate-900 tabular-nums">
+                                      {d.remainingPallets}
+                                    </strong>
+                                    {d.maxPalletCount != null && (
+                                      <span className="text-slate-400">/ {d.maxPalletCount}</span>
+                                    )}
+                                  </span>
+                                )}
 
                                 <span className="inline-flex items-center gap-1">
                                   <Truck className="h-3.5 w-3.5 text-slate-400" />
@@ -269,7 +309,7 @@ export function SmartDispatchModal({
                     {ineligibleDrivers.map((d) => (
                       <div
                         key={d.driverId}
-                        className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 opacity-75"
+                        className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
@@ -277,13 +317,29 @@ export function SmartDispatchModal({
                             <span className="rounded-md bg-slate-200/80 px-2 py-0.5 text-xs font-medium text-slate-600">
                               {d.vehiclePlate}
                             </span>
-                            {d.remainingCapacity != null && (
-                              <span className="text-xs text-slate-500 tabular-nums">
-                                Boş tutum: {d.remainingCapacity.toFixed(1)} kq
+                            {d.hasRefrigeration && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md bg-cyan-50 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-700">
+                                <Snowflake className="h-3 w-3" />
+                                Reefer
                               </span>
                             )}
+                            {d.adrCertified && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700">
+                                <Flame className="h-3 w-3" />
+                                ADR
+                              </span>
+                            )}
+                            <span className="text-xs text-slate-500 tabular-nums">
+                              {d.remainingCapacity != null
+                                ? `Çəki: ${d.remainingCapacity.toFixed(1)} kq`
+                                : ''}
+                              {d.remainingVolumeM3 != null
+                                ? ` · Həcm: ${d.remainingVolumeM3.toFixed(1)} m³`
+                                : ''}
+                              {d.remainingPallets != null ? ` · Palet: ${d.remainingPallets}` : ''}
+                            </span>
                           </div>
-                          <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                          <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
                             Uyğun deyil
                           </span>
                         </div>

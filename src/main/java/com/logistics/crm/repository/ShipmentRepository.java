@@ -23,27 +23,27 @@ import java.util.Optional;
 public interface ShipmentRepository extends JpaRepository<Shipment, Long>, JpaSpecificationExecutor<Shipment> {
 
     @Override
-    @EntityGraph(attributePaths = {"customer", "driver"})
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
     Page<Shipment> findAll(@Nullable Specification<Shipment> spec, Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = {"customer", "driver"})
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
     List<Shipment> findAll(@Nullable Specification<Shipment> spec);
 
     @Override
-    @EntityGraph(attributePaths = {"customer", "driver"})
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
     List<Shipment> findAll(@Nullable Specification<Shipment> spec, Sort sort);
 
-    @EntityGraph(attributePaths = {"customer", "driver"})
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
     Page<Shipment> findByCompanyId(Long companyId, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"customer", "driver"})
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
     Page<Shipment> findByCompanyIdAndStatus(Long companyId, ShipmentStatus status, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"customer", "driver"})
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
     Optional<Shipment> findByIdAndCompanyId(Long id, Long companyId);
 
-    @EntityGraph(attributePaths = {"customer", "driver", "company"})
+    @EntityGraph(attributePaths = {"customer", "driver", "company", "trip"})
     Optional<Shipment> findWithDetailsByIdAndCompanyId(Long id, Long companyId);
 
     boolean existsByIdAndCompanyId(Long id, Long companyId);
@@ -85,6 +85,15 @@ public interface ShipmentRepository extends JpaRepository<Shipment, Long>, JpaSp
     List<Shipment> findByDriverIdAndCompanyIdAndStatusIn(Long driverId, Long companyId, List<ShipmentStatus> statuses);
 
     List<Shipment> findByCompanyIdAndDriverIsNotNullAndStatusIn(Long companyId, Collection<ShipmentStatus> statuses);
+
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
+    List<Shipment> findByCompanyIdAndStatusIn(Long companyId, Collection<ShipmentStatus> statuses);
+
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
+    List<Shipment> findByTripIdAndCompanyIdOrderByIdAsc(Long tripId, Long companyId);
+
+    @EntityGraph(attributePaths = {"customer", "driver", "trip"})
+    List<Shipment> findByIdInAndCompanyId(Collection<Long> ids, Long companyId);
 
     long countByCompanyId(Long companyId);
 

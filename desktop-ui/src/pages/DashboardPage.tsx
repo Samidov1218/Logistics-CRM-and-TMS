@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowRight,
   Banknote,
   Calendar,
   CheckCircle2,
@@ -7,7 +8,9 @@ import {
   Globe2,
   Home,
   Loader2,
+  Navigation,
   Package,
+  Radar,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
@@ -33,9 +36,30 @@ import {
 import { getDashboardApi } from '../api/dashboardApi'
 import { parseApiError } from '../api/errors'
 import type { ParsedApiError } from '../api/errors'
+import { getDelayRisksApi } from '../api/shipmentsApi'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { getDefaultRouteForRole, useAuth } from '../context/AuthContext'
-import type { DashboardResponse } from '../types/api'
+import type { DashboardResponse, DelayRiskLevel, EtaPrediction } from '../types/api'
+import { formatDateTime } from '../utils/shipmentStyles'
+
+const DELAY_RISK_STYLES: Record<DelayRiskLevel, { badge: string; row: string }> = {
+  WILL_BE_LATE: {
+    badge: 'bg-rose-600 text-white',
+    row: 'border-l-4 border-l-rose-500 bg-rose-50/40',
+  },
+  AT_RISK: {
+    badge: 'bg-amber-500 text-white',
+    row: 'border-l-4 border-l-amber-400 bg-amber-50/40',
+  },
+  ON_TRACK: {
+    badge: 'bg-emerald-100 text-emerald-800',
+    row: 'border-l-4 border-l-emerald-400 bg-white',
+  },
+  NO_DEADLINE: {
+    badge: 'bg-slate-100 text-slate-600',
+    row: 'border-l-4 border-l-slate-300 bg-white',
+  },
+}
 
 const STATUS_BAR_COLORS: Record<string, string> = {
   PENDING: '#f59e0b',
@@ -80,6 +104,7 @@ export function DashboardPage() {
   const [appliedTo, setAppliedTo] = useState('')
 
   const [data, setData] = useState<DashboardResponse | null>(null)
+  const [delayRisks, setDelayRisks] = useState<EtaPrediction[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<ParsedApiError | null>(null)
 
@@ -94,8 +119,12 @@ export function DashboardPage() {
       setLoading(true)
       setError(null)
       try {
-        const stats = await getDashboardApi(from || undefined, to || undefined)
+        const [stats, risks] = await Promise.all([
+          getDashboardApi(from || undefined, to || undefined),
+          getDelayRisksApi().catch(() => [] as EtaPrediction[]),
+        ])
         setData(stats)
+        setDelayRisks(risks)
       } catch (err) {
         setError(parseApiError(err))
       } finally {
@@ -605,6 +634,130 @@ export function DashboardPage() {
               </div>
             </div>
           </div>
+
+          {/* Proaktiv Gecikmə Radarı (Canlı ETA + AETR) */}
+          {(() => {
+            const lateCount = delayRisks.filter((r) => r.riskLevel === 'WILL_BE_LATE').length
+            const atRiskCount = delayRisks.filter((r) => r.riskLevel === 'AT_RISK').length
+
+            return (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                      <Radar className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        Proaktiv Gecikmə Radarı (Canlı ETA + AETR)
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Aktiv yüklərin canlı GPS, yol əmsalı və məcburi AETR fasilələrinə görə
+                        gecikmə proqnozu
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {lateCount > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-xs font-bold text-white">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        {lateCount} gecikəcək
+                      </span>
+                    )}
+                    {atRiskCount > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-xs font-bold text-white">
+                        <Clock className="h-3.5 w-3.5" />
+                        {atRiskCount} risk altında
+                      </span>
+                    )}
+                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 tabular-nums">
+                      {delayRisks.length} aktiv yük
+                    </span>
+                  </div>
+                </div>
+
+                {delayRisks.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-6 text-center text-xs text-slate-500">
+                    Hazırda izlənən aktiv yük yoxdur. Planlanmış və ya yolda olan yüklər burada
+                    görünəcək.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {delayRisks.slice(0, 8).map((item) => {
+                      const style = DELAY_RISK_STYLES[item.riskLevel] ?? DELAY_RISK_STYLES.NO_DEADLINE
+                      return (
+                        <div
+                          key={item.shipmentId}
+                          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:shadow-xs ${style.row}`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                to={`/shipments/${item.shipmentId}`}
+                                className="text-sm font-bold text-blue-700 hover:underline"
+                              >
+                                {item.trackingNumber}
+                              </Link>
+                              <span
+                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${style.badge}`}
+                              >
+                                {item.riskLevelDisplayName}
+                              </span>
+                              <span className="text-xs font-medium text-slate-700">
+                                {item.origin} → {item.destination}
+                              </span>
+                              {item.driverFullName && (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                                  <Truck className="h-3 w-3 text-slate-500" />
+                                  {item.driverFullName} ({item.driverVehiclePlate})
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-xs text-slate-700">{item.explanation}</p>
+
+                            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 tabular-nums">
+                              <span className="inline-flex items-center gap-1">
+                                <Navigation className="h-3 w-3 text-blue-500" />
+                                Qalan: <strong>{item.remainingDistanceKm} km</strong> (
+                                {item.effectiveSpeedKmh} km/s ·{' '}
+                                {item.startPointSource === 'DRIVER_GPS' ? 'Canlı GPS' : 'Anbar'})
+                              </span>
+                              <span>
+                                Təxmini çatma:{' '}
+                                <strong className="text-slate-800">
+                                  {formatDateTime(item.predictedArrivalAt)}
+                                </strong>
+                              </span>
+                              {item.mandatoryBreakMinutes > 0 && (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">
+                                  +{item.mandatoryBreakMinutes} dəq AETR fasiləsi
+                                </span>
+                              )}
+                              {item.requiresDailyRest && (
+                                <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-700">
+                                  Gündəlik AETR limiti aşılır!
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <Link
+                            to={`/shipments/${item.shipmentId}`}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                          >
+                            Yükə bax
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
 
           {/* Alt Bölmə: Daxili vs Beynəlxalq Müqayisə + Status Qrafiki */}
           <div className="grid gap-6 lg:grid-cols-12">

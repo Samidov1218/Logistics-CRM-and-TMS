@@ -25,7 +25,8 @@ import java.time.LocalTime;
                 @Index(name = "idx_shipments_status", columnList = "status"),
                 @Index(name = "idx_shipments_driver_id", columnList = "driver_id"),
                 @Index(name = "idx_shipments_customer_id", columnList = "customer_id"),
-                @Index(name = "idx_shipments_tracking_number", columnList = "tracking_number")
+                @Index(name = "idx_shipments_tracking_number", columnList = "tracking_number"),
+                @Index(name = "idx_shipments_trip_id", columnList = "trip_id")
         }
 )
 @Getter
@@ -154,4 +155,25 @@ public class Shipment extends BaseAuditEntity {
 
     @Column(name = "detention_fee", precision = 12, scale = 2, nullable = false)
     private BigDecimal detentionFee = BigDecimal.ZERO;
+
+    // SAP TM Pillə 3A: Çoxölçülü tutum, avadanlıq uyğunluğu və LTL Reys (Trip) bağlılığı
+    @Column(name = "volume_m3")
+    private Double volumeM3;
+
+    @Column(name = "pallet_count")
+    private Integer palletCount;
+
+    @Column(name = "requires_refrigeration", nullable = false)
+    private Boolean requiresRefrigeration = false;
+
+    @Column(name = "is_hazmat", nullable = false)
+    private Boolean isHazmat = false;
+
+    @Column(name = "is_food_grade", nullable = false)
+    private Boolean isFoodGrade = false;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "trip_id")
+    private Trip trip;
 }

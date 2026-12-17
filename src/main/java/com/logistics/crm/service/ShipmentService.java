@@ -167,6 +167,17 @@ public class ShipmentService {
         shipment.setOrigin(requestDto.getOrigin());
         shipment.setDestination(requestDto.getDestination());
         shipment.setWeight(requestDto.getWeight());
+        shipment.setVolumeM3(requestDto.getVolumeM3());
+        shipment.setPalletCount(requestDto.getPalletCount());
+        if (requestDto.getRequiresRefrigeration() != null) {
+            shipment.setRequiresRefrigeration(requestDto.getRequiresRefrigeration());
+        }
+        if (requestDto.getIsHazmat() != null) {
+            shipment.setIsHazmat(requestDto.getIsHazmat());
+        }
+        if (requestDto.getIsFoodGrade() != null) {
+            shipment.setIsFoodGrade(requestDto.getIsFoodGrade());
+        }
         shipment.setLatitude(requestDto.getLatitude());
         shipment.setLongitude(requestDto.getLongitude());
         shipment.setScheduledAt(requestDto.getScheduledAt());
@@ -323,6 +334,11 @@ public class ShipmentService {
         shipment.setOrigin(requestDto.getOrigin());
         shipment.setDestination(requestDto.getDestination());
         shipment.setWeight(requestDto.getWeight());
+        shipment.setVolumeM3(requestDto.getVolumeM3());
+        shipment.setPalletCount(requestDto.getPalletCount());
+        shipment.setRequiresRefrigeration(Boolean.TRUE.equals(requestDto.getRequiresRefrigeration()));
+        shipment.setIsHazmat(Boolean.TRUE.equals(requestDto.getIsHazmat()));
+        shipment.setIsFoodGrade(Boolean.TRUE.equals(requestDto.getIsFoodGrade()));
         shipment.setCustomer(customer);
         shipment.setCompany(currentCompany);
         shipment.setStatus(ShipmentStatus.PENDING);
@@ -742,7 +758,7 @@ public class ShipmentService {
         return convertToDto(savedShipment);
     }
 
-    private void assertShipmentAccess(Shipment shipment) {
+    void assertShipmentAccess(Shipment shipment) {
         User currentUser = currentUserService.getCurrentUser();
         if (currentUser.getRole() == Role.ADMIN || currentUser.getRole() == Role.DISPATCHER) {
             return;
@@ -802,7 +818,7 @@ public class ShipmentService {
         return false;
     }
 
-    private LocalDateTime resolveDeliveryDeadline(Shipment shipment) {
+    public LocalDateTime resolveDeliveryDeadline(Shipment shipment) {
         if (shipment.getScheduledAt() != null && shipment.getTimeWindowEnd() != null) {
             return LocalDateTime.of(shipment.getScheduledAt().toLocalDate(), shipment.getTimeWindowEnd());
         }
@@ -955,6 +971,15 @@ public class ShipmentService {
 
         dto.setDestination(shipment.getDestination());
         dto.setWeight(shipment.getWeight());
+        dto.setVolumeM3(shipment.getVolumeM3());
+        dto.setPalletCount(shipment.getPalletCount());
+        dto.setRequiresRefrigeration(Boolean.TRUE.equals(shipment.getRequiresRefrigeration()));
+        dto.setIsHazmat(Boolean.TRUE.equals(shipment.getIsHazmat()));
+        dto.setIsFoodGrade(Boolean.TRUE.equals(shipment.getIsFoodGrade()));
+        if (shipment.getTrip() != null) {
+            dto.setTripId(shipment.getTrip().getId());
+            dto.setTripNumber(shipment.getTrip().getTripNumber());
+        }
 
         if (shipment.getStatus() != null) {
             dto.setStatus(shipment.getStatus().name());
@@ -984,6 +1009,11 @@ public class ShipmentService {
                     .lastName(shipment.getDriver().getLastName())
                     .phone(shipment.getDriver().getPhone())
                     .vehiclePlate(shipment.getDriver().getVehiclePlate())
+                    .maxCapacity(shipment.getDriver().getMaxCapacity())
+                    .maxVolumeM3(shipment.getDriver().getMaxVolumeM3())
+                    .maxPalletCount(shipment.getDriver().getMaxPalletCount())
+                    .hasRefrigeration(Boolean.TRUE.equals(shipment.getDriver().getHasRefrigeration()))
+                    .adrCertified(Boolean.TRUE.equals(shipment.getDriver().getAdrCertified()))
                     .isResting(shipment.getDriver().getIsResting())
                     .userId(shipment.getDriver().getUser() != null ? shipment.getDriver().getUser().getId() : null)
                     .build();

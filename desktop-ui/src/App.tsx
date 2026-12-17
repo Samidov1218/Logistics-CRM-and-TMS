@@ -16,6 +16,7 @@ import { ShipmentDetailPage } from './pages/ShipmentDetailPage'
 import { ShipmentsPage } from './pages/ShipmentsPage'
 import { StaffPage } from './pages/StaffPage'
 import { TachographPage } from './pages/TachographPage'
+import { TripsPage } from './pages/TripsPage'
 
 function RoleHomeRedirect() {
   const { role } = useAuth()
@@ -43,6 +44,10 @@ export function App() {
 
             {/* Pillə 2B — Satış Borusu (Pipeline CRM) */}
             <Route path="pipeline" element={<PipelinePage />} />
+
+            {/* Pillə 3B — LTL Reys Konsolidasiyası */}
+            <Route path="trips" element={<TripsPage />} />
+            <Route path="trips/:id" element={<TripsPage />} />
 
             {/* Frontend Blok 2 — Yüklər Modulu */}
             <Route path="shipments" element={<ShipmentsPage />} />

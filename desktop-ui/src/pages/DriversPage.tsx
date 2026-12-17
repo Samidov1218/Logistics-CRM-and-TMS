@@ -1,9 +1,11 @@
 import {
+  Box,
   ChevronLeft,
   ChevronRight,
   Clock,
   Coffee,
   Edit3,
+  Flame,
   Info,
   Loader2,
   Mail,
@@ -14,6 +16,7 @@ import {
   Save,
   Search,
   ShieldAlert,
+  Snowflake,
   Trash2,
   Truck,
   UserCheck,
@@ -73,6 +76,10 @@ export function DriversPage() {
   const [email, setEmail] = useState('')
   const [vehiclePlate, setVehiclePlate] = useState('')
   const [maxCapacity, setMaxCapacity] = useState('')
+  const [maxVolumeM3, setMaxVolumeM3] = useState('82')
+  const [maxPalletCount, setMaxPalletCount] = useState('33')
+  const [hasRefrigeration, setHasRefrigeration] = useState(false)
+  const [adrCertified, setAdrCertified] = useState(false)
   const [shiftStart, setShiftStart] = useState('')
   const [shiftEnd, setShiftEnd] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -133,6 +140,10 @@ export function DriversPage() {
     setEmail('')
     setVehiclePlate('')
     setMaxCapacity('1500')
+    setMaxVolumeM3('82')
+    setMaxPalletCount('33')
+    setHasRefrigeration(false)
+    setAdrCertified(false)
     setShiftStart('09:00')
     setShiftEnd('18:00')
     setModalError(null)
@@ -148,6 +159,10 @@ export function DriversPage() {
     setEmail(driver.email || '')
     setVehiclePlate(driver.vehiclePlate || '')
     setMaxCapacity(driver.maxCapacity != null ? String(driver.maxCapacity) : '')
+    setMaxVolumeM3(driver.maxVolumeM3 != null ? String(driver.maxVolumeM3) : '82')
+    setMaxPalletCount(driver.maxPalletCount != null ? String(driver.maxPalletCount) : '33')
+    setHasRefrigeration(Boolean(driver.hasRefrigeration))
+    setAdrCertified(Boolean(driver.adrCertified))
     setShiftStart(toTimeInput(driver.shiftStart))
     setShiftEnd(toTimeInput(driver.shiftEnd))
     setModalError(null)
@@ -184,6 +199,22 @@ export function DriversPage() {
       }
     }
 
+    let parsedVol: number | null = null
+    if (maxVolumeM3.trim() !== '') {
+      parsedVol = Number(maxVolumeM3)
+      if (Number.isNaN(parsedVol) || parsedVol <= 0) {
+        errors.maxVolumeM3 = 'Maksimum həcm (m³) sıfırdan böyük olmalıdır!'
+      }
+    }
+
+    let parsedPallets: number | null = null
+    if (maxPalletCount.trim() !== '') {
+      parsedPallets = Number(maxPalletCount)
+      if (Number.isNaN(parsedPallets) || !Number.isInteger(parsedPallets) || parsedPallets <= 0) {
+        errors.maxPalletCount = 'Maksimum palet sayı müsbət tam ədəd olmalıdır!'
+      }
+    }
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
       return
@@ -199,6 +230,10 @@ export function DriversPage() {
         email: email.trim(),
         vehiclePlate: vehiclePlate.trim().toUpperCase(),
         maxCapacity: parsedCap,
+        maxVolumeM3: parsedVol,
+        maxPalletCount: parsedPallets,
+        hasRefrigeration,
+        adrCertified,
         shiftStart: formatTimeForDriverApi(shiftStart),
         shiftEnd: formatTimeForDriverApi(shiftEnd),
       }
@@ -407,6 +442,26 @@ export function DriversPage() {
                           {d.maxCapacity != null ? `${d.maxCapacity} kq` : 'Limitsiz'}
                         </strong>
                       </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {(d.maxVolumeM3 != null || d.maxPalletCount != null) && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 tabular-nums">
+                            <Box className="h-3 w-3 text-slate-500" />
+                            {d.maxVolumeM3 ?? '—'} m³ / {d.maxPalletCount ?? '—'} palet
+                          </span>
+                        )}
+                        {d.hasRefrigeration && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-cyan-50 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-700 ring-1 ring-cyan-200">
+                            <Snowflake className="h-3 w-3" />
+                            Reefer
+                          </span>
+                        )}
+                        {d.adrCertified && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200">
+                            <Flame className="h-3 w-3" />
+                            ADR
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     <td className="px-4 py-3.5 align-top text-xs text-slate-700 tabular-nums">
@@ -685,6 +740,79 @@ export function DriversPage() {
                     </p>
                   )}
                 </div>
+              </div>
+
+              {/* Çoxölçülü tutum (m³ / Avropalet) və Reefer / ADR avadanlığı */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Maksimum həcm (m³)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0.5"
+                    placeholder="82"
+                    value={maxVolumeM3}
+                    onChange={(e) => {
+                      setMaxVolumeM3(e.target.value)
+                      clearFieldError('maxVolumeM3')
+                    }}
+                    className={inputCls('maxVolumeM3')}
+                  />
+                  {fieldErrors.maxVolumeM3 && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      {fieldErrors.maxVolumeM3}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Maksimum palet sayı (Avropalet)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    placeholder="33"
+                    value={maxPalletCount}
+                    onChange={(e) => {
+                      setMaxPalletCount(e.target.value)
+                      clearFieldError('maxPalletCount')
+                    }}
+                    className={inputCls('maxPalletCount')}
+                  />
+                  {fieldErrors.maxPalletCount && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      {fieldErrors.maxPalletCount}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-cyan-50/60">
+                  <input
+                    type="checkbox"
+                    checked={hasRefrigeration}
+                    onChange={(e) => setHasRefrigeration(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+                  />
+                  <Snowflake className="h-4 w-4 text-cyan-600" />
+                  Soyuducu / Reefer kuzov
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-orange-50/60">
+                  <input
+                    type="checkbox"
+                    checked={adrCertified}
+                    onChange={(e) => setAdrCertified(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                  />
+                  <Flame className="h-4 w-4 text-orange-600" />
+                  ADR (təhlükəli yük) sertifikatı
+                </label>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">

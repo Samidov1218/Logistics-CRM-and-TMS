@@ -2,12 +2,15 @@ import {
   Calculator,
   ChevronDown,
   ChevronUp,
+  Flame,
   Globe2,
   Home,
+  Leaf,
   Loader2,
   MapPin,
   PackagePlus,
   Save,
+  Snowflake,
   Sparkles,
   X,
 } from 'lucide-react'
@@ -111,6 +114,11 @@ export function ShipmentFormModal({
   const [origin, setOrigin] = useState('')
   const [destination, setDestination] = useState('')
   const [weight, setWeight] = useState('')
+  const [volumeM3, setVolumeM3] = useState('')
+  const [palletCount, setPalletCount] = useState('')
+  const [requiresRefrigeration, setRequiresRefrigeration] = useState(false)
+  const [isHazmat, setIsHazmat] = useState(false)
+  const [isFoodGrade, setIsFoodGrade] = useState(false)
   const [isInternational, setIsInternational] = useState(false)
   const [priority, setPriority] = useState('NORMAL')
   const [type, setType] = useState('DELIVERY')
@@ -144,6 +152,11 @@ export function ShipmentFormModal({
       setOrigin(initialShipment.origin || '')
       setDestination(initialShipment.destination || '')
       setWeight(initialShipment.weight != null ? String(initialShipment.weight) : '')
+      setVolumeM3(initialShipment.volumeM3 != null ? String(initialShipment.volumeM3) : '')
+      setPalletCount(initialShipment.palletCount != null ? String(initialShipment.palletCount) : '')
+      setRequiresRefrigeration(Boolean(initialShipment.requiresRefrigeration))
+      setIsHazmat(Boolean(initialShipment.isHazmat))
+      setIsFoodGrade(Boolean(initialShipment.isFoodGrade))
       setIsInternational(Boolean(initialShipment.isInternational))
       setPriority(initialShipment.priority || 'NORMAL')
       setType(initialShipment.type || 'DELIVERY')
@@ -159,6 +172,11 @@ export function ShipmentFormModal({
       setOrigin('')
       setDestination('')
       setWeight('')
+      setVolumeM3('')
+      setPalletCount('')
+      setRequiresRefrigeration(false)
+      setIsHazmat(false)
+      setIsFoodGrade(false)
       setIsInternational(false)
       setPriority('NORMAL')
       setType('DELIVERY')
@@ -287,6 +305,22 @@ export function ShipmentFormModal({
       errors.weight = 'Çəki sıfırdan böyük olmalıdır!'
     }
 
+    let parsedVolume: number | null = null
+    if (volumeM3.trim() !== '') {
+      parsedVolume = Number(volumeM3)
+      if (Number.isNaN(parsedVolume) || parsedVolume < 0) {
+        errors.volumeM3 = 'Həcm (m³) mənfi ola bilməz!'
+      }
+    }
+
+    let parsedPallets: number | null = null
+    if (palletCount.trim() !== '') {
+      parsedPallets = Number(palletCount)
+      if (Number.isNaN(parsedPallets) || !Number.isInteger(parsedPallets) || parsedPallets < 0) {
+        errors.palletCount = 'Palet sayı mənfi olmayan tam ədəd olmalıdır!'
+      }
+    }
+
     const hasLat = latitude.trim() !== ''
     const hasLng = longitude.trim() !== ''
     if (hasLat !== hasLng) {
@@ -336,6 +370,11 @@ export function ShipmentFormModal({
           priority,
           type,
           customsDeclarationNumber: customsDeclarationNumber.trim() || null,
+          volumeM3: parsedVolume,
+          palletCount: parsedPallets,
+          requiresRefrigeration,
+          isHazmat,
+          isFoodGrade,
         })
       } else {
         saved = await createShipmentApi({
@@ -353,6 +392,11 @@ export function ShipmentFormModal({
           priority,
           type,
           customsDeclarationNumber: customsDeclarationNumber.trim() || null,
+          volumeM3: parsedVolume,
+          palletCount: parsedPallets,
+          requiresRefrigeration,
+          isHazmat,
+          isFoodGrade,
         })
       }
 
@@ -637,6 +681,93 @@ export function ShipmentFormModal({
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              {/* SAP TM: Çoxölçülü Həcm, Palet və Xüsusi Yük Tələbləri */}
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Həcm (m³) <span className="font-normal text-slate-400">(opsional)</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      placeholder="12.5"
+                      value={volumeM3}
+                      onChange={(e) => {
+                        setVolumeM3(e.target.value)
+                        clearError('volumeM3')
+                      }}
+                      className={inputCls('volumeM3')}
+                    />
+                    {fieldErrors.volumeM3 && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        {fieldErrors.volumeM3}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Palet sayı (Avropalet){' '}
+                      <span className="font-normal text-slate-400">(opsional)</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      placeholder="6"
+                      value={palletCount}
+                      onChange={(e) => {
+                        setPalletCount(e.target.value)
+                        clearError('palletCount')
+                      }}
+                      className={inputCls('palletCount')}
+                    />
+                    {fieldErrors.palletCount && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        {fieldErrors.palletCount}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50/50">
+                    <input
+                      type="checkbox"
+                      checked={requiresRefrigeration}
+                      onChange={(e) => setRequiresRefrigeration(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                    />
+                    <Snowflake className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
+                    <span>Soyuducu (Reefer)</span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-orange-300 hover:bg-orange-50/50">
+                    <input
+                      type="checkbox"
+                      checked={isHazmat}
+                      onChange={(e) => setIsHazmat(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-orange-600"
+                    />
+                    <Flame className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+                    <span>Təhlükəli yük (ADR)</span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+                    <input
+                      type="checkbox"
+                      checked={isFoodGrade}
+                      onChange={(e) => setIsFoodGrade(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                    />
+                    <Leaf className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>Qida məhsulu</span>
+                  </label>
                 </div>
               </div>
 

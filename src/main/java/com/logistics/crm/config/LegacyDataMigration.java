@@ -153,6 +153,57 @@ public class LegacyDataMigration implements CommandLineRunner {
         } else {
             jdbcTemplate.update("UPDATE shipments SET detention_fee = 0.00 WHERE detention_fee IS NULL");
         }
+        if (!hasColumn("drivers", "max_volume_m3")) {
+            jdbcTemplate.execute("ALTER TABLE drivers ADD COLUMN max_volume_m3 DOUBLE PRECISION DEFAULT 82.0");
+            log.info("SQLite miqrasiyası: drivers cədvəlinə max_volume_m3 sütunu əlavə edildi.");
+        }
+        if (!hasColumn("drivers", "max_pallet_count")) {
+            jdbcTemplate.execute("ALTER TABLE drivers ADD COLUMN max_pallet_count INTEGER DEFAULT 33");
+            log.info("SQLite miqrasiyası: drivers cədvəlinə max_pallet_count sütunu əlavə edildi.");
+        }
+        if (!hasColumn("drivers", "has_refrigeration")) {
+            jdbcTemplate.execute("ALTER TABLE drivers ADD COLUMN has_refrigeration BOOLEAN NOT NULL DEFAULT 0");
+            log.info("SQLite miqrasiyası: drivers cədvəlinə has_refrigeration sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE drivers SET has_refrigeration = 0 WHERE has_refrigeration IS NULL");
+        }
+        if (!hasColumn("drivers", "adr_certified")) {
+            jdbcTemplate.execute("ALTER TABLE drivers ADD COLUMN adr_certified BOOLEAN NOT NULL DEFAULT 0");
+            log.info("SQLite miqrasiyası: drivers cədvəlinə adr_certified sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE drivers SET adr_certified = 0 WHERE adr_certified IS NULL");
+        }
+        if (!hasColumn("shipments", "volume_m3")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN volume_m3 DOUBLE PRECISION");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə volume_m3 sütunu əlavə edildi.");
+        }
+        if (!hasColumn("shipments", "pallet_count")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN pallet_count INTEGER");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə pallet_count sütunu əlavə edildi.");
+        }
+        if (!hasColumn("shipments", "requires_refrigeration")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN requires_refrigeration BOOLEAN NOT NULL DEFAULT 0");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə requires_refrigeration sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE shipments SET requires_refrigeration = 0 WHERE requires_refrigeration IS NULL");
+        }
+        if (!hasColumn("shipments", "is_hazmat")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN is_hazmat BOOLEAN NOT NULL DEFAULT 0");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə is_hazmat sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE shipments SET is_hazmat = 0 WHERE is_hazmat IS NULL");
+        }
+        if (!hasColumn("shipments", "is_food_grade")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN is_food_grade BOOLEAN NOT NULL DEFAULT 0");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə is_food_grade sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE shipments SET is_food_grade = 0 WHERE is_food_grade IS NULL");
+        }
+        if (!hasColumn("shipments", "trip_id")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN trip_id BIGINT");
+            jdbcTemplate.execute("CREATE INDEX IF NOT EXISTS idx_shipments_trip_id ON shipments(trip_id)");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə trip_id sütunu və indeks əlavə edildi.");
+        }
     }
 
     private boolean hasColumn(String tableName, String columnName) {

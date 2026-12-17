@@ -22,6 +22,14 @@ public class SuggestedDriverDto {
     private Double maxCapacity;
     private Double activeWeight;
     private Double remainingCapacity;
+    private Double maxVolumeM3;
+    private Double activeVolumeM3;
+    private Double remainingVolumeM3;
+    private Integer maxPalletCount;
+    private Integer activePallets;
+    private Integer remainingPallets;
+    private Boolean hasRefrigeration;
+    private Boolean adrCertified;
     private long activeShipmentsCount;
     private Boolean isResting;
     private LocalTime shiftStart;

@@ -126,6 +126,10 @@ export interface DriverResponse {
   email: string
   vehiclePlate: string
   maxCapacity: number | null
+  maxVolumeM3: number | null
+  maxPalletCount: number | null
+  hasRefrigeration: boolean | null
+  adrCertified: boolean | null
   isResting: boolean | null
   shiftStart: string | null
   shiftEnd: string | null
@@ -138,6 +142,13 @@ export interface ShipmentResponse {
   origin: string
   destination: string
   weight: number
+  volumeM3: number | null
+  palletCount: number | null
+  requiresRefrigeration: boolean | null
+  isHazmat: boolean | null
+  isFoodGrade: boolean | null
+  tripId: number | null
+  tripNumber: string | null
   isInternational: boolean | null
   distanceKm: number | null
 
@@ -212,6 +223,11 @@ export interface ShipmentRequest {
   priority?: string
   type?: string
   customsDeclarationNumber?: string | null
+  volumeM3?: number | null
+  palletCount?: number | null
+  requiresRefrigeration?: boolean
+  isHazmat?: boolean
+  isFoodGrade?: boolean
 }
 
 export interface ShipmentUpdateRequest {
@@ -227,6 +243,11 @@ export interface ShipmentUpdateRequest {
   priority?: string
   type?: string
   customsDeclarationNumber?: string | null
+  volumeM3?: number | null
+  palletCount?: number | null
+  requiresRefrigeration?: boolean
+  isHazmat?: boolean
+  isFoodGrade?: boolean
 }
 
 export interface ShipmentEstimateRequest {
@@ -258,6 +279,14 @@ export interface SuggestedDriver {
   maxCapacity: number | null
   activeWeight: number | null
   remainingCapacity: number | null
+  maxVolumeM3: number | null
+  activeVolumeM3: number | null
+  remainingVolumeM3: number | null
+  maxPalletCount: number | null
+  activePallets: number | null
+  remainingPallets: number | null
+  hasRefrigeration: boolean | null
+  adrCertified: boolean | null
   activeShipmentsCount: number
   isResting: boolean | null
   shiftStart: string | null
@@ -319,6 +348,10 @@ export interface DriverRequest {
   email: string
   vehiclePlate: string
   maxCapacity?: number | null
+  maxVolumeM3?: number | null
+  maxPalletCount?: number | null
+  hasRefrigeration?: boolean | null
+  adrCertified?: boolean | null
   shiftStart?: string | null
   shiftEnd?: string | null
 }
@@ -611,6 +644,144 @@ export interface CustomerOrderRequest {
   priority?: string
   type?: string
   customsDeclarationNumber?: string | null
+}
+
+// =========================================================================
+// SAP TM Pillə 3: LTL Reys Konsolidasiyası (Trips / Freight Orders)
+// =========================================================================
+export type TripStatus = 'PLANNED' | 'IN_TRANSIT' | 'COMPLETED' | 'CANCELLED'
+
+export type CostAllocationMethod = 'BY_WEIGHT' | 'BY_VOLUME' | 'EQUAL'
+
+export interface TripRequest {
+  title?: string | null
+  corridorName?: string | null
+  driverId?: number | null
+  plannedDepartureAt?: string | null
+  allocationMethod?: CostAllocationMethod
+  tripCarrierCost?: number | null
+  tripFuelCost?: number | null
+  tripTollAndOtherCost?: number | null
+  notes?: string | null
+}
+
+export interface TripShipmentItem {
+  id: number
+  trackingNumber: string
+  origin: string
+  destination: string
+  status: string | null
+  statusDisplayName: string | null
+  weight: number | null
+  volumeM3: number | null
+  palletCount: number | null
+  requiresRefrigeration: boolean
+  isHazmat: boolean
+  isFoodGrade: boolean
+  totalCost: number
+  carrierCost: number
+  actualFuelCost: number
+  tollAndOtherCost: number
+  totalInternalCost: number
+  netProfit: number
+  marginPercent: number
+  lossMaking: boolean
+}
+
+export interface TripResponse {
+  id: number
+  tripNumber: string
+  title: string
+  corridorName: string | null
+
+  status: TripStatus
+  statusDisplayName: string
+
+  driverId: number | null
+  driverFullName: string | null
+  driverVehiclePlate: string | null
+  driverMaxCapacity: number | null
+  driverMaxVolumeM3: number | null
+  driverMaxPalletCount: number | null
+  driverHasRefrigeration: boolean | null
+  driverAdrCertified: boolean | null
+
+  plannedDepartureAt: string | null
+  startedAt: string | null
+  completedAt: string | null
+
+  allocationMethod: CostAllocationMethod
+  allocationMethodDisplayName: string
+
+  tripCarrierCost: number
+  tripFuelCost: number
+  tripTollAndOtherCost: number
+  totalTripCost: number
+  currency: string
+
+  shipmentCount: number
+  totalWeight: number
+  totalVolumeM3: number
+  totalPallets: number
+
+  weightUtilizationPercent: number | null
+  volumeUtilizationPercent: number | null
+  palletUtilizationPercent: number | null
+
+  totalRevenue: number
+  tripNetProfit: number
+  tripMarginPercent: number
+  lossMaking: boolean
+
+  notes: string | null
+  shipments: TripShipmentItem[]
+
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+// =========================================================================
+// SAP TM Pillə 3: Proaktiv Canlı ETA & Gecikmə Riski Proqnozu
+// =========================================================================
+export type DelayRiskLevel = 'ON_TRACK' | 'AT_RISK' | 'WILL_BE_LATE' | 'NO_DEADLINE'
+
+export interface EtaPrediction {
+  shipmentId: number
+  trackingNumber: string
+  origin: string
+  destination: string
+  status: string | null
+  statusDisplayName: string | null
+
+  driverId: number | null
+  driverFullName: string | null
+  driverVehiclePlate: string | null
+
+  startPointSource: 'DRIVER_GPS' | 'WAREHOUSE' | string
+  startLatitude: number | null
+  startLongitude: number | null
+  destinationLatitude: number | null
+  destinationLongitude: number | null
+
+  remainingDistanceKm: number
+  effectiveSpeedKmh: number
+  estimatedDrivingMinutes: number
+
+  remainingContinuousDrivingMinutes: number | null
+  remainingDailyDrivingMinutes: number | null
+  mandatoryBreakCount: number
+  mandatoryBreakMinutes: number
+  requiresDailyRest: boolean
+  totalEstimatedMinutes: number
+
+  calculatedAt: string
+  predictedArrivalAt: string
+  deadlineAt: string | null
+  predictedDelayMinutes: number | null
+
+  riskLevel: DelayRiskLevel
+  riskLevelDisplayName: string
+  explanation: string
 }
 
 

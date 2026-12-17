@@ -34,6 +34,16 @@ public class DriverDto {
     @Positive(message = "Maksimum tutum sıfırdan böyük olmalıdır!")
     private Double maxCapacity;
 
+    @Positive(message = "Maksimum həcm (m³) sıfırdan böyük olmalıdır!")
+    private Double maxVolumeM3;
+
+    @Positive(message = "Maksimum palet sayı sıfırdan böyük olmalıdır!")
+    private Integer maxPalletCount;
+
+    private Boolean hasRefrigeration;
+
+    private Boolean adrCertified;
+
     private Boolean isResting;
 
     @JsonFormat(pattern = "HH:mm:ss")

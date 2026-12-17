@@ -2,6 +2,7 @@ import { apiClient } from './client'
 import { normalizeBlobAxiosError, triggerBlobDownload } from './download'
 import type {
   CompleteDeliveryRequest,
+  EtaPrediction,
   PageResponse,
   ShipmentEstimateRequest,
   ShipmentEstimateResponse,
@@ -282,5 +283,17 @@ export async function stopWaitingApi(shipmentId: number): Promise<ShipmentRespon
   const { data } = await apiClient.post<ShipmentResponse>(
     `/api/shipments/${shipmentId}/waiting/stop`,
   )
+  return data
+}
+
+export async function getShipmentEtaPredictionApi(shipmentId: number): Promise<EtaPrediction> {
+  const { data } = await apiClient.get<EtaPrediction>(
+    `/api/shipments/${shipmentId}/eta-prediction`,
+  )
+  return data
+}
+
+export async function getDelayRisksApi(): Promise<EtaPrediction[]> {
+  const { data } = await apiClient.get<EtaPrediction[]>('/api/shipments/delay-risks')
   return data
 }

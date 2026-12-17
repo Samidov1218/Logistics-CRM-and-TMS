@@ -5,9 +5,12 @@ import {
   Download,
   Edit3,
   Eye,
+  Flame,
   Globe2,
   Home,
   Kanban,
+  Layers,
+  Leaf,
   Loader2,
   Package,
   Plus,
@@ -15,6 +18,7 @@ import {
   RotateCcw,
   Search,
   ShieldAlert,
+  Snowflake,
   Table2,
   TrendingDown,
   X,
@@ -519,6 +523,30 @@ export function ShipmentsPage() {
                                     Zərər
                                   </span>
                                 )}
+                                {s.requiresRefrigeration && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-md bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 ring-1 ring-cyan-200">
+                                    <Snowflake className="h-2.5 w-2.5" />
+                                    Reefer
+                                  </span>
+                                )}
+                                {s.isHazmat && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 ring-1 ring-orange-200">
+                                    <Flame className="h-2.5 w-2.5" />
+                                    ADR
+                                  </span>
+                                )}
+                                {s.isFoodGrade && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                    <Leaf className="h-2.5 w-2.5" />
+                                    Qida
+                                  </span>
+                                )}
+                                {s.tripNumber && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-md bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700 ring-1 ring-violet-200">
+                                    <Layers className="h-2.5 w-2.5" />
+                                    {s.tripNumber}
+                                  </span>
+                                )}
                               </div>
 
                               <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] tabular-nums">
@@ -630,6 +658,33 @@ export function ShipmentsPage() {
                                 Zərər
                               </span>
                             )}
+                            {s.requiresRefrigeration && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md bg-cyan-50 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-700 ring-1 ring-cyan-200">
+                                <Snowflake className="h-3 w-3" />
+                                Reefer
+                              </span>
+                            )}
+                            {s.isHazmat && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200">
+                                <Flame className="h-3 w-3" />
+                                ADR
+                              </span>
+                            )}
+                            {s.isFoodGrade && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                <Leaf className="h-3 w-3" />
+                                Qida
+                              </span>
+                            )}
+                            {s.tripId && s.tripNumber && (
+                              <Link
+                                to={`/trips/${s.tripId}`}
+                                className="inline-flex items-center gap-0.5 rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] font-bold text-violet-700 ring-1 ring-violet-200 hover:bg-violet-100"
+                              >
+                                <Layers className="h-3 w-3" />
+                                {s.tripNumber}
+                              </Link>
+                            )}
                           </div>
                         </td>
 
@@ -639,6 +694,8 @@ export function ShipmentsPage() {
                           </p>
                           <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
                             {s.weight} kq
+                            {s.volumeM3 != null ? ` · ${s.volumeM3} m³` : ''}
+                            {s.palletCount != null ? ` · ${s.palletCount} palet` : ''}
                             {s.distanceKm != null ? ` · ${s.distanceKm} km` : ''}
                           </p>
                         </td>

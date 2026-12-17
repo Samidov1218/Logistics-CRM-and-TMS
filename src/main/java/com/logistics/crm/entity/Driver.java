@@ -48,6 +48,22 @@ public class Driver extends BaseAuditEntity {
     @Column(name = "max_capacity")
     private Double maxCapacity;
 
+    @Builder.Default
+    @Column(name = "max_volume_m3")
+    private Double maxVolumeM3 = 82.0;
+
+    @Builder.Default
+    @Column(name = "max_pallet_count")
+    private Integer maxPalletCount = 33;
+
+    @Builder.Default
+    @Column(name = "has_refrigeration", nullable = false)
+    private Boolean hasRefrigeration = false;
+
+    @Builder.Default
+    @Column(name = "adr_certified", nullable = false)
+    private Boolean adrCertified = false;
+
     @Column(name = "shift_start")
     private LocalTime shiftStart;
 

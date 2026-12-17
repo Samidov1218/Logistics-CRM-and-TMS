@@ -2,6 +2,7 @@ import {
   Building2,
   Clock,
   Kanban,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -44,6 +45,12 @@ const NAV_ITEMS: NavItem[] = [
     to: '/shipments',
     label: 'Yüklər',
     icon: Package,
+    roles: ['ADMIN', 'DISPATCHER'],
+  },
+  {
+    to: '/trips',
+    label: 'Reyslər / LTL',
+    icon: Layers,
     roles: ['ADMIN', 'DISPATCHER'],
   },
   {
@@ -130,6 +137,9 @@ export function AppLayout() {
   const activeTitle = useMemo(() => {
     if (/^\/shipments\/\d+/.test(location.pathname)) {
       return 'Yük Detalları'
+    }
+    if (/^\/trips\/\d+/.test(location.pathname)) {
+      return 'Reys Detalları (LTL)'
     }
     const match = NAV_ITEMS.find((item) => location.pathname.startsWith(item.to))
     return match?.label ?? 'Logistika TMS'

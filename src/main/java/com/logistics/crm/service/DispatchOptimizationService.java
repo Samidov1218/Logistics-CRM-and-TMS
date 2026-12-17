@@ -52,24 +52,52 @@ public class DispatchOptimizationService {
                 .findByCompanyIdAndDriverIsNotNullAndStatusIn(companyId, ShipmentStatus.ACTIVE);
 
         Map<Long, Double> activeWeightByDriver = new HashMap<>();
+        Map<Long, Double> activeVolumeByDriver = new HashMap<>();
+        Map<Long, Integer> activePalletsByDriver = new HashMap<>();
         Map<Long, Long> activeCountByDriver = new HashMap<>();
+        Set<Long> driversCarryingFood = new HashSet<>();
+        Set<Long> driversCarryingHazmat = new HashSet<>();
+
         for (Shipment active : activeCompanyShipments) {
             Long dId = active.getDriver().getId();
             double w = active.getWeight() != null ? active.getWeight() : 0.0;
+            double vol = active.getVolumeM3() != null ? active.getVolumeM3() : 0.0;
+            int pal = active.getPalletCount() != null ? active.getPalletCount() : 0;
             activeWeightByDriver.merge(dId, w, Double::sum);
+            activeVolumeByDriver.merge(dId, vol, Double::sum);
+            activePalletsByDriver.merge(dId, pal, Integer::sum);
             activeCountByDriver.merge(dId, 1L, Long::sum);
+            if (Boolean.TRUE.equals(active.getIsFoodGrade())) {
+                driversCarryingFood.add(dId);
+            }
+            if (Boolean.TRUE.equals(active.getIsHazmat())) {
+                driversCarryingHazmat.add(dId);
+            }
         }
 
         LocalTime now = LocalTime.now(clock);
         double shipmentWeight = shipment.getWeight() != null ? shipment.getWeight() : 0.0;
+        double shipmentVolume = shipment.getVolumeM3() != null ? shipment.getVolumeM3() : 0.0;
+        int shipmentPallets = shipment.getPalletCount() != null ? shipment.getPalletCount() : 0;
+        boolean reqReefer = Boolean.TRUE.equals(shipment.getRequiresRefrigeration());
+        boolean isHazmat = Boolean.TRUE.equals(shipment.getIsHazmat());
+        boolean isFoodGrade = Boolean.TRUE.equals(shipment.getIsFoodGrade());
 
         List<SuggestedDriverDto> suggestions = new ArrayList<>();
         for (Driver driver : drivers) {
             double activeWeight = round2(activeWeightByDriver.getOrDefault(driver.getId(), 0.0));
+            double activeVolume = round2(activeVolumeByDriver.getOrDefault(driver.getId(), 0.0));
+            int activePallets = activePalletsByDriver.getOrDefault(driver.getId(), 0);
             long activeCount = activeCountByDriver.getOrDefault(driver.getId(), 0L);
 
             Double maxCap = driver.getMaxCapacity();
             Double remainingCapacity = (maxCap != null) ? round2(Math.max(0.0, maxCap - activeWeight)) : null;
+
+            Double maxVol = driver.getMaxVolumeM3();
+            Double remainingVolumeM3 = (maxVol != null) ? round2(Math.max(0.0, maxVol - activeVolume)) : null;
+
+            Integer maxPal = driver.getMaxPalletCount();
+            Integer remainingPallets = (maxPal != null) ? Math.max(0, maxPal - activePallets) : null;
 
             List<String> reasons = new ArrayList<>();
 
@@ -85,6 +113,27 @@ public class DispatchOptimizationService {
 
             if (maxCap != null && (activeWeight + shipmentWeight) > maxCap) {
                 reasons.add("Avtomobilin boş tutumu çatmır (Boş: " + remainingCapacity + " kq, Yük: " + round2(shipmentWeight) + " kq)");
+            }
+
+            if (shipmentVolume > 0 && maxVol != null && (activeVolume + shipmentVolume) > maxVol) {
+                reasons.add("Avtomobilin boş həcm tutumu çatmır (Boş: " + remainingVolumeM3 + " m³, Yük: " + round2(shipmentVolume) + " m³)");
+            }
+
+            if (shipmentPallets > 0 && maxPal != null && (activePallets + shipmentPallets) > maxPal) {
+                reasons.add("Avtomobilin boş palet tutumu çatmır (Boş: " + remainingPallets + " palet, Yük: " + shipmentPallets + " palet)");
+            }
+
+            if (reqReefer && !Boolean.TRUE.equals(driver.getHasRefrigeration())) {
+                reasons.add("Soyuduculu (Reefer) nəqliyyat vasitəsi tələb olunur");
+            }
+
+            if (isHazmat && !Boolean.TRUE.equals(driver.getAdrCertified())) {
+                reasons.add("Sürücünün ADR (təhlükəli yük) sertifikatı yoxdur");
+            }
+
+            if ((isHazmat && driversCarryingFood.contains(driver.getId()))
+                    || (isFoodGrade && driversCarryingHazmat.contains(driver.getId()))) {
+                reasons.add("Təhlükəli yük (ADR) qida məhsulları ilə eyni nəqliyyat vasitəsində daşına bilməz");
             }
 
             TachographStatusDto aetr = tachographService.evaluateDriverAetrStatus(driver, companyId);
@@ -103,6 +152,14 @@ public class DispatchOptimizationService {
                     .maxCapacity(maxCap)
                     .activeWeight(activeWeight)
                     .remainingCapacity(remainingCapacity)
+                    .maxVolumeM3(maxVol)
+                    .activeVolumeM3(activeVolume)
+                    .remainingVolumeM3(remainingVolumeM3)
+                    .maxPalletCount(maxPal)
+                    .activePallets(activePallets)
+                    .remainingPallets(remainingPallets)
+                    .hasRefrigeration(Boolean.TRUE.equals(driver.getHasRefrigeration()))
+                    .adrCertified(Boolean.TRUE.equals(driver.getAdrCertified()))
                     .activeShipmentsCount(activeCount)
                     .isResting(driver.getIsResting())
                     .shiftStart(driver.getShiftStart())

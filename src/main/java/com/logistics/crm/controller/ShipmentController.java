@@ -8,12 +8,14 @@ import com.logistics.crm.dto.ShipmentHistoryDto;
 import com.logistics.crm.dto.ShipmentRequestDto;
 import com.logistics.crm.dto.ShipmentResponseDto;
 import com.logistics.crm.dto.ShipmentUpdateRequestDto;
+import com.logistics.crm.dto.dispatch.EtaPredictionDto;
 import com.logistics.crm.dto.dispatch.SuggestedDriverDto;
 import com.logistics.crm.enums.Priority;
 import com.logistics.crm.enums.ShipmentStatus;
 import com.logistics.crm.enums.ShipmentType;
 import com.logistics.crm.service.DeliveryPhotoStorageService;
 import com.logistics.crm.service.DispatchOptimizationService;
+import com.logistics.crm.service.EtaPredictionService;
 import com.logistics.crm.service.ShipmentExportService;
 import com.logistics.crm.service.ShipmentService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -49,6 +51,7 @@ public class ShipmentController {
 
     private final ShipmentService shipmentService;
     private final DispatchOptimizationService dispatchOptimizationService;
+    private final EtaPredictionService etaPredictionService;
     private final ShipmentExportService shipmentExportService;
     private final Clock clock;
 
@@ -161,6 +164,20 @@ public class ShipmentController {
     @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCHER', 'DRIVER')")
     public ResponseEntity<List<ShipmentHistoryDto>> getShipmentHistory(@PathVariable Long id) {
         return ResponseEntity.ok(shipmentService.getShipmentHistory(id));
+    }
+
+    @GetMapping("/delay-risks")
+    @Operation(summary = "Şirkətin bütün aktiv yükləri üzrə proaktiv canlı ETA və gecikmə riski proqnozlarını qaytarır")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCHER')")
+    public ResponseEntity<List<EtaPredictionDto>> getDelayRisks() {
+        return ResponseEntity.ok(etaPredictionService.getCompanyDelayRisks());
+    }
+
+    @GetMapping("/{id}/eta-prediction")
+    @Operation(summary = "Yük üçün canlı GPS + yol əmsalı + AETR taxoqraf əsaslı ETA və gecikmə riski proqnozu")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCHER', 'DRIVER')")
+    public ResponseEntity<EtaPredictionDto> getEtaPrediction(@PathVariable Long id) {
+        return ResponseEntity.ok(etaPredictionService.getEtaPrediction(id));
     }
 
     @GetMapping("/{id}/suggested-drivers")

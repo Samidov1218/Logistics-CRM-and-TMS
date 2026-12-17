@@ -60,6 +60,10 @@ public class DriverService {
                 .email(request.getEmail())
                 .vehiclePlate(request.getVehiclePlate())
                 .maxCapacity(request.getMaxCapacity())
+                .maxVolumeM3(request.getMaxVolumeM3() != null ? request.getMaxVolumeM3() : 82.0)
+                .maxPalletCount(request.getMaxPalletCount() != null ? request.getMaxPalletCount() : 33)
+                .hasRefrigeration(Boolean.TRUE.equals(request.getHasRefrigeration()))
+                .adrCertified(Boolean.TRUE.equals(request.getAdrCertified()))
                 .shiftStart(request.getShiftStart())
                 .shiftEnd(request.getShiftEnd())
                 .isResting(false)
@@ -90,6 +94,18 @@ public class DriverService {
         driver.setEmail(request.getEmail());
         driver.setVehiclePlate(request.getVehiclePlate());
         driver.setMaxCapacity(request.getMaxCapacity());
+        if (request.getMaxVolumeM3() != null) {
+            driver.setMaxVolumeM3(request.getMaxVolumeM3());
+        }
+        if (request.getMaxPalletCount() != null) {
+            driver.setMaxPalletCount(request.getMaxPalletCount());
+        }
+        if (request.getHasRefrigeration() != null) {
+            driver.setHasRefrigeration(request.getHasRefrigeration());
+        }
+        if (request.getAdrCertified() != null) {
+            driver.setAdrCertified(request.getAdrCertified());
+        }
         driver.setShiftStart(request.getShiftStart());
         driver.setShiftEnd(request.getShiftEnd());
 
@@ -202,6 +218,10 @@ public class DriverService {
                 .email(driver.getEmail())
                 .vehiclePlate(driver.getVehiclePlate())
                 .maxCapacity(driver.getMaxCapacity())
+                .maxVolumeM3(driver.getMaxVolumeM3())
+                .maxPalletCount(driver.getMaxPalletCount())
+                .hasRefrigeration(Boolean.TRUE.equals(driver.getHasRefrigeration()))
+                .adrCertified(Boolean.TRUE.equals(driver.getAdrCertified()))
                 .isResting(driver.getIsResting())
                 .shiftStart(driver.getShiftStart())
                 .shiftEnd(driver.getShiftEnd())
