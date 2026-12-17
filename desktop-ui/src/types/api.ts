@@ -79,6 +79,11 @@ export interface DashboardResponse {
   totalRevenue: number
   totalFuelSurcharge: number
   totalInternationalFee: number
+  totalDetentionFee: number
+  totalInternalCost: number
+  totalNetProfit: number
+  averageMarginPercent: number
+  lossMakingShipments: number
   currency: string
 
   statusCounts: Record<string, number>
@@ -140,7 +145,24 @@ export interface ShipmentResponse {
   currency: string | null
   fuelSurcharge: number | null
   internationalFee: number | null
+  detentionFee: number | null
   totalCost: number | null
+
+  // SAP TM: Daxili xərclər və xalis mənfəət
+  carrierCost: number | null
+  actualFuelCost: number | null
+  tollAndOtherCost: number | null
+  totalInternalCost: number | null
+  netProfit: number | null
+  marginPercent: number | null
+  lossMaking: boolean
+
+  // SAP TM: Boşdayanma (Demurrage / Detention) taymeri
+  waitingStartedAt: string | null
+  waitingEndedAt: string | null
+  freeWaitingMinutes: number | null
+  detentionRatePerHour: number | null
+  waitingMinutes: number | null
 
   status: string
   statusDisplayName: string | null
@@ -278,6 +300,8 @@ export interface CompanySettingsResponse {
   taxId?: string | null
   invoiceNotes?: string | null
   logoPath?: string | null
+  defaultFreeWaitingMinutes?: number | null
+  defaultDetentionRatePerHour?: number | null
 }
 
 export interface CustomerRequest {
@@ -451,6 +475,142 @@ export interface CompanySettingsUpdateRequest {
   companyWebsite?: string | null
   taxId?: string | null
   invoiceNotes?: string | null
+  defaultFreeWaitingMinutes?: number | null
+  defaultDetentionRatePerHour?: number | null
+}
+
+// =========================================================================
+// SAP TM: Yük Daxili Xərcləri (ShipmentFinancialsRequestDto)
+// =========================================================================
+export interface ShipmentFinancialsRequest {
+  carrierCost?: number | null
+  actualFuelCost?: number | null
+  tollAndOtherCost?: number | null
+}
+
+// =========================================================================
+// Pipeline CRM: Satış Borusu (Quotes)
+// =========================================================================
+export type QuoteStage = 'NEW_INQUIRY' | 'QUOTED' | 'NEGOTIATION' | 'WON' | 'LOST'
+
+export type QuoteRottingStatus = 'FRESH' | 'WARNING' | 'ROTTING'
+
+export interface SalesQuoteRequest {
+  customerId?: number | null
+  prospectCompanyName?: string | null
+  prospectContactName?: string | null
+  prospectPhone?: string | null
+  prospectEmail?: string | null
+  origin: string
+  destination: string
+  latitude?: number | null
+  longitude?: number | null
+  weight: number
+  isInternational?: boolean
+  priority?: string
+  estimatedRevenue?: number | null
+  estimatedCost?: number | null
+  winProbability?: number | null
+  stage?: QuoteStage
+  expectedCloseDate?: string | null
+  notes?: string | null
+  lostReason?: string | null
+}
+
+export interface SalesQuoteResponse {
+  id: number
+  quoteNumber: string
+
+  customerId: number | null
+  customerCompanyName: string | null
+  customerFullName: string | null
+
+  prospectCompanyName: string | null
+  prospectContactName: string | null
+  prospectPhone: string | null
+  prospectEmail: string | null
+
+  origin: string
+  destination: string
+  latitude: number | null
+  longitude: number | null
+  weight: number
+  isInternational: boolean | null
+  priority: string | null
+  priorityDisplayName: string | null
+
+  estimatedRevenue: number | null
+  estimatedCost: number | null
+  estimatedProfit: number | null
+  weightedRevenue: number | null
+  currency: string
+
+  winProbability: number | null
+  stage: QuoteStage
+  stageDisplayName: string
+  stageUpdatedAt: string | null
+
+  rottingStatus: QuoteRottingStatus
+  rottingStatusDisplayName: string
+  hoursInCurrentStage: number
+
+  expectedCloseDate: string | null
+  notes: string | null
+  lostReason: string | null
+  convertedShipmentId: number | null
+
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+export interface QuoteStageUpdateRequest {
+  stage: QuoteStage
+  winProbability?: number | null
+  lostReason?: string | null
+}
+
+export interface PipelineStageSummary {
+  stage: QuoteStage
+  stageDisplayName: string
+  count: number
+  totalValue: number
+  weightedValue: number
+  warningCount: number
+  rottingCount: number
+}
+
+export interface PipelineSummaryResponse {
+  totalQuotes: number
+  activeQuotes: number
+  wonQuotes: number
+  lostQuotes: number
+
+  totalPipelineValue: number
+  weightedForecast: number
+  wonRevenue: number
+  currency: string
+
+  warningCount: number
+  rottingCount: number
+
+  stages: PipelineStageSummary[]
+}
+
+// =========================================================================
+// Müştəri Portalı (CustomerOrderRequestDto)
+// =========================================================================
+export interface CustomerOrderRequest {
+  isInternational?: boolean
+  origin: string
+  destination: string
+  weight: number
+  latitude?: number | null
+  longitude?: number | null
+  timeWindowStart?: string | null
+  timeWindowEnd?: string | null
+  priority?: string
+  type?: string
+  customsDeclarationNumber?: string | null
 }
 
 

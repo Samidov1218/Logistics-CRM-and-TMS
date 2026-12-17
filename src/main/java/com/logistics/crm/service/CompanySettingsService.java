@@ -65,6 +65,16 @@ public class CompanySettingsService {
         settings.setCompanyWebsite(trimToNull(request.getCompanyWebsite()));
         settings.setTaxId(trimToNull(request.getTaxId()));
         settings.setInvoiceNotes(trimToNull(request.getInvoiceNotes()));
+        if (request.getDefaultFreeWaitingMinutes() != null) {
+            settings.setDefaultFreeWaitingMinutes(request.getDefaultFreeWaitingMinutes());
+        } else if (settings.getDefaultFreeWaitingMinutes() == null) {
+            settings.setDefaultFreeWaitingMinutes(120);
+        }
+        if (request.getDefaultDetentionRatePerHour() != null) {
+            settings.setDefaultDetentionRatePerHour(request.getDefaultDetentionRatePerHour().setScale(2, RoundingMode.HALF_UP));
+        } else if (settings.getDefaultDetentionRatePerHour() == null) {
+            settings.setDefaultDetentionRatePerHour(new BigDecimal("25.00"));
+        }
 
         return toDto(settingsRepository.save(settings));
     }
@@ -125,6 +135,8 @@ public class CompanySettingsService {
                 .roadFactor(pr.roadFactor().setScale(2, RoundingMode.HALF_UP))
                 .currency(pr.currency().toUpperCase())
                 .timezone(tz)
+                .defaultFreeWaitingMinutes(120)
+                .defaultDetentionRatePerHour(new BigDecimal("25.00"))
                 .build();
     }
 
@@ -163,6 +175,8 @@ public class CompanySettingsService {
                 .taxId(s.getTaxId())
                 .invoiceNotes(s.getInvoiceNotes())
                 .logoPath(s.getLogoPath())
+                .defaultFreeWaitingMinutes(s.getDefaultFreeWaitingMinutes() != null ? s.getDefaultFreeWaitingMinutes() : 120)
+                .defaultDetentionRatePerHour(s.getDefaultDetentionRatePerHour() != null ? s.getDefaultDetentionRatePerHour() : new BigDecimal("25.00"))
                 .build();
     }
 }

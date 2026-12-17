@@ -3,13 +3,14 @@ import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider, getDefaultRouteForRole, useAuth } from './context/AuthContext'
 import { CompanySettingsPage } from './pages/CompanySettingsPage'
+import { CustomerPortalPage } from './pages/CustomerPortalPage'
 import { CustomersPage } from './pages/CustomersPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DriversPage } from './pages/DriversPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyShipmentsPage } from './pages/MyShipmentsPage'
 import { OptimizedRoutePage } from './pages/OptimizedRoutePage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
+import { PipelinePage } from './pages/PipelinePage'
 import { RegisterCompanyPage } from './pages/RegisterCompanyPage'
 import { ShipmentDetailPage } from './pages/ShipmentDetailPage'
 import { ShipmentsPage } from './pages/ShipmentsPage'
@@ -40,6 +41,9 @@ export function App() {
             <Route index element={<RoleHomeRedirect />} />
             <Route path="dashboard" element={<DashboardPage />} />
 
+            {/* Pillə 2B — Satış Borusu (Pipeline CRM) */}
+            <Route path="pipeline" element={<PipelinePage />} />
+
             {/* Frontend Blok 2 — Yüklər Modulu */}
             <Route path="shipments" element={<ShipmentsPage />} />
             <Route path="shipments/:id" element={<ShipmentDetailPage />} />
@@ -58,17 +62,8 @@ export function App() {
             <Route path="staff" element={<StaffPage />} />
             <Route path="settings" element={<CompanySettingsPage />} />
 
-            {/* Müştəri Portalı (Blok 4B) */}
-            <Route
-              path="portal/shipments"
-              element={
-                <PlaceholderPage
-                  title="Müştəri Portalı — Sifarişlərim"
-                  description="Şirkətinizə aid göndərişlərin status tarixçəsi və çatdırılma məlumatları."
-                  blockLabel="Frontend Blok 4B"
-                />
-              }
-            />
+            {/* Müştəri Portalı */}
+            <Route path="portal/shipments" element={<CustomerPortalPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

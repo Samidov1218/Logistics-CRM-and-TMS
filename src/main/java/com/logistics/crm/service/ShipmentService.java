@@ -4,6 +4,7 @@ import com.logistics.crm.dto.CompleteDeliveryRequestDto;
 import com.logistics.crm.dto.DriverDto;
 import com.logistics.crm.dto.ShipmentEstimateRequestDto;
 import com.logistics.crm.dto.ShipmentEstimateResponseDto;
+import com.logistics.crm.dto.ShipmentFinancialsRequestDto;
 import com.logistics.crm.dto.ShipmentHistoryDto;
 import com.logistics.crm.dto.ShipmentRequestDto;
 import com.logistics.crm.dto.ShipmentResponseDto;
@@ -36,6 +37,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -588,6 +590,124 @@ public class ShipmentService {
     }
 
     @Transactional
+    public ShipmentResponseDto updateShipmentFinancials(Long shipmentId, ShipmentFinancialsRequestDto request) {
+        Shipment shipment = getShipmentEntityById(shipmentId);
+
+        BigDecimal carrier = request.getCarrierCost() != null
+                ? request.getCarrierCost().setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal fuel = request.getActualFuelCost() != null
+                ? request.getActualFuelCost().setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal toll = request.getTollAndOtherCost() != null
+                ? request.getTollAndOtherCost().setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+        shipment.setCarrierCost(carrier);
+        shipment.setActualFuelCost(fuel);
+        shipment.setTollAndOtherCost(toll);
+        Shipment saved = shipmentRepository.save(shipment);
+
+        BigDecimal totalInternal = carrier.add(fuel).add(toll).setScale(2, RoundingMode.HALF_UP);
+        historyRepository.save(ShipmentHistory.builder()
+                .shipment(saved)
+                .status(saved.getStatus())
+                .description("Daxili maliyyə xərcləri yeniləndi (Cəmi daxili xərc: " + totalInternal
+                        + " " + (saved.getCurrency() != null ? saved.getCurrency() : "EUR") + ")")
+                .timestamp(LocalDateTime.now(clock))
+                .build());
+
+        return convertToDto(saved);
+    }
+
+    @Transactional
+    public ShipmentResponseDto startWaiting(Long shipmentId) {
+        Company company = currentUserService.getCurrentCompany();
+        Shipment shipment = getShipmentEntityById(shipmentId);
+        assertShipmentAccess(shipment);
+
+        if (shipment.getStatus() == ShipmentStatus.CANCELLED || shipment.getStatus() == ShipmentStatus.REJECTED) {
+            throw new IllegalStateException("Ləğv edilmiş və ya rədd edilmiş yük üçün gözləmə taymeri başladıla bilməz!");
+        }
+        if (shipment.getWaitingStartedAt() != null && shipment.getWaitingEndedAt() == null) {
+            throw new IllegalStateException("Bu yük üçün boşdayanma (gözləmə) taymeri artıq aktivdir!");
+        }
+
+        CompanySettings settings = companySettingsService.getEffectiveSettings(company);
+        int freeMinutes = settings.getDefaultFreeWaitingMinutes() != null
+                ? settings.getDefaultFreeWaitingMinutes()
+                : 120;
+        BigDecimal ratePerHour = settings.getDefaultDetentionRatePerHour() != null
+                ? settings.getDefaultDetentionRatePerHour().setScale(2, RoundingMode.HALF_UP)
+                : new BigDecimal("25.00");
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        shipment.setWaitingStartedAt(now);
+        shipment.setWaitingEndedAt(null);
+        shipment.setFreeWaitingMinutes(freeMinutes);
+        shipment.setDetentionRatePerHour(ratePerHour);
+
+        Shipment saved = shipmentRepository.save(shipment);
+
+        historyRepository.save(ShipmentHistory.builder()
+                .shipment(saved)
+                .status(saved.getStatus())
+                .description("Boşdayanma (gözləmə) taymeri başladıldı (ödənişsiz limit: " + freeMinutes
+                        + " dəq, saatlıq tarif: " + ratePerHour + " "
+                        + (saved.getCurrency() != null ? saved.getCurrency() : "EUR") + ").")
+                .timestamp(now)
+                .build());
+
+        return convertToDto(saved);
+    }
+
+    @Transactional
+    public ShipmentResponseDto stopWaiting(Long shipmentId) {
+        Shipment shipment = getShipmentEntityById(shipmentId);
+        assertShipmentAccess(shipment);
+
+        if (shipment.getWaitingStartedAt() == null || shipment.getWaitingEndedAt() != null) {
+            throw new IllegalStateException("Bu yük üçün aktiv boşdayanma (gözləmə) taymeri mövcud deyil!");
+        }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        shipment.setWaitingEndedAt(now);
+
+        long totalWaitingMinutes = Math.max(0L, Duration.between(shipment.getWaitingStartedAt(), now).toMinutes());
+        int freeMinutes = shipment.getFreeWaitingMinutes() != null ? shipment.getFreeWaitingMinutes() : 120;
+        BigDecimal ratePerHour = shipment.getDetentionRatePerHour() != null
+                ? shipment.getDetentionRatePerHour()
+                : new BigDecimal("25.00");
+
+        BigDecimal fee = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        long extraMinutes = Math.max(0L, totalWaitingMinutes - freeMinutes);
+        if (extraMinutes > 0 && ratePerHour.compareTo(BigDecimal.ZERO) > 0) {
+            fee = BigDecimal.valueOf(extraMinutes)
+                    .multiply(ratePerHour)
+                    .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        }
+
+        shipment.setDetentionFee(fee);
+        Shipment saved = shipmentRepository.save(shipment);
+
+        String currency = saved.getCurrency() != null ? saved.getCurrency() : "EUR";
+        String note = extraMinutes > 0
+                ? "Boşdayanma taymeri dayandırıldı: cəmi " + totalWaitingMinutes + " dəq (limitdən artıq "
+                + extraMinutes + " dəq) -> Cərimə: " + fee.toPlainString() + " " + currency
+                : "Boşdayanma taymeri dayandırıldı: cəmi " + totalWaitingMinutes + " dəq (ödənişsiz "
+                + freeMinutes + " dəq limiti daxilində, cərimə: 0.00 " + currency + ")";
+
+        historyRepository.save(ShipmentHistory.builder()
+                .shipment(saved)
+                .status(saved.getStatus())
+                .description(note)
+                .timestamp(now)
+                .build());
+
+        return convertToDto(saved);
+    }
+
+    @Transactional
     public ShipmentResponseDto failDelivery(Long shipmentId, String reason) {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("Uğursuzluq səbəbi boş ola bilməz!");
@@ -798,8 +918,40 @@ public class ShipmentService {
         BigDecimal freight = shipment.getFreightCost() != null ? shipment.getFreightCost() : BigDecimal.ZERO;
         BigDecimal fuel = shipment.getFuelSurcharge() != null ? shipment.getFuelSurcharge() : BigDecimal.ZERO;
         BigDecimal intlFee = shipment.getInternationalFee() != null ? shipment.getInternationalFee() : BigDecimal.ZERO;
+        BigDecimal detentionFee = shipment.getDetentionFee() != null ? shipment.getDetentionFee() : BigDecimal.ZERO;
+        BigDecimal totalRevenue = freight.add(fuel).add(intlFee).add(detentionFee).setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal carrierCost = shipment.getCarrierCost() != null ? shipment.getCarrierCost() : BigDecimal.ZERO;
+        BigDecimal actualFuelCost = shipment.getActualFuelCost() != null ? shipment.getActualFuelCost() : BigDecimal.ZERO;
+        BigDecimal tollAndOtherCost = shipment.getTollAndOtherCost() != null ? shipment.getTollAndOtherCost() : BigDecimal.ZERO;
+        BigDecimal totalInternalCost = carrierCost.add(actualFuelCost).add(tollAndOtherCost).setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal netProfit = totalRevenue.subtract(totalInternalCost).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal marginPercent = totalRevenue.compareTo(BigDecimal.ZERO) > 0
+                ? netProfit.multiply(BigDecimal.valueOf(100)).divide(totalRevenue, 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
         dto.setInternationalFee(intlFee.setScale(2, RoundingMode.HALF_UP));
-        dto.setTotalCost(freight.add(fuel).add(intlFee).setScale(2, RoundingMode.HALF_UP));
+        dto.setDetentionFee(detentionFee.setScale(2, RoundingMode.HALF_UP));
+        dto.setTotalCost(totalRevenue);
+        dto.setCarrierCost(carrierCost.setScale(2, RoundingMode.HALF_UP));
+        dto.setActualFuelCost(actualFuelCost.setScale(2, RoundingMode.HALF_UP));
+        dto.setTollAndOtherCost(tollAndOtherCost.setScale(2, RoundingMode.HALF_UP));
+        dto.setTotalInternalCost(totalInternalCost);
+        dto.setNetProfit(netProfit);
+        dto.setMarginPercent(marginPercent);
+        dto.setLossMaking(netProfit.compareTo(BigDecimal.ZERO) < 0);
+
+        dto.setWaitingStartedAt(shipment.getWaitingStartedAt());
+        dto.setWaitingEndedAt(shipment.getWaitingEndedAt());
+        dto.setFreeWaitingMinutes(shipment.getFreeWaitingMinutes());
+        dto.setDetentionRatePerHour(shipment.getDetentionRatePerHour());
+        if (shipment.getWaitingStartedAt() != null) {
+            LocalDateTime endRef = shipment.getWaitingEndedAt() != null
+                    ? shipment.getWaitingEndedAt()
+                    : LocalDateTime.now(clock);
+            dto.setWaitingMinutes(Math.max(0L, Duration.between(shipment.getWaitingStartedAt(), endRef).toMinutes()));
+        }
 
         dto.setDestination(shipment.getDestination());
         dto.setWeight(shipment.getWeight());

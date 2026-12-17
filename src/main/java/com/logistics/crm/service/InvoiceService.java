@@ -126,16 +126,18 @@ public class InvoiceService {
             BigDecimal freightCost = toMoney(shipment.getFreightCost());
             BigDecimal fuelSurcharge = toMoney(shipment.getFuelSurcharge());
             BigDecimal internationalFee = toMoney(shipment.getInternationalFee());
-            BigDecimal totalAmount = freightCost.add(fuelSurcharge).add(internationalFee).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal detentionFee = toMoney(shipment.getDetentionFee());
+            BigDecimal totalAmount = freightCost.add(fuelSurcharge).add(internationalFee).add(detentionFee)
+                    .setScale(2, RoundingMode.HALF_UP);
 
             addServicesTable(
-                    document, shipment, currency, freightCost, fuelSurcharge, internationalFee,
+                    document, shipment, currency, freightCost, fuelSurcharge, internationalFee, detentionFee,
                     sectionHeadingFont, tableHeaderFont, tableCellFont, tableCellMutedFont
             );
 
             // 5. Sağa düzülmüş "Faktura Yekunu" bloku (üstündə tam enli üfüqi xətt)
             addInvoiceSummaryBlock(
-                    document, currency, freightCost, fuelSurcharge, internationalFee, totalAmount,
+                    document, currency, freightCost, fuelSurcharge, internationalFee, detentionFee, totalAmount,
                     sectionHeadingFont, labelFont, valueFont, totalBoldFont
             );
 
@@ -432,6 +434,7 @@ public class InvoiceService {
             BigDecimal freightCost,
             BigDecimal fuelSurcharge,
             BigDecimal internationalFee,
+            BigDecimal detentionFee,
             Font sectionHeadingFont,
             Font headerFont,
             Font cellFont,
@@ -478,11 +481,26 @@ public class InvoiceService {
         // 3. Sabit beynəlxalq / gömrük rüsumu (yalnız > 0 olduqda)
         if (internationalFee.compareTo(BigDecimal.ZERO) > 0) {
             addServiceDataRow(
-                    table, lineNo, "1 xidmət", "Sabit beynəlxalq / gömrük rüsumu",
+                    table, lineNo++, "1 xidmət", "Sabit beynəlxalq / gömrük rüsumu",
                     hasText(shipment.getCustomsDeclarationNumber())
                             ? "Bəyannamə №: " + shipment.getCustomsDeclarationNumber().trim()
                             : null,
                     formatMoney(internationalFee, currency), formatMoney(internationalFee, currency),
+                    cellFont, cellMutedFont
+            );
+        }
+
+        // 4. Boşdayanma (Demurrage) haqqı (yalnız > 0 olduqda)
+        if (detentionFee.compareTo(BigDecimal.ZERO) > 0) {
+            String waitingDetail = null;
+            if (shipment.getWaitingStartedAt() != null && shipment.getWaitingEndedAt() != null) {
+                long mins = Math.max(0L, java.time.Duration.between(shipment.getWaitingStartedAt(), shipment.getWaitingEndedAt()).toMinutes());
+                int free = shipment.getFreeWaitingMinutes() != null ? shipment.getFreeWaitingMinutes() : 120;
+                waitingDetail = "Ümumi gözləmə: " + mins + " dəq (ödənişsiz limit: " + free + " dəq)";
+            }
+            addServiceDataRow(
+                    table, lineNo, "1 xidmət", "Boşdayanma (Demurrage) haqqı", waitingDetail,
+                    formatMoney(detentionFee, currency), formatMoney(detentionFee, currency),
                     cellFont, cellMutedFont
             );
         }
@@ -496,6 +514,7 @@ public class InvoiceService {
             BigDecimal freightCost,
             BigDecimal fuelSurcharge,
             BigDecimal internationalFee,
+            BigDecimal detentionFee,
             BigDecimal totalAmount,
             Font sectionHeadingFont,
             Font labelFont,
@@ -534,6 +553,9 @@ public class InvoiceService {
         addSummaryRow(summaryTable, "Yanacaq əlavəsi:", formatMoney(fuelSurcharge, currency), labelFont, valueFont, false);
         if (internationalFee.compareTo(BigDecimal.ZERO) > 0) {
             addSummaryRow(summaryTable, "Beynəlxalq rüsum:", formatMoney(internationalFee, currency), labelFont, valueFont, false);
+        }
+        if (detentionFee.compareTo(BigDecimal.ZERO) > 0) {
+            addSummaryRow(summaryTable, "Boşdayanma (Demurrage):", formatMoney(detentionFee, currency), labelFont, valueFont, false);
         }
         addSummaryRow(summaryTable, "Yekun Məbləğ:", formatMoney(totalAmount, currency), totalBoldFont, totalBoldFont, true);
 

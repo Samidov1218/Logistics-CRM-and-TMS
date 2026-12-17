@@ -3,6 +3,7 @@ package com.logistics.crm.controller;
 import com.logistics.crm.dto.CompleteDeliveryRequestDto;
 import com.logistics.crm.dto.ShipmentEstimateRequestDto;
 import com.logistics.crm.dto.ShipmentEstimateResponseDto;
+import com.logistics.crm.dto.ShipmentFinancialsRequestDto;
 import com.logistics.crm.dto.ShipmentHistoryDto;
 import com.logistics.crm.dto.ShipmentRequestDto;
 import com.logistics.crm.dto.ShipmentResponseDto;
@@ -220,6 +221,30 @@ public class ShipmentController {
                 .contentType(photo.mediaType())
                 .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
                 .body(photo.bytes());
+    }
+
+    @PutMapping("/{id}/financials")
+    @Operation(summary = "Yükün daxili maya dəyəri xərclərini (daşıyıcı, faktiki yanacaq, yol/gömrük) yeniləyir")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCHER')")
+    public ResponseEntity<ShipmentResponseDto> updateShipmentFinancials(
+            @PathVariable Long id,
+            @Valid @RequestBody ShipmentFinancialsRequestDto request
+    ) {
+        return ResponseEntity.ok(shipmentService.updateShipmentFinancials(id, request));
+    }
+
+    @PostMapping("/{id}/waiting/start")
+    @Operation(summary = "Boşdayanma (Demurrage / Detention) gözləmə taymerini başladır")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCHER', 'DRIVER')")
+    public ResponseEntity<ShipmentResponseDto> startWaiting(@PathVariable Long id) {
+        return ResponseEntity.ok(shipmentService.startWaiting(id));
+    }
+
+    @PostMapping("/{id}/waiting/stop")
+    @Operation(summary = "Boşdayanma (Demurrage / Detention) taymerini dayandırır və cəriməni hesablayır")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCHER', 'DRIVER')")
+    public ResponseEntity<ShipmentResponseDto> stopWaiting(@PathVariable Long id) {
+        return ResponseEntity.ok(shipmentService.stopWaiting(id));
     }
 
     @PutMapping("/{id}/fail-delivery")

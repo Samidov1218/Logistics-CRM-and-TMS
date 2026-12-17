@@ -30,6 +30,11 @@ public class DashboardResponseDto {
     private BigDecimal totalRevenue;
     private BigDecimal totalFuelSurcharge;
     private BigDecimal totalInternationalFee;
+    private BigDecimal totalDetentionFee;
+    private BigDecimal totalInternalCost;
+    private BigDecimal totalNetProfit;
+    private BigDecimal averageMarginPercent;
+    private long lossMakingShipments;
     private String currency;
 
     private Map<String, Long> statusCounts;

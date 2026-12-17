@@ -79,6 +79,8 @@ export function CompanySettingsPage() {
   const [roadFactor, setRoadFactor] = useState('')
   const [currency, setCurrency] = useState('EUR')
   const [timezone, setTimezone] = useState('Asia/Baku')
+  const [defaultFreeWaitingMinutes, setDefaultFreeWaitingMinutes] = useState('120')
+  const [defaultDetentionRatePerHour, setDefaultDetentionRatePerHour] = useState('25')
 
   // Faktura brendinqi sahələri
   const [invoicePhone, setInvoicePhone] = useState('')
@@ -123,6 +125,12 @@ export function CompanySettingsPage() {
     setRoadFactor(s.roadFactor != null ? String(s.roadFactor) : '')
     setCurrency(s.currency || 'EUR')
     setTimezone(s.timezone || 'Asia/Baku')
+    setDefaultFreeWaitingMinutes(
+      s.defaultFreeWaitingMinutes != null ? String(s.defaultFreeWaitingMinutes) : '120',
+    )
+    setDefaultDetentionRatePerHour(
+      s.defaultDetentionRatePerHour != null ? String(s.defaultDetentionRatePerHour) : '25',
+    )
     setInvoicePhone(s.companyPhone || '')
     setInvoiceEmail(s.companyEmail || '')
     setInvoiceWebsite(s.companyWebsite || '')
@@ -264,6 +272,25 @@ export function CompanySettingsPage() {
       errors.timezone = 'Saat qurşağı boş ola bilməz!'
     }
 
+    const freeWait = Number(defaultFreeWaitingMinutes)
+    if (
+      defaultFreeWaitingMinutes.trim() === '' ||
+      Number.isNaN(freeWait) ||
+      !Number.isInteger(freeWait) ||
+      freeWait < 0
+    ) {
+      errors.defaultFreeWaitingMinutes = 'Ödənişsiz gözləmə limiti 0 və ya müsbət tam ədəd olmalıdır!'
+    }
+
+    const detentionRate = Number(defaultDetentionRatePerHour)
+    if (
+      defaultDetentionRatePerHour.trim() === '' ||
+      Number.isNaN(detentionRate) ||
+      detentionRate < 0
+    ) {
+      errors.defaultDetentionRatePerHour = 'Saatlıq boşdayanma tarifi mənfi ola bilməz!'
+    }
+
     if (Object.keys(errors).length > 0) {
       setSettingsFieldErrors(errors)
       return
@@ -284,6 +311,8 @@ export function CompanySettingsPage() {
         roadFactor: rFactor,
         currency: currency.trim().toUpperCase(),
         timezone: timezone.trim(),
+        defaultFreeWaitingMinutes: freeWait,
+        defaultDetentionRatePerHour: detentionRate,
         companyPhone: invoicePhone.trim() || null,
         companyEmail: invoiceEmail.trim() || null,
         companyWebsite: invoiceWebsite.trim() || null,
@@ -839,6 +868,62 @@ export function CompanySettingsPage() {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="sm:col-span-1 lg:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Ödənişsiz gözləmə limiti — dəqiqə (Demurrage)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    disabled={!isAdmin}
+                    value={defaultFreeWaitingMinutes}
+                    onChange={(e) => {
+                      setDefaultFreeWaitingMinutes(e.target.value)
+                      if (settingsFieldErrors.defaultFreeWaitingMinutes) {
+                        setSettingsFieldErrors((prev) => ({
+                          ...prev,
+                          defaultFreeWaitingMinutes: '',
+                        }))
+                      }
+                    }}
+                    className={inputCls(settingsFieldErrors.defaultFreeWaitingMinutes)}
+                  />
+                  {settingsFieldErrors.defaultFreeWaitingMinutes && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      {settingsFieldErrors.defaultFreeWaitingMinutes}
+                    </p>
+                  )}
+                </div>
+
+                <div className="sm:col-span-1 lg:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Saatlıq boşdayanma tarifi ({currency}/saat)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    disabled={!isAdmin}
+                    value={defaultDetentionRatePerHour}
+                    onChange={(e) => {
+                      setDefaultDetentionRatePerHour(e.target.value)
+                      if (settingsFieldErrors.defaultDetentionRatePerHour) {
+                        setSettingsFieldErrors((prev) => ({
+                          ...prev,
+                          defaultDetentionRatePerHour: '',
+                        }))
+                      }
+                    }}
+                    className={inputCls(settingsFieldErrors.defaultDetentionRatePerHour)}
+                  />
+                  {settingsFieldErrors.defaultDetentionRatePerHour && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      {settingsFieldErrors.defaultDetentionRatePerHour}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

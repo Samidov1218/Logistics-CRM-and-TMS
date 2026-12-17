@@ -22,8 +22,13 @@ import {
   Package,
   Play,
   RefreshCw,
+  Save,
   Sparkles,
+  Square,
+  Timer,
   Trash2,
+  TrendingDown,
+  TrendingUp,
   Truck,
   Upload,
   UserMinus,
@@ -43,7 +48,10 @@ import {
   getShipmentByIdApi,
   getShipmentHistoryApi,
   startRouteApi,
+  startWaitingApi,
+  stopWaitingApi,
   unassignDriverApi,
+  updateShipmentFinancialsApi,
   updateShipmentStatusApi,
   uploadDeliveryPhotoApi,
 } from '../api/shipmentsApi'
@@ -73,6 +81,14 @@ function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+function formatDurationSeconds(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds))
+  const hours = Math.floor(safe / 3600)
+  const minutes = Math.floor((safe % 3600) / 60)
+  const seconds = safe % 60
+  return [hours, minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':')
 }
 
 export function ShipmentDetailPage() {
@@ -116,6 +132,17 @@ export function ShipmentDetailPage() {
   const [failReason, setFailReason] = useState('')
   const [failReasonError, setFailReasonError] = useState('')
 
+  // SAP TM: Daxili xərclər & Xalis mənfəət formu
+  const [carrierCostInput, setCarrierCostInput] = useState('0')
+  const [actualFuelCostInput, setActualFuelCostInput] = useState('0')
+  const [tollCostInput, setTollCostInput] = useState('0')
+  const [financialsSaving, setFinancialsSaving] = useState(false)
+  const [financialsError, setFinancialsError] = useState<ParsedApiError | null>(null)
+  const [financialsFieldErrors, setFinancialsFieldErrors] = useState<Record<string, string>>({})
+
+  // SAP TM: Canlı boşdayanma (Demurrage) taymeri üçün cari vaxt
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
   const showToast = (msg: string) => {
     setToast(msg)
     window.setTimeout(() => setToast(null), 3500)
@@ -155,6 +182,31 @@ export function ShipmentDetailPage() {
   useEffect(() => {
     void loadData()
   }, [loadData])
+
+  // Yük məlumatı gəldikdə daxili xərc sahələrini sinxronlaşdır
+  const syncedShipmentId = shipment?.id
+  const syncedCarrierCost = shipment?.carrierCost
+  const syncedActualFuelCost = shipment?.actualFuelCost
+  const syncedTollCost = shipment?.tollAndOtherCost
+  useEffect(() => {
+    if (syncedShipmentId == null) return
+    setCarrierCostInput(String(syncedCarrierCost ?? 0))
+    setActualFuelCostInput(String(syncedActualFuelCost ?? 0))
+    setTollCostInput(String(syncedTollCost ?? 0))
+    setFinancialsFieldErrors({})
+    setFinancialsError(null)
+  }, [syncedShipmentId, syncedCarrierCost, syncedActualFuelCost, syncedTollCost])
+
+  // Aktiv boşdayanma taymeri varsa hər saniyə canlı sayğacı yenilə
+  const isWaitingActive = Boolean(shipment?.waitingStartedAt && !shipment?.waitingEndedAt)
+  useEffect(() => {
+    if (!isWaitingActive) return
+    setNowMs(Date.now())
+    const intervalId = window.setInterval(() => {
+      setNowMs(Date.now())
+    }, 1000)
+    return () => window.clearInterval(intervalId)
+  }, [isWaitingActive])
 
   // Modalda seçilmiş fayl üçün lokal önizləmə URL-ni idarə et və yaddaşı təmizlə
   useEffect(() => {
@@ -360,6 +412,51 @@ export function ShipmentDetailPage() {
       setError(parseApiError(err))
     } finally {
       setDownloadingPdf(false)
+    }
+  }
+
+  const handleSaveFinancials = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!isAdminOrDispatcher) return
+    setFinancialsError(null)
+
+    const errors: Record<string, string> = {}
+    const carrier = Number(carrierCostInput || 0)
+    const fuel = Number(actualFuelCostInput || 0)
+    const toll = Number(tollCostInput || 0)
+
+    if (Number.isNaN(carrier) || carrier < 0) {
+      errors.carrierCost = 'Daşıyıcı xərci mənfi ola bilməz!'
+    }
+    if (Number.isNaN(fuel) || fuel < 0) {
+      errors.actualFuelCost = 'Faktiki yanacaq xərci mənfi ola bilməz!'
+    }
+    if (Number.isNaN(toll) || toll < 0) {
+      errors.tollAndOtherCost = 'Yol/gömrük xərci mənfi ola bilməz!'
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFinancialsFieldErrors(errors)
+      return
+    }
+
+    setFinancialsFieldErrors({})
+    setFinancialsSaving(true)
+    try {
+      const updated = await updateShipmentFinancialsApi(shipmentId, {
+        carrierCost: carrier,
+        actualFuelCost: fuel,
+        tollAndOtherCost: toll,
+      })
+      setShipment(updated)
+      await refreshHistoryOnly()
+      showToast('Daxili maliyyə xərcləri və mənfəət hesablanması yeniləndi!')
+    } catch (err) {
+      const parsed = parseApiError(err)
+      setFinancialsError(parsed)
+      setFinancialsFieldErrors(parsed.fieldErrors)
+    } finally {
+      setFinancialsSaving(false)
     }
   }
 
@@ -761,14 +858,415 @@ export function ShipmentDetailPage() {
                   {formatMoney(shipment.internationalFee, shipment.currency)}
                 </span>
               </div>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Boşdayanma (Demurrage / Detention) haqqı</span>
+                <span
+                  className={`font-semibold tabular-nums ${
+                    Number(shipment.detentionFee ?? 0) > 0 ? 'text-amber-700' : 'text-slate-900'
+                  }`}
+                >
+                  {formatMoney(shipment.detentionFee, shipment.currency)}
+                </span>
+              </div>
               <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-900">
-                <span>Yekun Məbləğ</span>
+                <span>Yekun Məbləğ (Müştəri Gəliri)</span>
                 <span className="text-blue-700 tabular-nums">
                   {formatMoney(shipment.totalCost, shipment.currency)}
                 </span>
               </div>
             </div>
           </div>
+
+          {/* SAP TM: Daxili Xərclər & Xalis Mənfəət Kartı (ADMIN, DISPATCHER) */}
+          {isAdminOrDispatcher && (
+            <div
+              className={`rounded-2xl border bg-white p-6 shadow-xs ${
+                shipment.lossMaking ? 'border-rose-300' : 'border-slate-200'
+              }`}
+            >
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                  {shipment.lossMaking ? (
+                    <TrendingDown className="h-5 w-5 text-rose-600" />
+                  ) : (
+                    <TrendingUp className="h-5 w-5 text-emerald-600" />
+                  )}
+                  SAP TM: Daxili Xərclər və Xalis Mənfəət
+                </h3>
+                {shipment.lossMaking && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Zərərli Daşıma
+                  </span>
+                )}
+              </div>
+
+              {shipment.lossMaking && (
+                <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <div>
+                    <p className="font-bold">Diqqət: Bu daşıma zərərlə işləyir!</p>
+                    <p className="mt-0.5">
+                      Cəmi daxili xərc ({formatMoney(shipment.totalInternalCost, shipment.currency)})
+                      müştəri gəlirini ({formatMoney(shipment.totalCost, shipment.currency)}) üstələyir.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Gəlir / Daxili Xərc / Xalis Mənfəət / Marja xülasə qutuları */}
+              <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-[11px] font-medium text-slate-500">Gəlir (Total)</p>
+                  <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                    {formatMoney(shipment.totalCost, shipment.currency)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-[11px] font-medium text-slate-500">Daxili Xərc</p>
+                  <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                    {formatMoney(shipment.totalInternalCost, shipment.currency)}
+                  </p>
+                </div>
+                <div
+                  className={`rounded-xl p-3 ${
+                    shipment.lossMaking ? 'bg-rose-50' : 'bg-emerald-50'
+                  }`}
+                >
+                  <p
+                    className={`text-[11px] font-medium ${
+                      shipment.lossMaking ? 'text-rose-700' : 'text-emerald-700'
+                    }`}
+                  >
+                    Xalis Mənfəət
+                  </p>
+                  <p
+                    className={`mt-1 text-sm font-bold tabular-nums ${
+                      shipment.lossMaking ? 'text-rose-700' : 'text-emerald-800'
+                    }`}
+                  >
+                    {formatMoney(shipment.netProfit, shipment.currency)}
+                  </p>
+                </div>
+                <div
+                  className={`rounded-xl p-3 ${
+                    shipment.lossMaking ? 'bg-rose-50' : 'bg-blue-50'
+                  }`}
+                >
+                  <p
+                    className={`text-[11px] font-medium ${
+                      shipment.lossMaking ? 'text-rose-700' : 'text-blue-700'
+                    }`}
+                  >
+                    Marja (%)
+                  </p>
+                  <p
+                    className={`mt-1 text-sm font-bold tabular-nums ${
+                      shipment.lossMaking ? 'text-rose-700' : 'text-blue-800'
+                    }`}
+                  >
+                    {Number(shipment.marginPercent ?? 0).toFixed(2)}%
+                  </p>
+                </div>
+              </div>
+
+              <ErrorAlert error={financialsError} />
+
+              <form onSubmit={handleSaveFinancials} className="space-y-4" noValidate>
+                <div className="grid gap-3.5 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Daşıyıcı / Sürücü xərci
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={carrierCostInput}
+                      onChange={(e) => {
+                        setCarrierCostInput(e.target.value)
+                        if (financialsFieldErrors.carrierCost) {
+                          setFinancialsFieldErrors((prev) => ({ ...prev, carrierCost: '' }))
+                        }
+                      }}
+                      className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 ${
+                        financialsFieldErrors.carrierCost
+                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
+                          : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                      }`}
+                    />
+                    {financialsFieldErrors.carrierCost && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        {financialsFieldErrors.carrierCost}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Faktiki yanacaq xərci
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={actualFuelCostInput}
+                      onChange={(e) => {
+                        setActualFuelCostInput(e.target.value)
+                        if (financialsFieldErrors.actualFuelCost) {
+                          setFinancialsFieldErrors((prev) => ({ ...prev, actualFuelCost: '' }))
+                        }
+                      }}
+                      className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 ${
+                        financialsFieldErrors.actualFuelCost
+                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
+                          : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                      }`}
+                    />
+                    {financialsFieldErrors.actualFuelCost && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        {financialsFieldErrors.actualFuelCost}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Yol / Bərə / Gömrük xərci
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={tollCostInput}
+                      onChange={(e) => {
+                        setTollCostInput(e.target.value)
+                        if (financialsFieldErrors.tollAndOtherCost) {
+                          setFinancialsFieldErrors((prev) => ({ ...prev, tollAndOtherCost: '' }))
+                        }
+                      }}
+                      className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 ${
+                        financialsFieldErrors.tollAndOtherCost
+                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
+                          : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                      }`}
+                    />
+                    {financialsFieldErrors.tollAndOtherCost && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        {financialsFieldErrors.tollAndOtherCost}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={financialsSaving}
+                    className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                  >
+                    {financialsSaving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" />
+                    )}
+                    Daxili Xərcləri Yadda Saxla
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* SAP TM: Boşdayanma (Demurrage / Detention) Taymeri (ADMIN, DISPATCHER, DRIVER) */}
+          {(() => {
+            const canToggleWaiting =
+              shipment.status !== 'CANCELLED' && shipment.status !== 'REJECTED'
+            const freeMins = shipment.freeWaitingMinutes ?? 120
+            const ratePerHour = Number(shipment.detentionRatePerHour ?? 25)
+            const startedMs = shipment.waitingStartedAt
+              ? new Date(shipment.waitingStartedAt).getTime()
+              : null
+            const liveElapsedSeconds =
+              isWaitingActive && startedMs != null && !Number.isNaN(startedMs)
+                ? Math.max(0, Math.floor((nowMs - startedMs) / 1000))
+                : 0
+            const liveElapsedMinutes = Math.floor(liveElapsedSeconds / 60)
+            const liveExtraMinutes = Math.max(0, liveElapsedMinutes - freeMins)
+            const liveEstimatedFee =
+              liveExtraMinutes > 0 && ratePerHour > 0
+                ? (liveExtraMinutes * ratePerHour) / 60
+                : 0
+
+            return (
+              <div
+                className={`rounded-2xl border p-6 shadow-xs ${
+                  isWaitingActive
+                    ? liveExtraMinutes > 0
+                      ? 'border-rose-300 bg-rose-50/40'
+                      : 'border-amber-300 bg-amber-50/40'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                        isWaitingActive
+                          ? liveExtraMinutes > 0
+                            ? 'bg-rose-100 text-rose-700'
+                            : 'bg-amber-100 text-amber-700'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      <Timer className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        Boşdayanma (Demurrage / Detention) Taymeri
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Ödənişsiz limit: <strong>{freeMins} dəq</strong> · Saatlıq tarif:{' '}
+                        <strong>{formatMoney(ratePerHour, shipment.currency)}</strong>/saat
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    {isWaitingActive ? (
+                      <button
+                        type="button"
+                        disabled={actionLoading !== null}
+                        onClick={() =>
+                          void runAction(
+                            'stop-waiting',
+                            () => stopWaitingApi(shipmentId),
+                            'Boşdayanma taymeri dayandırıldı və cərimə hesablandı!',
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-60"
+                      >
+                        {actionLoading === 'stop-waiting' ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Square className="h-3.5 w-3.5" />
+                        )}
+                        Gözləməni Bitir
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={actionLoading !== null || !canToggleWaiting}
+                        onClick={() =>
+                          void runAction(
+                            'start-waiting',
+                            () => startWaitingApi(shipmentId),
+                            'Boşdayanma (gözləmə) taymeri başladıldı!',
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {actionLoading === 'start-waiting' ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Play className="h-3.5 w-3.5" />
+                        )}
+                        Gözləməni Başlat
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {isWaitingActive ? (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border border-amber-200 bg-white p-3.5">
+                      <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                        Canlı Gözləmə Müddəti
+                      </p>
+                      <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+                        {formatDurationSeconds(liveElapsedSeconds)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        Başlanğıc: {formatDateTime(shipment.waitingStartedAt)}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                      <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                        Ödənişsiz Limit Vəziyyəti
+                      </p>
+                      {liveExtraMinutes > 0 ? (
+                        <>
+                          <p className="mt-1 text-lg font-bold text-rose-700 tabular-nums">
+                            +{liveExtraMinutes} dəq aşım
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-rose-600">
+                            {freeMins} dəqiqəlik pulsuz limit keçilib
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="mt-1 text-lg font-bold text-emerald-700 tabular-nums">
+                            {Math.max(0, freeMins - liveElapsedMinutes)} dəq qalıb
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            Ödənişsiz limit daxilindədir
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    <div
+                      className={`rounded-xl border p-3.5 ${
+                        liveExtraMinutes > 0
+                          ? 'border-rose-300 bg-rose-50'
+                          : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                        Canlı Təxmini Cərimə
+                      </p>
+                      <p
+                        className={`mt-1 text-xl font-bold tabular-nums ${
+                          liveExtraMinutes > 0 ? 'text-rose-700' : 'text-slate-800'
+                        }`}
+                      >
+                        {formatMoney(liveEstimatedFee, shipment.currency)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        Bitirildikdə yekun məbləğə əlavə olunur
+                      </p>
+                    </div>
+                  </div>
+                ) : shipment.waitingEndedAt ? (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl bg-slate-50 p-3">
+                      <p className="text-[11px] text-slate-500">Gözləmə intervalı</p>
+                      <p className="mt-1 text-xs font-semibold text-slate-900 tabular-nums">
+                        {formatDateTime(shipment.waitingStartedAt)} →{' '}
+                        {formatDateTime(shipment.waitingEndedAt)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-3">
+                      <p className="text-[11px] text-slate-500">Cəmi gözləmə</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                        {shipment.waitingMinutes ?? 0} dəqiqə
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-amber-50 p-3">
+                      <p className="text-[11px] text-amber-800">Hesablanmış Boşdayanma Haqqı</p>
+                      <p className="mt-1 text-sm font-bold text-amber-900 tabular-nums">
+                        {formatMoney(shipment.detentionFee, shipment.currency)}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-slate-500">
+                    Sürücü yükləmə/boşaltma nöqtəsində gözləməyə başladıqda taymeri işə salın.
+                  </p>
+                )}
+              </div>
+            )
+          })()}
 
           {/* Çatdırılma Sübutu (POD) — əgər tamamlanıbsa */}
           {(shipment.deliveredAt ||

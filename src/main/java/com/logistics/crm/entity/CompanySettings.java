@@ -75,4 +75,12 @@ public class CompanySettings extends BaseAuditEntity {
 
     @Column(name = "logo_path", length = 500)
     private String logoPath;
+
+    @Builder.Default
+    @Column(name = "default_free_waiting_minutes", nullable = false)
+    private Integer defaultFreeWaitingMinutes = 120;
+
+    @Builder.Default
+    @Column(name = "default_detention_rate_per_hour", precision = 10, scale = 2, nullable = false)
+    private BigDecimal defaultDetentionRatePerHour = new BigDecimal("25.00");
 }

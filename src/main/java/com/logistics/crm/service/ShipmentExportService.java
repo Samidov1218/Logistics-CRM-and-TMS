@@ -65,7 +65,10 @@ public class ShipmentExportService {
             "Yaradılma Tarixi",
             "Çatdırılma Tarixi",
             "Təhvil Alan",
-            "Gömrük/CMR No"
+            "Gömrük/CMR No",
+            "Boşdayanma",
+            "Daxili Xərc",
+            "Xalis Mənfəət"
     };
 
     private final ShipmentRepository shipmentRepository;
@@ -143,7 +146,13 @@ public class ShipmentExportService {
                 BigDecimal freight = toMoney(s.getFreightCost());
                 BigDecimal fuel = toMoney(s.getFuelSurcharge());
                 BigDecimal intlFee = toMoney(s.getInternationalFee());
-                BigDecimal total = freight.add(fuel).add(intlFee).setScale(2, RoundingMode.HALF_UP);
+                BigDecimal detention = toMoney(s.getDetentionFee());
+                BigDecimal total = freight.add(fuel).add(intlFee).add(detention).setScale(2, RoundingMode.HALF_UP);
+                BigDecimal internalCost = toMoney(s.getCarrierCost())
+                        .add(toMoney(s.getActualFuelCost()))
+                        .add(toMoney(s.getTollAndOtherCost()))
+                        .setScale(2, RoundingMode.HALF_UP);
+                BigDecimal netProfit = total.subtract(internalCost).setScale(2, RoundingMode.HALF_UP);
 
                 String driverName = (s.getDriver() != null)
                         ? s.getDriver().getFirstName() + " " + s.getDriver().getLastName()
@@ -179,6 +188,9 @@ public class ShipmentExportService {
                 setTextCell(row, 19, s.getDeliveredAt() != null ? DTF.format(s.getDeliveredAt()) : "", textStyle, maxLengths);
                 setTextCell(row, 20, safeStr(s.getReceiverName()), textStyle, maxLengths);
                 setTextCell(row, 21, safeStr(s.getCustomsDeclarationNumber()), textStyle, maxLengths);
+                setNumericCell(row, 22, detention.doubleValue(), decimalStyle, maxLengths);
+                setNumericCell(row, 23, internalCost.doubleValue(), decimalStyle, maxLengths);
+                setNumericCell(row, 24, netProfit.doubleValue(), decimalStyle, maxLengths);
             }
 
             // Başlıq sətrini sabitlə və auto-filter əlavə et
@@ -222,7 +234,13 @@ public class ShipmentExportService {
             BigDecimal freight = toMoney(s.getFreightCost());
             BigDecimal fuel = toMoney(s.getFuelSurcharge());
             BigDecimal intlFee = toMoney(s.getInternationalFee());
-            BigDecimal total = freight.add(fuel).add(intlFee).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal detention = toMoney(s.getDetentionFee());
+            BigDecimal total = freight.add(fuel).add(intlFee).add(detention).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal internalCost = toMoney(s.getCarrierCost())
+                    .add(toMoney(s.getActualFuelCost()))
+                    .add(toMoney(s.getTollAndOtherCost()))
+                    .setScale(2, RoundingMode.HALF_UP);
+            BigDecimal netProfit = total.subtract(internalCost).setScale(2, RoundingMode.HALF_UP);
 
             String driverName = (s.getDriver() != null)
                     ? s.getDriver().getFirstName() + " " + s.getDriver().getLastName() + " (" + s.getDriver().getVehiclePlate() + ")"
@@ -252,7 +270,10 @@ public class ShipmentExportService {
                     s.getCreatedAt() != null ? DTF.format(s.getCreatedAt()) : "",
                     s.getDeliveredAt() != null ? DTF.format(s.getDeliveredAt()) : "",
                     escapeText(s.getReceiverName()),
-                    escapeText(s.getCustomsDeclarationNumber())
+                    escapeText(s.getCustomsDeclarationNumber()),
+                    detention.toPlainString(),
+                    internalCost.toPlainString(),
+                    netProfit.toPlainString()
             };
 
             sb.append(String.join(",", row)).append("\r\n");

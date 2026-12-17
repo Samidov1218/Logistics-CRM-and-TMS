@@ -25,8 +25,40 @@ public class ShipmentResponseDto {
     @Schema(description = "Sabit beynəlxalq / gömrük rüsumu", example = "50.00")
     private BigDecimal internationalFee;
 
-    @Schema(description = "Yekun məbləğ (freightCost + fuelSurcharge + internationalFee)", example = "2700.00")
+    @Schema(description = "Boşdayanma (Demurrage / Detention) haqqı", example = "25.00")
+    private BigDecimal detentionFee;
+
+    @Schema(description = "Yekun müştəri gəliri (freightCost + fuelSurcharge + internationalFee + detentionFee)", example = "2725.00")
     private BigDecimal totalCost;
+
+    // SAP TM: Daxili xərclər və xalis mənfəət (Profitability / Margin)
+    @Schema(description = "Kənar daşıyıcı / sürücü xərci", example = "1200.00")
+    private BigDecimal carrierCost;
+
+    @Schema(description = "Faktiki yanacaq xərci", example = "300.00")
+    private BigDecimal actualFuelCost;
+
+    @Schema(description = "Yol, bərə, gömrük agentliyi və digər xərclər", example = "100.00")
+    private BigDecimal tollAndOtherCost;
+
+    @Schema(description = "Cəmi daxili xərc (carrierCost + actualFuelCost + tollAndOtherCost)", example = "1600.00")
+    private BigDecimal totalInternalCost;
+
+    @Schema(description = "Xalis mənfəət (totalCost - totalInternalCost)", example = "1125.00")
+    private BigDecimal netProfit;
+
+    @Schema(description = "Mənfəət marjası (%)", example = "41.28")
+    private BigDecimal marginPercent;
+
+    @Schema(description = "Zərərli daşımadır (netProfit < 0)?", example = "false")
+    private boolean lossMaking;
+
+    // SAP TM: Boşdayanma taymeri məlumatları
+    private LocalDateTime waitingStartedAt;
+    private LocalDateTime waitingEndedAt;
+    private Integer freeWaitingMinutes;
+    private BigDecimal detentionRatePerHour;
+    private Long waitingMinutes;
 
     @Schema(description = "Beynəlxalq daşımadır (true) yoxsa daxili (false)?", example = "false")
     private Boolean isInternational;

@@ -1,6 +1,7 @@
 import {
   Building2,
   Clock,
+  Kanban,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -31,6 +32,12 @@ const NAV_ITEMS: NavItem[] = [
     to: '/dashboard',
     label: 'İdarəetmə Paneli',
     icon: LayoutDashboard,
+    roles: ['ADMIN', 'DISPATCHER'],
+  },
+  {
+    to: '/pipeline',
+    label: 'Satış Borusu',
+    icon: Kanban,
     roles: ['ADMIN', 'DISPATCHER'],
   },
   {
@@ -86,7 +93,6 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Sifarişlərim',
     icon: Package,
     roles: ['CUSTOMER'],
-    badge: 'Tezliklə',
   },
   {
     to: '/staff',

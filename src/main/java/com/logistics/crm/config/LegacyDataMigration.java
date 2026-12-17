@@ -101,6 +101,58 @@ public class LegacyDataMigration implements CommandLineRunner {
             jdbcTemplate.execute("ALTER TABLE company_settings ADD COLUMN logo_path VARCHAR(500)");
             log.info("SQLite miqrasiyası: company_settings cədvəlinə logo_path sütunu əlavə edildi.");
         }
+        if (!hasColumn("company_settings", "default_free_waiting_minutes")) {
+            jdbcTemplate.execute("ALTER TABLE company_settings ADD COLUMN default_free_waiting_minutes INTEGER NOT NULL DEFAULT 120");
+            log.info("SQLite miqrasiyası: company_settings cədvəlinə default_free_waiting_minutes sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE company_settings SET default_free_waiting_minutes = 120 WHERE default_free_waiting_minutes IS NULL");
+        }
+        if (!hasColumn("company_settings", "default_detention_rate_per_hour")) {
+            jdbcTemplate.execute("ALTER TABLE company_settings ADD COLUMN default_detention_rate_per_hour NUMERIC(10, 2) NOT NULL DEFAULT 25.00");
+            log.info("SQLite miqrasiyası: company_settings cədvəlinə default_detention_rate_per_hour sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE company_settings SET default_detention_rate_per_hour = 25.00 WHERE default_detention_rate_per_hour IS NULL");
+        }
+        if (!hasColumn("shipments", "carrier_cost")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN carrier_cost NUMERIC(12, 2) NOT NULL DEFAULT 0.00");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə carrier_cost sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE shipments SET carrier_cost = 0.00 WHERE carrier_cost IS NULL");
+        }
+        if (!hasColumn("shipments", "actual_fuel_cost")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN actual_fuel_cost NUMERIC(12, 2) NOT NULL DEFAULT 0.00");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə actual_fuel_cost sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE shipments SET actual_fuel_cost = 0.00 WHERE actual_fuel_cost IS NULL");
+        }
+        if (!hasColumn("shipments", "toll_and_other_cost")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN toll_and_other_cost NUMERIC(12, 2) NOT NULL DEFAULT 0.00");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə toll_and_other_cost sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE shipments SET toll_and_other_cost = 0.00 WHERE toll_and_other_cost IS NULL");
+        }
+        if (!hasColumn("shipments", "waiting_started_at")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN waiting_started_at TIMESTAMP");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə waiting_started_at sütunu əlavə edildi.");
+        }
+        if (!hasColumn("shipments", "waiting_ended_at")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN waiting_ended_at TIMESTAMP");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə waiting_ended_at sütunu əlavə edildi.");
+        }
+        if (!hasColumn("shipments", "free_waiting_minutes")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN free_waiting_minutes INTEGER");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə free_waiting_minutes sütunu əlavə edildi.");
+        }
+        if (!hasColumn("shipments", "detention_rate_per_hour")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN detention_rate_per_hour NUMERIC(10, 2)");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə detention_rate_per_hour sütunu əlavə edildi.");
+        }
+        if (!hasColumn("shipments", "detention_fee")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN detention_fee NUMERIC(12, 2) NOT NULL DEFAULT 0.00");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə detention_fee sütunu əlavə edildi.");
+        } else {
+            jdbcTemplate.update("UPDATE shipments SET detention_fee = 0.00 WHERE detention_fee IS NULL");
+        }
     }
 
     private boolean hasColumn(String tableName, String columnName) {

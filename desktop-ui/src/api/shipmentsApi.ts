@@ -5,6 +5,7 @@ import type {
   PageResponse,
   ShipmentEstimateRequest,
   ShipmentEstimateResponse,
+  ShipmentFinancialsRequest,
   ShipmentHistoryItem,
   ShipmentRequest,
   ShipmentResponse,
@@ -257,4 +258,29 @@ export async function downloadShipmentInvoiceApi(shipmentId: number): Promise<st
   } catch (err) {
     throw await normalizeBlobAxiosError(err)
   }
+}
+
+export async function updateShipmentFinancialsApi(
+  shipmentId: number,
+  payload: ShipmentFinancialsRequest,
+): Promise<ShipmentResponse> {
+  const { data } = await apiClient.put<ShipmentResponse>(
+    `/api/shipments/${shipmentId}/financials`,
+    payload,
+  )
+  return data
+}
+
+export async function startWaitingApi(shipmentId: number): Promise<ShipmentResponse> {
+  const { data } = await apiClient.post<ShipmentResponse>(
+    `/api/shipments/${shipmentId}/waiting/start`,
+  )
+  return data
+}
+
+export async function stopWaitingApi(shipmentId: number): Promise<ShipmentResponse> {
+  const { data } = await apiClient.post<ShipmentResponse>(
+    `/api/shipments/${shipmentId}/waiting/stop`,
+  )
+  return data
 }

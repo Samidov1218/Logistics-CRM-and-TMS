@@ -79,6 +79,9 @@ public class DashboardService {
         BigDecimal internationalRevenue = BigDecimal.ZERO;
         BigDecimal totalFuel = BigDecimal.ZERO;
         BigDecimal totalIntlFee = BigDecimal.ZERO;
+        BigDecimal totalDetentionFee = BigDecimal.ZERO;
+        BigDecimal totalInternalCost = BigDecimal.ZERO;
+        long lossMakingCount = 0;
 
         for (Shipment s : shipments) {
             ShipmentStatus st = s.getStatus();
@@ -110,11 +113,24 @@ public class DashboardService {
                 BigDecimal freight = s.getFreightCost() != null ? s.getFreightCost() : BigDecimal.ZERO;
                 BigDecimal fuel = s.getFuelSurcharge() != null ? s.getFuelSurcharge() : BigDecimal.ZERO;
                 BigDecimal intlFee = s.getInternationalFee() != null ? s.getInternationalFee() : BigDecimal.ZERO;
-                BigDecimal billed = freight.add(fuel).add(intlFee);
+                BigDecimal detention = s.getDetentionFee() != null ? s.getDetentionFee() : BigDecimal.ZERO;
+                BigDecimal billed = freight.add(fuel).add(intlFee).add(detention);
+
+                BigDecimal carrier = s.getCarrierCost() != null ? s.getCarrierCost() : BigDecimal.ZERO;
+                BigDecimal actualFuel = s.getActualFuelCost() != null ? s.getActualFuelCost() : BigDecimal.ZERO;
+                BigDecimal toll = s.getTollAndOtherCost() != null ? s.getTollAndOtherCost() : BigDecimal.ZERO;
+                BigDecimal internal = carrier.add(actualFuel).add(toll);
 
                 totalRevenue = totalRevenue.add(billed);
                 totalFuel = totalFuel.add(fuel);
                 totalIntlFee = totalIntlFee.add(intlFee);
+                totalDetentionFee = totalDetentionFee.add(detention);
+                totalInternalCost = totalInternalCost.add(internal);
+
+                if (billed.subtract(internal).compareTo(BigDecimal.ZERO) < 0) {
+                    lossMakingCount++;
+                }
+
                 if (intl) {
                     internationalRevenue = internationalRevenue.add(billed);
                 } else {
@@ -132,6 +148,12 @@ public class DashboardService {
         }
 
         double roundedDist = BigDecimal.valueOf(totalDistance).setScale(2, RoundingMode.HALF_UP).doubleValue();
+        BigDecimal scaledRevenue = totalRevenue.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal scaledInternal = totalInternalCost.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal scaledNetProfit = scaledRevenue.subtract(scaledInternal).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal avgMargin = scaledRevenue.compareTo(BigDecimal.ZERO) > 0
+                ? scaledNetProfit.multiply(BigDecimal.valueOf(100)).divide(scaledRevenue, 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
         return DashboardResponseDto.builder()
                 .totalShipments(shipments.size())
@@ -149,9 +171,14 @@ public class DashboardService {
                 .totalDrivers(driverRepository.countByCompanyId(companyId))
                 .restingDrivers(driverRepository.countByCompanyIdAndIsRestingTrue(companyId))
                 .totalDistanceKm(roundedDist)
-                .totalRevenue(totalRevenue.setScale(2, RoundingMode.HALF_UP))
+                .totalRevenue(scaledRevenue)
                 .totalFuelSurcharge(totalFuel.setScale(2, RoundingMode.HALF_UP))
                 .totalInternationalFee(totalIntlFee.setScale(2, RoundingMode.HALF_UP))
+                .totalDetentionFee(totalDetentionFee.setScale(2, RoundingMode.HALF_UP))
+                .totalInternalCost(scaledInternal)
+                .totalNetProfit(scaledNetProfit)
+                .averageMarginPercent(avgMargin)
+                .lossMakingShipments(lossMakingCount)
                 .currency(settings.getCurrency())
                 .statusCounts(statusCounts)
                 .build();

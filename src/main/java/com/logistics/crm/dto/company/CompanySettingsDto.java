@@ -95,4 +95,12 @@ public class CompanySettingsDto {
     @Size(max = 500, message = "Loqo yolu maksimum 500 simvol ola bilər!")
     @Schema(description = "Yüklənmiş şirkət loqosunun server yolu (POST /api/company/settings/logo ilə yenilənir)")
     private String logoPath;
+
+    @Min(value = 0, message = "Ödənişsiz gözləmə müddəti mənfi ola bilməz!")
+    @Schema(description = "Standart ödənişsiz boşdayanma müddəti (dəqiqə)", example = "120")
+    private Integer defaultFreeWaitingMinutes;
+
+    @DecimalMin(value = "0.00", message = "Saatlıq boşdayanma cəriməsi mənfi ola bilməz!")
+    @Schema(description = "Standart saatlıq boşdayanma (demurrage) tarifi", example = "25.00")
+    private BigDecimal defaultDetentionRatePerHour;
 }

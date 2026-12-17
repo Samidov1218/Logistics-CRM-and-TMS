@@ -11,9 +11,12 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldAlert,
+  Timer,
+  TrendingDown,
   TrendingUp,
   Truck,
   Users,
+  Wallet,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -474,6 +477,132 @@ export function DashboardPage() {
                 İstirahətdə: {formatNumber(data.restingDrivers)} · Xətdə:{' '}
                 {formatNumber(Math.max(0, data.totalDrivers - data.restingDrivers))}
               </p>
+            </div>
+          </div>
+
+          {/* SAP TM: Mənfəətlilik və Boşdayanma Maliyyə Bloku */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Mənfəətlilik və Boşdayanma Analitikası (SAP TM)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Xalis mənfəət, daxili maya dəyəri, orta marja, boşdayanma gəliri və zərərli yüklər
+                </p>
+              </div>
+              {data.lossMakingShipments > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  {formatNumber(data.lossMakingShipments)} zərərli yük diqqət tələb edir
+                </span>
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {/* Xalis Mənfəət */}
+              <div
+                className={`rounded-xl border p-4 ${
+                  Number(data.totalNetProfit ?? 0) < 0
+                    ? 'border-rose-200 bg-rose-50/70'
+                    : 'border-emerald-200 bg-emerald-50/60'
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span
+                    className={
+                      Number(data.totalNetProfit ?? 0) < 0 ? 'text-rose-700' : 'text-emerald-700'
+                    }
+                  >
+                    Xalis Mənfəət
+                  </span>
+                  {Number(data.totalNetProfit ?? 0) < 0 ? (
+                    <TrendingDown className="h-4 w-4 text-rose-600" />
+                  ) : (
+                    <TrendingUp className="h-4 w-4 text-emerald-600" />
+                  )}
+                </div>
+                <p
+                  className={`mt-2 text-lg font-bold tabular-nums ${
+                    Number(data.totalNetProfit ?? 0) < 0 ? 'text-rose-700' : 'text-emerald-800'
+                  }`}
+                >
+                  {formatMoney(data.totalNetProfit, currency)}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">Gəlir − Daxili Xərc</p>
+              </div>
+
+              {/* Cəmi Daxili Xərc */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                  <span>Cəmi Daxili Xərc</span>
+                  <Wallet className="h-4 w-4 text-slate-500" />
+                </div>
+                <p className="mt-2 text-lg font-bold text-slate-900 tabular-nums">
+                  {formatMoney(data.totalInternalCost, currency)}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">Daşıyıcı + Yanacaq + Yol</p>
+              </div>
+
+              {/* Orta Marja (%) */}
+              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-blue-700">
+                  <span>Orta Marja (%)</span>
+                  <TrendingUp className="h-4 w-4 text-blue-600" />
+                </div>
+                <p className="mt-2 text-lg font-bold text-blue-900 tabular-nums">
+                  {Number(data.averageMarginPercent ?? 0).toFixed(2)}%
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">Xalis mənfəət / Ümumi gəlir</p>
+              </div>
+
+              {/* Boşdayanma Haqqı */}
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-amber-800">
+                  <span>Boşdayanma (Demurrage)</span>
+                  <Timer className="h-4 w-4 text-amber-600" />
+                </div>
+                <p className="mt-2 text-lg font-bold text-amber-900 tabular-nums">
+                  {formatMoney(data.totalDetentionFee, currency)}
+                </p>
+                <p className="mt-1 text-[11px] text-amber-800/80">Hesablanmış gözləmə cəriməsi</p>
+              </div>
+
+              {/* Zərərli Yüklər */}
+              <div
+                className={`rounded-xl border p-4 ${
+                  data.lossMakingShipments > 0
+                    ? 'border-rose-300 bg-rose-600 text-white shadow-xs'
+                    : 'border-slate-200 bg-slate-50/70 text-slate-900'
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span
+                    className={
+                      data.lossMakingShipments > 0 ? 'text-rose-100' : 'text-slate-600'
+                    }
+                  >
+                    Zərərli Yüklər
+                  </span>
+                  <AlertTriangle
+                    className={`h-4 w-4 ${
+                      data.lossMakingShipments > 0 ? 'text-white' : 'text-slate-400'
+                    }`}
+                  />
+                </div>
+                <p className="mt-2 text-2xl font-bold tabular-nums">
+                  {formatNumber(data.lossMakingShipments)}
+                </p>
+                <p
+                  className={`mt-1 text-[11px] ${
+                    data.lossMakingShipments > 0 ? 'text-rose-100' : 'text-slate-500'
+                  }`}
+                >
+                  {data.lossMakingShipments > 0
+                    ? 'Xərci gəlirini aşan daşımalar!'
+                    : 'Zərərli daşıma qeydə alınmayıb'}
+                </p>
+              </div>
             </div>
           </div>
 

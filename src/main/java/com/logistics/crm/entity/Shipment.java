@@ -128,4 +128,30 @@ public class Shipment extends BaseAuditEntity {
 
     @Column(name = "customs_declaration_number")
     private String customsDeclarationNumber;
+
+    // SAP TM: Daxili maya dəyəri (Profitability / Margin)
+    @Column(name = "carrier_cost", precision = 12, scale = 2, nullable = false)
+    private BigDecimal carrierCost = BigDecimal.ZERO;
+
+    @Column(name = "actual_fuel_cost", precision = 12, scale = 2, nullable = false)
+    private BigDecimal actualFuelCost = BigDecimal.ZERO;
+
+    @Column(name = "toll_and_other_cost", precision = 12, scale = 2, nullable = false)
+    private BigDecimal tollAndOtherCost = BigDecimal.ZERO;
+
+    // SAP TM: Boşdayanma / Gözləmə cəriməsi (Demurrage / Detention)
+    @Column(name = "waiting_started_at")
+    private LocalDateTime waitingStartedAt;
+
+    @Column(name = "waiting_ended_at")
+    private LocalDateTime waitingEndedAt;
+
+    @Column(name = "free_waiting_minutes")
+    private Integer freeWaitingMinutes;
+
+    @Column(name = "detention_rate_per_hour", precision = 10, scale = 2)
+    private BigDecimal detentionRatePerHour;
+
+    @Column(name = "detention_fee", precision = 12, scale = 2, nullable = false)
+    private BigDecimal detentionFee = BigDecimal.ZERO;
 }
