@@ -181,6 +181,8 @@ export interface ShipmentResponse {
 
   driver: DriverResponse | null
 
+  originLatitude?: number | null
+  originLongitude?: number | null
   latitude: number | null
   longitude: number | null
   scheduledAt: string | null
@@ -198,6 +200,9 @@ export interface ShipmentResponse {
   customerFullName: string | null
 
   deliveredAt: string | null
+  arrivedAtDestinationAt?: string | null
+  driverResting?: boolean
+  driverRestStartedAt?: string | null
   isLate: boolean | null
   receiverName: string | null
   deliveryNote: string | null
@@ -215,6 +220,8 @@ export interface ShipmentRequest {
   destination: string
   weight: number
   customerId: number
+  originLatitude?: number | null
+  originLongitude?: number | null
   latitude?: number | null
   longitude?: number | null
   scheduledAt?: string | null
@@ -235,6 +242,8 @@ export interface ShipmentUpdateRequest {
   origin: string
   destination: string
   weight: number
+  originLatitude?: number | null
+  originLongitude?: number | null
   latitude?: number | null
   longitude?: number | null
   scheduledAt?: string | null
@@ -251,6 +260,8 @@ export interface ShipmentUpdateRequest {
 }
 
 export interface ShipmentEstimateRequest {
+  originLatitude?: number | null
+  originLongitude?: number | null
   latitude?: number | null
   longitude?: number | null
   isInternational: boolean
@@ -364,6 +375,7 @@ export interface WarehousePoint {
 
 export interface RouteStop {
   stopOrder: number
+  stopType?: 'PICKUP' | 'DELIVERY' | string
   shipmentId: number
   trackingNumber: string
   status: string
@@ -396,6 +408,10 @@ export interface OptimizedRouteResponse {
   vehiclePlate: string
   resting: boolean
   startWarehouse: WarehousePoint | null
+  startPointName?: string | null
+  startLatitude?: number | null
+  startLongitude?: number | null
+  startSource?: 'WAREHOUSE' | 'ORIGIN_PICKUP' | 'CURRENT_LOCATION' | string
   roadFactor: number
   totalStops: number
   totalRouteDistanceKm: number
@@ -538,6 +554,8 @@ export interface SalesQuoteRequest {
   prospectEmail?: string | null
   origin: string
   destination: string
+  originLatitude?: number | null
+  originLongitude?: number | null
   latitude?: number | null
   longitude?: number | null
   weight: number
@@ -567,6 +585,8 @@ export interface SalesQuoteResponse {
 
   origin: string
   destination: string
+  originLatitude?: number | null
+  originLongitude?: number | null
   latitude: number | null
   longitude: number | null
   weight: number
@@ -639,6 +659,8 @@ export interface CustomerOrderRequest {
   origin: string
   destination: string
   weight: number
+  originLatitude?: number | null
+  originLongitude?: number | null
   latitude?: number | null
   longitude?: number | null
   timeWindowStart?: string | null

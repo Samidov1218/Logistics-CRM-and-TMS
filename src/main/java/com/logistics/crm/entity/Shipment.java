@@ -92,6 +92,12 @@ public class Shipment extends BaseAuditEntity {
     @JoinColumn(name = "company_id")
     private Company company;
 
+    @Column(name = "origin_latitude")
+    private Double originLatitude;
+
+    @Column(name = "origin_longitude")
+    private Double originLongitude;
+
     private Double latitude;
     private Double longitude;
 
@@ -112,6 +118,9 @@ public class Shipment extends BaseAuditEntity {
     private ShipmentType type;
 
     // Çatdırılma sübutu (Proof of Delivery - POD) və Beynəlxalq Gömrük sənədi
+    @Column(name = "arrived_at_destination_at")
+    private LocalDateTime arrivedAtDestinationAt;
+
     @Column(name = "delivered_at")
     private LocalDateTime deliveredAt;
 

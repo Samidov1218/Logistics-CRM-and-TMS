@@ -93,13 +93,13 @@ export function RegisterCompanyPage() {
     }`
 
   return (
-    <div className="grid min-h-screen bg-slate-50 lg:grid-cols-12">
+    <div className="grid min-h-screen bg-slate-50 dark:bg-[#0B1120] lg:grid-cols-12">
       {/* Sol panel */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:col-span-5 lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-slate-900 dark:bg-slate-700 p-10 text-white lg:col-span-5 lg:flex">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.28),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(16,185,129,0.16),transparent_50%)]" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 shadow-lg shadow-blue-600/30">
+          <div className="flex h-11 w-11 items-center justify-center rounded bg-blue-600 shadow-lg shadow-blue-600/30">
             <Truck className="h-6 w-6 text-white" />
           </div>
           <div>
@@ -143,19 +143,19 @@ export function RegisterCompanyPage() {
           <div className="mb-5">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:text-slate-900 dark:hover:text-slate-100"
             >
               <ArrowLeft className="h-4 w-4" />
               Giriş səhifəsinə qayıt
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-8 shadow-sm">
+          <div className="rounded-md border border-slate-200/90 bg-white dark:bg-[#111827] p-8 shadow-sm">
             <div className="mb-6">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 Şirkət və Admin Qeydiyyatı
               </h2>
-              <p className="mt-1.5 text-sm text-slate-500">
+              <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
                 Logistika şirkətinizin əsas məlumatlarını və ilk administrator hesabını daxil edin.
               </p>
             </div>
@@ -167,7 +167,7 @@ export function RegisterCompanyPage() {
                 <div>
                   <label
                     htmlFor="reg-companyName"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
                     Şirkət adı <span className="text-rose-500">*</span>
                   </label>
@@ -186,7 +186,7 @@ export function RegisterCompanyPage() {
                     />
                   </div>
                   {fieldErrors.companyName && (
-                    <p className="mt-1.5 text-xs font-medium text-rose-600">
+                    <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.companyName}
                     </p>
                   )}
@@ -195,7 +195,7 @@ export function RegisterCompanyPage() {
                 <div>
                   <label
                     htmlFor="reg-taxNumber"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
                     VÖEN <span className="text-rose-500">*</span>
                   </label>
@@ -214,7 +214,7 @@ export function RegisterCompanyPage() {
                     />
                   </div>
                   {fieldErrors.taxNumber && (
-                    <p className="mt-1.5 text-xs font-medium text-rose-600">
+                    <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.taxNumber}
                     </p>
                   )}
@@ -225,7 +225,7 @@ export function RegisterCompanyPage() {
                 <div>
                   <label
                     htmlFor="reg-address"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
                     Ünvan <span className="text-xs font-normal text-slate-400">(opsional)</span>
                   </label>
@@ -245,7 +245,7 @@ export function RegisterCompanyPage() {
                 <div>
                   <label
                     htmlFor="reg-contactPhone"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
                     Əlaqə telefonu{' '}
                     <span className="text-xs font-normal text-slate-400">(opsional)</span>
@@ -264,7 +264,7 @@ export function RegisterCompanyPage() {
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 pt-3">
+              <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
                 <p className="mb-3 text-xs font-semibold tracking-wider text-slate-400 uppercase">
                   Administrator hesabı
                 </p>
@@ -273,7 +273,7 @@ export function RegisterCompanyPage() {
                   <div>
                     <label
                       htmlFor="reg-adminEmail"
-                      className="mb-1.5 block text-sm font-medium text-slate-700"
+                      className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                     >
                       Admin e-poçtu <span className="text-rose-500">*</span>
                     </label>
@@ -293,7 +293,7 @@ export function RegisterCompanyPage() {
                       />
                     </div>
                     {fieldErrors.adminEmail && (
-                      <p className="mt-1.5 text-xs font-medium text-rose-600">
+                      <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldErrors.adminEmail}
                       </p>
                     )}
@@ -302,7 +302,7 @@ export function RegisterCompanyPage() {
                   <div>
                     <label
                       htmlFor="reg-adminPassword"
-                      className="mb-1.5 block text-sm font-medium text-slate-700"
+                      className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                     >
                       Şifrə <span className="text-rose-500">*</span>
                     </label>
@@ -334,7 +334,7 @@ export function RegisterCompanyPage() {
                       </button>
                     </div>
                     {fieldErrors.adminPassword && (
-                      <p className="mt-1.5 text-xs font-medium text-rose-600">
+                      <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldErrors.adminPassword}
                       </p>
                     )}
@@ -345,7 +345,7 @@ export function RegisterCompanyPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
                   <>

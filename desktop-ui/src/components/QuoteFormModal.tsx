@@ -299,20 +299,20 @@ export function QuoteFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
         {/* Başlıq */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="flex h-9 w-9 items-center justify-center rounded bg-blue-50 dark:bg-blue-950/45 text-blue-600 dark:text-blue-400">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {isEditMode
                   ? `Təklifi Redaktə Et (${initialQuote?.quoteNumber})`
                   : 'Yeni Satış Təklifi (Lead / Quote)'}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Müştəri, marşrut və gözlənilən gəlir məlumatlarını daxil edin
               </p>
             </div>
@@ -321,7 +321,7 @@ export function QuoteFormModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
           </button>
@@ -332,19 +332,19 @@ export function QuoteFormModal({
           <ErrorAlert error={apiError} />
 
           {/* Müştəri rejimi seçimi */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="space-y-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold tracking-wide text-slate-600 uppercase">
+              <span className="text-xs font-bold tracking-wide text-slate-600 dark:text-slate-400 uppercase">
                 Müştəri Məlumatı
               </span>
-              <div className="inline-flex rounded-xl bg-slate-200/70 p-1">
+              <div className="inline-flex rounded bg-slate-200/70 p-1">
                 <button
                   type="button"
                   onClick={() => setClientMode('existing')}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     clientMode === 'existing'
-                      ? 'bg-white text-blue-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-[#111827] text-blue-700 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   <Building2 className="h-3.5 w-3.5" />
@@ -355,8 +355,8 @@ export function QuoteFormModal({
                   onClick={() => setClientMode('prospect')}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     clientMode === 'prospect'
-                      ? 'bg-white text-indigo-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-[#111827] text-indigo-700 dark:text-indigo-300 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   <UserPlus className="h-3.5 w-3.5" />
@@ -367,7 +367,7 @@ export function QuoteFormModal({
 
             {clientMode === 'existing' ? (
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Müştəri seçin <span className="text-rose-500">*</span>
                 </label>
                 <select
@@ -389,13 +389,13 @@ export function QuoteFormModal({
                   ))}
                 </select>
                 {fieldErrors.customerId && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.customerId}</p>
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.customerId}</p>
                 )}
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Potensial şirkət adı <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -409,14 +409,14 @@ export function QuoteFormModal({
                     className={inputCls(fieldErrors.prospectCompanyName)}
                   />
                   {fieldErrors.prospectCompanyName && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.prospectCompanyName}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Əlaqədar şəxs
                   </label>
                   <input
@@ -429,7 +429,7 @@ export function QuoteFormModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Telefon
                   </label>
                   <input
@@ -442,7 +442,7 @@ export function QuoteFormModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">E-poçt</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">E-poçt</label>
                   <input
                     type="email"
                     placeholder="kamran@xezer.az"
@@ -454,7 +454,7 @@ export function QuoteFormModal({
                     className={inputCls(fieldErrors.prospectEmail)}
                   />
                   {fieldErrors.prospectEmail && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.prospectEmail}
                     </p>
                   )}
@@ -466,7 +466,7 @@ export function QuoteFormModal({
           {/* Marşrut və Yük Parametrləri */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Çıxış nöqtəsi (Origin) <span className="text-rose-500">*</span>
               </label>
               <input
@@ -480,12 +480,12 @@ export function QuoteFormModal({
                 className={inputCls(fieldErrors.origin)}
               />
               {fieldErrors.origin && (
-                <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.origin}</p>
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.origin}</p>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Təyinat nöqtəsi (Destination) <span className="text-rose-500">*</span>
               </label>
               <input
@@ -499,12 +499,12 @@ export function QuoteFormModal({
                 className={inputCls(fieldErrors.destination)}
               />
               {fieldErrors.destination && (
-                <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.destination}</p>
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.destination}</p>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Çəki (kq) <span className="text-rose-500">*</span>
               </label>
               <input
@@ -520,23 +520,23 @@ export function QuoteFormModal({
                 className={inputCls(fieldErrors.weight)}
               />
               {fieldErrors.weight && (
-                <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.weight}</p>
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.weight}</p>
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Daşıma növü
                 </label>
-                <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                <div className="grid grid-cols-2 gap-1 rounded border border-slate-200 dark:border-[#1F2937] bg-slate-50 dark:bg-[#0B1120] p-1">
                   <button
                     type="button"
                     onClick={() => setIsInternational(false)}
                     className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition ${
                       !isInternational
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'
+                        ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
                     }`}
                   >
                     <Home className="h-3.5 w-3.5" />
@@ -548,7 +548,7 @@ export function QuoteFormModal({
                     className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition ${
                       isInternational
                         ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
                     }`}
                   >
                     <Globe2 className="h-3.5 w-3.5" />
@@ -558,7 +558,7 @@ export function QuoteFormModal({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Prioritet</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Prioritet</label>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
@@ -582,17 +582,17 @@ export function QuoteFormModal({
           </div>
 
           {/* Opsional xəritə koordinat seçici */}
-          <div className="rounded-2xl border border-slate-200 bg-white">
+          <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]">
             <button
               type="button"
               onClick={() => setShowMapPicker((prev) => !prev)}
-              className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
             >
               <span className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-rose-500" />
                 Təyinat Koordinatları (Opsional — xəritədən seçmək)
                 {parsedLat != null && parsedLng != null && (
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-700 tabular-nums">
+                  <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/45 px-2 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {parsedLat.toFixed(4)}, {parsedLng.toFixed(4)}
                   </span>
                 )}
@@ -605,7 +605,7 @@ export function QuoteFormModal({
             </button>
 
             {showMapPicker && (
-              <div className="border-t border-slate-100 p-4">
+              <div className="border-t border-slate-100 dark:border-slate-800 p-4">
                 <LocationPickerMap
                   latitude={parsedLat}
                   longitude={parsedLng}
@@ -627,7 +627,7 @@ export function QuoteFormModal({
                   }}
                 />
                 {fieldErrors.latitude && (
-                  <p className="mt-1.5 text-xs font-medium text-rose-600">{fieldErrors.latitude}</p>
+                  <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.latitude}</p>
                 )}
               </div>
             )}
@@ -636,7 +636,7 @@ export function QuoteFormModal({
           {/* Maliyyə və Satış Proqnozu */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Təxmini Gəlir
               </label>
               <input
@@ -655,14 +655,14 @@ export function QuoteFormModal({
                 Boş buraxsanız tarifə görə hesablanır
               </p>
               {fieldErrors.estimatedRevenue && (
-                <p className="mt-1 text-xs font-medium text-rose-600">
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                   {fieldErrors.estimatedRevenue}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Təxmini Xərc
               </label>
               <input
@@ -678,14 +678,14 @@ export function QuoteFormModal({
                 className={inputCls(fieldErrors.estimatedCost)}
               />
               {fieldErrors.estimatedCost && (
-                <p className="mt-1 text-xs font-medium text-rose-600">
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                   {fieldErrors.estimatedCost}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Mərhələ (Stage)
               </label>
               <select
@@ -702,7 +702,7 @@ export function QuoteFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Ehtimal Faizi (%)
               </label>
               <input
@@ -717,7 +717,7 @@ export function QuoteFormModal({
                 className={inputCls(fieldErrors.winProbability)}
               />
               {fieldErrors.winProbability && (
-                <p className="mt-1 text-xs font-medium text-rose-600">
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                   {fieldErrors.winProbability}
                 </p>
               )}
@@ -726,7 +726,7 @@ export function QuoteFormModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Gözlənilən Bağlanma Tarixi
               </label>
               <input
@@ -739,7 +739,7 @@ export function QuoteFormModal({
 
             {stage === 'LOST' && (
               <div>
-                <label className="mb-1 block text-xs font-semibold text-rose-700">
+                <label className="mb-1 block text-xs font-semibold text-rose-700 dark:text-rose-400">
                   İtirilmə səbəbi
                 </label>
                 <input
@@ -754,7 +754,7 @@ export function QuoteFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Qeydlər</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Qeydlər</label>
             <textarea
               rows={2}
               placeholder="Müştərinin xüsusi tələbləri, gömrük və ya maşın tipi haqqında qeydlər..."
@@ -765,19 +765,19 @@ export function QuoteFormModal({
           </div>
 
           {/* Alt düymələr */}
-          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800 pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
             >
               Ləğv et
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

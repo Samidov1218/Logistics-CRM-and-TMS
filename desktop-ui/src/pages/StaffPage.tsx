@@ -318,20 +318,20 @@ export function StaffPage() {
   if (!isAdmin) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
             Bu bölmə yalnız Administrator (ADMIN) üçündür
           </h2>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
             İşçi hesablarını idarə etmək, rol dəyişmək və şifrə sıfırlamaq üçün administrator
             səlahiyyəti tələb olunur.
           </p>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -352,9 +352,9 @@ export function StaffPage() {
       {/* Başlıq */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">İşçi Heyəti və Rollar</h2>
-          <p className="text-xs text-slate-500">
-            Cəmi <span className="font-semibold text-slate-700">{staffList.length}</span> istifadəçi
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">İşçi Heyəti və Rollar</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Cəmi <span className="font-semibold text-slate-700 dark:text-slate-300">{staffList.length}</span> istifadəçi
             hesabı
           </p>
         </div>
@@ -364,7 +364,7 @@ export function StaffPage() {
             type="button"
             onClick={() => void loadStaff()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Yenilə
@@ -373,7 +373,7 @@ export function StaffPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
             Yeni İşçi
@@ -382,13 +382,13 @@ export function StaffPage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
 
       {/* Axtarış və rol filtri */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -396,14 +396,14 @@ export function StaffPage() {
             placeholder="Email üzrə axtar..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-3.5 pl-10 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] py-2 pr-3.5 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
 
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3.5 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         >
           <option value="ALL">Bütün rollar</option>
           <option value="ADMIN">Administrator</option>
@@ -416,17 +416,17 @@ export function StaffPage() {
       <ErrorAlert error={error} />
 
       {/* İşçilər cədvəli */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-xs">
         {loading && staffList.length === 0 ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
-            <p className="text-sm text-slate-500">İşçi siyahısı yüklənir...</p>
+            <Loader2 className="h-7 w-7 animate-spin text-blue-600 dark:text-blue-400" />
+            <p className="text-sm text-slate-500 dark:text-slate-400">İşçi siyahısı yüklənir...</p>
           </div>
         ) : filteredStaff.length === 0 ? (
           <div className="flex min-h-[240px] flex-col items-center justify-center px-6 text-center">
             <UserCog className="h-11 w-11 text-slate-300" />
-            <h3 className="mt-3 text-base font-bold text-slate-800">İşçi tapılmadı</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="mt-3 text-base font-bold text-slate-800 dark:text-slate-200">İşçi tapılmadı</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Filtrlərə uyğun hesab yoxdur və ya hələ yeni işçi əlavə edilməyib.
             </p>
           </div>
@@ -434,14 +434,14 @@ export function StaffPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[840px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <tr className="border-b border-slate-200 dark:border-[#1F2937] bg-slate-50/80 dark:bg-[#0F172A] text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   <th className="px-4 py-3.5">İstifadəçi (Email)</th>
                   <th className="px-4 py-3.5">Rol</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5 text-right">Əməliyyatlar</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredStaff.map((staff) => {
                   const isSelf = user?.id === staff.id
                   const isCustomerPortal = staff.role === 'CUSTOMER'
@@ -449,23 +449,23 @@ export function StaffPage() {
                     ROLE_BADGE_STYLES[staff.role] ?? 'bg-slate-100 text-slate-700 ring-slate-200'
 
                   return (
-                    <tr key={staff.id} className="transition hover:bg-slate-50/80">
+                    <tr key={staff.id} className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/70">
                       <td className="px-4 py-3.5 align-middle">
                         <div className="flex items-center gap-2.5">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400">
                             <Mail className="h-4 w-4" />
                           </div>
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold text-slate-900">{staff.email}</span>
+                              <span className="font-semibold text-slate-900 dark:text-slate-100">{staff.email}</span>
                               {isSelf && (
-                                <span className="rounded-md bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                                <span className="rounded-md bg-blue-100 dark:bg-blue-900/60 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-400">
                                   Siz
                                 </span>
                               )}
                             </div>
                             {staff.driverId && (
-                              <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-emerald-700">
+                              <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
                                 <Truck className="h-3 w-3" />
                                 Sürücü profili #{staff.driverId} bağlıdır
                               </span>
@@ -485,12 +485,12 @@ export function StaffPage() {
 
                       <td className="px-4 py-3.5 align-middle">
                         {staff.active ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/45 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-800/70 ring-inset">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Aktiv
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 ring-inset">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 dark:bg-rose-950/45 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-400 ring-1 ring-rose-200 dark:ring-rose-800/70 ring-inset">
                             <UserX className="h-3.5 w-3.5" />
                             Deaktiv
                           </span>
@@ -502,7 +502,7 @@ export function StaffPage() {
                           <button
                             type="button"
                             onClick={() => openPasswordModal(staff)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-700"
                             title="Şifrəni sıfırla"
                           >
                             <KeyRound className="h-3.5 w-3.5" />
@@ -513,7 +513,7 @@ export function StaffPage() {
                             <button
                               type="button"
                               onClick={() => openRoleModal(staff)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:border-indigo-200 hover:bg-indigo-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition hover:border-indigo-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/60"
                               title="Rolu dəyiş"
                             >
                               <UserCog className="h-3.5 w-3.5" />
@@ -527,8 +527,8 @@ export function StaffPage() {
                               onClick={() => setStatusTarget(staff)}
                               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                                 staff.active
-                                  ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                  ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/45 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60'
+                                  : 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100'
                               }`}
                               title={staff.active ? 'Hesabı deaktiv et' : 'Hesabı aktiv et'}
                             >
@@ -550,7 +550,7 @@ export function StaffPage() {
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(staff)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:border-rose-200 hover:bg-rose-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 transition hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/60"
                               title="Hesabı sil"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -570,13 +570,13 @@ export function StaffPage() {
       {/* Yeni İşçi Modalı */}
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3 className="text-base font-bold text-slate-900">Yeni İşçi Hesabı Yarat</h3>
+          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Yeni İşçi Hesabı Yarat</h3>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -590,7 +590,7 @@ export function StaffPage() {
               <ErrorAlert error={createError} />
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   E-poçt <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -604,7 +604,7 @@ export function StaffPage() {
                   className={inputCls(createFieldErrors.email)}
                 />
                 {createFieldErrors.email && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                     {createFieldErrors.email}
                   </p>
                 )}
@@ -612,7 +612,7 @@ export function StaffPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Şifrə <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -626,14 +626,14 @@ export function StaffPage() {
                     className={inputCls(createFieldErrors.password)}
                   />
                   {createFieldErrors.password && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {createFieldErrors.password}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Rol <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -652,12 +652,12 @@ export function StaffPage() {
 
               {/* DRIVER seçildikdə opsional sürücü profili məlumatları */}
               {newRole === 'DRIVER' && (
-                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+                <div className="space-y-3 rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/35 p-4">
                   <div>
-                    <p className="text-xs font-bold text-emerald-900">
+                    <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
                       Sürücü Profili Məlumatları (opsional)
                     </p>
-                    <p className="mt-0.5 text-[11px] text-emerald-700">
+                    <p className="mt-0.5 text-[11px] text-emerald-700 dark:text-emerald-400">
                       Ad, soyad, telefon və avtomobil nömrəsini doldursanız sürücü profili avtomatik
                       yaradılacaq. Boş buraxsanız eyni emailli mövcud sürücü profilinə bağlanacaq.
                     </p>
@@ -721,7 +721,7 @@ export function StaffPage() {
                     </div>
                   </div>
                   {createFieldErrors.maxCapacity && (
-                    <p className="text-xs font-medium text-rose-600">
+                    <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
                       {createFieldErrors.maxCapacity}
                     </p>
                   )}
@@ -733,14 +733,14 @@ export function StaffPage() {
                   type="button"
                   onClick={() => setCreateOpen(false)}
                   disabled={createBusy}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={createBusy}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                 >
                   {createBusy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -758,11 +758,11 @@ export function StaffPage() {
       {/* Aktiv / Deaktiv Təsdiq Modalı */}
       {statusTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               {statusTarget.active ? 'Hesabı deaktiv etmək istəyirsiniz?' : 'Hesabı aktiv etmək istəyirsiniz?'}
             </h3>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               <strong>{statusTarget.email}</strong>{' '}
               {statusTarget.active
                 ? 'deaktiv edildikdə dərhal bütün sessiyaları bağlanacaq və sistemə giriş edə bilməyəcək.'
@@ -773,7 +773,7 @@ export function StaffPage() {
                 type="button"
                 onClick={() => setStatusTarget(null)}
                 disabled={statusBusy}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
                 Ləğv et
               </button>
@@ -781,7 +781,7 @@ export function StaffPage() {
                 type="button"
                 onClick={() => void handleConfirmToggleStatus()}
                 disabled={statusBusy}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+                className={`inline-flex items-center gap-2 rounded px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
                   statusTarget.active
                     ? 'bg-amber-600 hover:bg-amber-700'
                     : 'bg-emerald-600 hover:bg-emerald-700'
@@ -798,25 +798,25 @@ export function StaffPage() {
       {/* Rol Dəyişmə Modalı */}
       {roleTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3 className="text-base font-bold text-slate-900">İstifadəçi Rolunu Dəyiş</h3>
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">İstifadəçi Rolunu Dəyiş</h3>
               <button
                 type="button"
                 onClick={() => setRoleTarget(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleConfirmRoleChange} className="space-y-4 p-6">
               <ErrorAlert error={roleError} />
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 <strong>{roleTarget.email}</strong> üçün yeni rol seçin. Rol dəyişdikdə köhnə
                 sessiyalar bağlanacaq.
               </p>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Yeni rol</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Yeni rol</label>
                 <select
                   value={selectedNewRole}
                   onChange={(e) => setSelectedNewRole(e.target.value as StaffRole)}
@@ -834,14 +834,14 @@ export function StaffPage() {
                   type="button"
                   onClick={() => setRoleTarget(null)}
                   disabled={roleBusy}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={roleBusy}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                 >
                   {roleBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                   Yadda saxla
@@ -855,25 +855,25 @@ export function StaffPage() {
       {/* Şifrə Sıfırlama Modalı */}
       {passwordTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3 className="text-base font-bold text-slate-900">Şifrəni Sıfırla</h3>
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Şifrəni Sıfırla</h3>
               <button
                 type="button"
                 onClick={() => setPasswordTarget(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleConfirmPasswordReset} className="space-y-4 p-6" noValidate>
               <ErrorAlert error={passwordError} />
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 <strong>{passwordTarget.email}</strong> üçün yeni şifrə təyin edin. İstifadəçinin
                 mövcud sessiyaları yenidən giriş tələb edəcək.
               </p>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Yeni şifrə <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -887,7 +887,7 @@ export function StaffPage() {
                   className={inputCls(passwordFieldError)}
                 />
                 {passwordFieldError && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">{passwordFieldError}</p>
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{passwordFieldError}</p>
                 )}
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -895,14 +895,14 @@ export function StaffPage() {
                   type="button"
                   onClick={() => setPasswordTarget(null)}
                   disabled={passwordBusy}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={passwordBusy}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                 >
                   {passwordBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                   Şifrəni yenilə
@@ -916,9 +916,9 @@ export function StaffPage() {
       {/* Silmə Təsdiq Modalı */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">İşçi hesabını silməyə əminsiniz?</h3>
-            <p className="mt-2 text-sm text-slate-600">
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">İşçi hesabını silməyə əminsiniz?</h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               <strong>{deleteTarget.email}</strong> hesabı sistemdən birdəfəlik silinəcək. Bağlı
               sürücü profili varsa, profil qalacaq amma hesab əlaqəsi ayrılacaq.
             </p>
@@ -927,7 +927,7 @@ export function StaffPage() {
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleteBusy}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
                 Ləğv et
               </button>
@@ -935,7 +935,7 @@ export function StaffPage() {
                 type="button"
                 onClick={() => void handleConfirmDelete()}
                 disabled={deleteBusy}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
               >
                 {deleteBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Bəli, sil

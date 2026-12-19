@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -221,6 +222,18 @@ public class TachographService {
                 });
     }
 
+    @Transactional(readOnly = true)
+    public LocalDateTime getActiveRestStartedAt(Long driverId, Long companyId) {
+        if (driverId == null || companyId == null) {
+            return null;
+        }
+        return sessionRepository
+                .findFirstByDriverIdAndCompanyIdAndEndedAtIsNullOrderByStartedAtDesc(driverId, companyId)
+                .filter(s -> s.getSessionType() == TachographSessionType.REST)
+                .map(TachographSession::getStartedAt)
+                .orElse(null);
+    }
+
     private Driver resolveCurrentDriver() {
         User currentUser = currentUserService.getCurrentUser();
         Long companyId = currentUserService.getCurrentCompanyId();
@@ -259,18 +272,21 @@ public class TachographService {
                     .build());
         }
 
+        // Bütün aktiv (terminal olmayan) yüklərin tarixçəsinə AETR istirahəti qeydini yaz (ON_ROUTE/TRANSIT isə SERVICING-ə alınır)
         List<Shipment> activeShipments = shipmentRepository.findByDriverIdAndCompanyIdAndStatusIn(
-                driver.getId(), companyId, List.of(ShipmentStatus.ON_ROUTE, ShipmentStatus.TRANSIT)
+                driver.getId(), companyId, new ArrayList<>(ShipmentStatus.ACTIVE)
         );
         for (Shipment shipment : activeShipments) {
-            shipment.setPreviousStatus(shipment.getStatus());
-            shipment.setStatus(ShipmentStatus.SERVICING);
-            shipmentRepository.save(shipment);
+            if (shipment.getStatus() == ShipmentStatus.ON_ROUTE || shipment.getStatus() == ShipmentStatus.TRANSIT) {
+                shipment.setPreviousStatus(shipment.getStatus());
+                shipment.setStatus(ShipmentStatus.SERVICING);
+                shipmentRepository.save(shipment);
+            }
 
             historyRepository.save(ShipmentHistory.builder()
                     .shipment(shipment)
-                    .status(ShipmentStatus.SERVICING)
-                    .description("Taxoqraf: TIR məcburi parkinqə (istirahətə) dayandı.")
+                    .status(shipment.getStatus())
+                    .description("Sürücü AETR istirahətinə çıxdı — nəqliyyat vasitəsi fasilədədir.")
                     .timestamp(now)
                     .build());
         }
@@ -283,34 +299,47 @@ public class TachographService {
         driver.setIsResting(false);
         driverRepository.save(driver);
 
-        // Açıq REST sessiyasını bağla
-        sessionRepository.findFirstByDriverIdAndCompanyIdAndEndedAtIsNullOrderByStartedAtDesc(driver.getId(), companyId)
-                .filter(s -> s.getSessionType() == TachographSessionType.REST)
-                .ifPresent(open -> {
-                    open.setEndedAt(now);
-                    sessionRepository.save(open);
-                });
+        // Açıq REST sessiyasının müddətini hesabla və bağla
+        long restMinutes = 0L;
+        Optional<TachographSession> openRestOpt = sessionRepository
+                .findFirstByDriverIdAndCompanyIdAndEndedAtIsNullOrderByStartedAtDesc(driver.getId(), companyId)
+                .filter(s -> s.getSessionType() == TachographSessionType.REST);
+        if (openRestOpt.isPresent()) {
+            TachographSession openRest = openRestOpt.get();
+            if (openRest.getStartedAt() != null && !now.isBefore(openRest.getStartedAt())) {
+                restMinutes = Duration.between(openRest.getStartedAt(), now).toMinutes();
+            }
+            openRest.setEndedAt(now);
+            sessionRepository.save(openRest);
+        }
 
-        List<Shipment> restingShipments = shipmentRepository.findByDriverIdAndCompanyIdAndStatusIn(
-                driver.getId(), companyId, List.of(ShipmentStatus.SERVICING)
+        // Bütün aktiv yüklərin tarixçəsinə AETR istirahətinin bitməsini yaz; SERVICING olanları əvvəlki statusa bərpa et
+        List<Shipment> activeShipments = shipmentRepository.findByDriverIdAndCompanyIdAndStatusIn(
+                driver.getId(), companyId, new ArrayList<>(ShipmentStatus.ACTIVE)
         );
-        for (Shipment shipment : restingShipments) {
-            ShipmentStatus restoredStatus = shipment.getPreviousStatus() != null
-                    ? shipment.getPreviousStatus()
-                    : ShipmentStatus.ON_ROUTE;
-            shipment.setStatus(restoredStatus);
-            shipment.setPreviousStatus(null);
-            shipmentRepository.save(shipment);
+        boolean restoredMoving = false;
+        String endRestDescription = "Sürücü AETR istirahətini bitirdi (" + restMinutes + " dəq) — daşıma davam edir.";
+
+        for (Shipment shipment : activeShipments) {
+            if (shipment.getStatus() == ShipmentStatus.SERVICING) {
+                ShipmentStatus restoredStatus = shipment.getPreviousStatus() != null
+                        ? shipment.getPreviousStatus()
+                        : ShipmentStatus.ON_ROUTE;
+                shipment.setStatus(restoredStatus);
+                shipment.setPreviousStatus(null);
+                shipmentRepository.save(shipment);
+                restoredMoving = true;
+            }
 
             historyRepository.save(ShipmentHistory.builder()
                     .shipment(shipment)
-                    .status(restoredStatus)
-                    .description("Taxoqraf: İstirahət bitdi, TIR yenidən hərəkətə başladı (" + restoredStatus.getDisplayName() + ").")
+                    .status(shipment.getStatus())
+                    .description(endRestDescription)
                     .timestamp(now)
                     .build());
         }
 
-        if (!restingShipments.isEmpty()) {
+        if (restoredMoving) {
             startDrivingSessionIfNeeded(driver);
         }
 

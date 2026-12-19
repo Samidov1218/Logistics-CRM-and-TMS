@@ -7,6 +7,7 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  Coffee,
   Edit3,
   ExternalLink,
   FileDown,
@@ -91,24 +92,30 @@ const ACTIVE_ETA_STATUSES = new Set([
   'CUSTOMS_CLEARANCE',
   'SERVICING',
 ])
-const TERMINAL_WAITING_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'FAILED', 'REJECTED'])
+const TERMINAL_WAITING_STATUSES = new Set([
+  'COMPLETED',
+  'DELIVERED',
+  'CANCELLED',
+  'FAILED',
+  'REJECTED',
+])
 
 const ETA_RISK_STYLES: Record<DelayRiskLevel, { badge: string; card: string }> = {
   WILL_BE_LATE: {
     badge: 'bg-rose-600 text-white',
-    card: 'border-rose-300 bg-rose-50/40',
+    card: 'border-rose-300 dark:border-rose-800/70 bg-rose-50/40 dark:bg-rose-950/35',
   },
   AT_RISK: {
     badge: 'bg-amber-500 text-white',
-    card: 'border-amber-300 bg-amber-50/40',
+    card: 'border-amber-300 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/35',
   },
   ON_TRACK: {
     badge: 'bg-emerald-600 text-white',
-    card: 'border-emerald-200 bg-emerald-50/30',
+    card: 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/30 dark:bg-emerald-950/30',
   },
   NO_DEADLINE: {
-    badge: 'bg-slate-200 text-slate-700',
-    card: 'border-slate-200 bg-white',
+    badge: 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
+    card: 'border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]',
   },
 }
 
@@ -517,9 +524,9 @@ export function ShipmentDetailPage() {
 
   if (loading && !shipment) {
     return (
-      <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        <p className="text-sm text-slate-500">Yük detalları yüklənir...</p>
+      <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
+        <p className="text-sm text-slate-500 dark:text-slate-400">Yük detalları yüklənir...</p>
       </div>
     )
   }
@@ -529,7 +536,7 @@ export function ShipmentDetailPage() {
       <div className="space-y-4">
         <Link
           to={backPath}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
         >
           <ArrowLeft className="h-4 w-4" />
           Siyahıya qayıt
@@ -582,7 +589,7 @@ export function ShipmentDetailPage() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to={backPath}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
           >
             <ArrowLeft className="h-4 w-4" />
             Geri
@@ -590,7 +597,7 @@ export function ShipmentDetailPage() {
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">
+              <h2 className="font-mono text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {shipment.trackingNumber}
               </h2>
               <span
@@ -598,42 +605,61 @@ export function ShipmentDetailPage() {
               >
                 {shipment.statusDisplayName || getStatusLabel(shipment.status)}
               </span>
+              {shipment.driverResting && (
+                <span
+                  title={
+                    shipment.driverRestStartedAt
+                      ? `İstirahət başlanğıcı: ${formatDateTime(shipment.driverRestStartedAt)}`
+                      : undefined
+                  }
+                  className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-950/75 dark:text-amber-300 dark:ring-amber-700/80"
+                >
+                  <Coffee className="h-3.5 w-3.5" />
+                  AETR Fasiləsində
+                </span>
+              )}
+              {shipment.arrivedAtDestinationAt && !isTerminalWaitingStatus && (
+                <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-300 dark:bg-emerald-950/75 dark:text-emerald-300 dark:ring-emerald-700/80">
+                  <MapPin className="h-3.5 w-3.5" />
+                  Ünvanda (Boşaltma)
+                </span>
+              )}
               <span
                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${priorityStyle}`}
               >
                 {shipment.priorityDisplayName || priorityCode}
               </span>
               {shipment.isInternational ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 dark:bg-indigo-950/45 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                   <Globe2 className="h-3.5 w-3.5" />
                   Beynəlxalq
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800/80 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
                   <Home className="h-3.5 w-3.5" />
                   Daxili
                 </span>
               )}
               {shipment.isLate && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-900/60 px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-400">
                   <AlertTriangle className="h-3.5 w-3.5" />
                   Gecikir
                 </span>
               )}
               {shipment.requiresRefrigeration && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2.5 py-0.5 text-xs font-semibold text-cyan-700 ring-1 ring-cyan-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 dark:bg-cyan-950/45 px-2.5 py-0.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-200 dark:ring-cyan-800/70">
                   <Snowflake className="h-3.5 w-3.5" />
                   Reefer
                 </span>
               )}
               {shipment.isHazmat && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-700 ring-1 ring-orange-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 dark:bg-orange-950/45 px-2.5 py-0.5 text-xs font-semibold text-orange-700 dark:text-orange-300 ring-1 ring-orange-200 dark:ring-orange-800/70">
                   <Flame className="h-3.5 w-3.5" />
                   ADR
                 </span>
               )}
               {shipment.isFoodGrade && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/45 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-800/70">
                   <Leaf className="h-3.5 w-3.5" />
                   Qida
                 </span>
@@ -641,14 +667,14 @@ export function ShipmentDetailPage() {
               {shipment.tripId && shipment.tripNumber && isAdminOrDispatcher && (
                 <Link
                   to={`/trips/${shipment.tripId}`}
-                  className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-800 ring-1 ring-violet-200 transition hover:bg-violet-200"
+                  className="inline-flex items-center gap-1 rounded bg-violet-100 px-2.5 py-0.5 font-mono text-xs font-bold text-violet-800 ring-1 ring-violet-200 transition hover:bg-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800/70"
                 >
                   <Layers className="h-3.5 w-3.5" />
                   LTL Reys: {shipment.tripNumber}
                 </Link>
               )}
             </div>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Yaradılıb: {formatDateTime(shipment.createdAt)} · Son yenilənmə:{' '}
               {formatDateTime(shipment.updatedAt)}
             </p>
@@ -660,9 +686,9 @@ export function ShipmentDetailPage() {
             <button
               type="button"
               onClick={() => setEditModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
             >
-              <Edit3 className="h-4 w-4 text-blue-600" />
+              <Edit3 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               Redaktə et
             </button>
           )}
@@ -672,12 +698,12 @@ export function ShipmentDetailPage() {
               type="button"
               onClick={() => void handleDownloadInvoice()}
               disabled={downloadingPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60"
             >
               {downloadingPdf ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <FileDown className="h-4 w-4 text-rose-600" />
+                <FileDown className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               )}
               PDF Qaimə / Faktura
             </button>
@@ -687,7 +713,7 @@ export function ShipmentDetailPage() {
             type="button"
             onClick={() => void loadData()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Yenilə
@@ -696,16 +722,78 @@ export function ShipmentDetailPage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
 
       <ErrorAlert error={error} />
 
+      {/* Təyinat Məntəqəsinə Çatma — Sürətli Boşaltma Əməliyyat Banneri */}
+      {shipment.arrivedAtDestinationAt && !isTerminalWaitingStatus && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-300 bg-emerald-50/90 px-4 py-3 dark:border-emerald-800/80 dark:bg-emerald-950/45">
+          <div className="flex items-start gap-2.5">
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded bg-emerald-600 text-white">
+              <MapPin className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
+                Nəqliyyat vasitəsi təyinat məntəqəsinə çatıb — boşaltma gözlənilir
+              </p>
+              <p className="mt-0.5 text-[11px] text-emerald-800/90 tabular-nums dark:text-emerald-300/85">
+                Çatma vaxtı: <strong>{formatDateTime(shipment.arrivedAtDestinationAt)}</strong> ·
+                Ünvan: {shipment.destination}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(isAdminOrDispatcher || role === 'DRIVER') &&
+              !isWaitingActive &&
+              !shipment.waitingEndedAt && (
+                <button
+                  type="button"
+                  disabled={actionLoading !== null}
+                  onClick={() =>
+                    void runAction(
+                      'start-waiting',
+                      () => startWaitingApi(shipmentId),
+                      'Boşdayanma (gözləmə) taymeri başladıldı!',
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:opacity-60"
+                >
+                  {actionLoading === 'start-waiting' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Timer className="h-3.5 w-3.5" />
+                  )}
+                  Gözləmə Taymerini Başlat
+                </button>
+              )}
+
+            {canComplete && (
+              <button
+                type="button"
+                disabled={actionLoading !== null}
+                onClick={() => {
+                  setPodModalError(null)
+                  setPhotoFileError(null)
+                  setPodModalOpen(true)
+                }}
+                className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Çatdırılmanı Tamamla
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Dinamik Əməliyyat Paneli */}
       {hasAnyAction && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
           <p className="mb-3 text-xs font-bold tracking-wider text-slate-400 uppercase">
             İcazəli Əməliyyatlar
           </p>
@@ -715,7 +803,7 @@ export function ShipmentDetailPage() {
                 type="button"
                 onClick={() => setDispatchModalOpen(true)}
                 disabled={actionLoading !== null}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60"
               >
                 <Sparkles className="h-4 w-4" />
                 Sürücü Təyin Et (Smart Dispatch)
@@ -733,7 +821,7 @@ export function ShipmentDetailPage() {
                   )
                 }
                 disabled={actionLoading !== null}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
               >
                 {actionLoading === 'start-route' ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -753,7 +841,7 @@ export function ShipmentDetailPage() {
                   setPodModalOpen(true)
                 }}
                 disabled={actionLoading !== null}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 Çatdırılmanı Tamamla
@@ -769,7 +857,7 @@ export function ShipmentDetailPage() {
                   setFailModalOpen(true)
                 }}
                 disabled={actionLoading !== null}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-60"
               >
                 <XCircle className="h-4 w-4" />
                 Uğursuz Qeyd Et
@@ -787,7 +875,7 @@ export function ShipmentDetailPage() {
                   )
                 }
                 disabled={actionLoading !== null}
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded border border-amber-300 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/45 px-4 py-2.5 text-sm font-semibold text-amber-800 dark:text-amber-300 transition hover:bg-amber-100 dark:hover:bg-amber-900/60 disabled:opacity-60"
               >
                 {actionLoading === 'unassign' ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -813,10 +901,10 @@ export function ShipmentDetailPage() {
                       `Status yeniləndi: ${opt.displayName}`,
                     )
                   }
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+                  className={`inline-flex items-center gap-1.5 rounded border px-3.5 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
                     isDanger
-                      ? 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      ? 'border-rose-200 dark:border-rose-800/70 bg-white dark:bg-[#111827] text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60'
+                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -833,82 +921,82 @@ export function ShipmentDetailPage() {
         {/* Sol 7 sütun: Marşrut, Maliyyə, POD */}
         <div className="space-y-6 lg:col-span-7">
           {/* Marşrut və Yük Məlumatları */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <Package className="h-5 w-5 text-blue-600" />
+          <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs">
+            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
+              <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               Yük və Marşrut Məlumatları
             </h3>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50 p-3.5">
-                <p className="text-xs font-medium text-slate-500">Çıxış nöqtəsi (Origin)</p>
-                <p className="mt-1 text-sm font-bold text-slate-900">{shipment.origin}</p>
+              <div className="rounded bg-slate-50 dark:bg-[#0B1120] p-3.5">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Çıxış nöqtəsi (Origin)</p>
+                <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">{shipment.origin}</p>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3.5">
-                <p className="text-xs font-medium text-slate-500">Təyinat nöqtəsi (Destination)</p>
-                <p className="mt-1 text-sm font-bold text-slate-900">{shipment.destination}</p>
+              <div className="rounded bg-slate-50 dark:bg-[#0B1120] p-3.5">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Təyinat nöqtəsi (Destination)</p>
+                <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">{shipment.destination}</p>
               </div>
             </div>
 
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <dt className="text-slate-500">Çəki / Həcm / Palet</dt>
-                <dd className="font-semibold text-slate-900 tabular-nums">
+              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <dt className="text-slate-500 dark:text-slate-400">Çəki / Həcm / Palet</dt>
+                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                   {shipment.weight} kq
                   {shipment.volumeM3 != null ? ` · ${shipment.volumeM3} m³` : ''}
                   {shipment.palletCount != null ? ` · ${shipment.palletCount} palet` : ''}
                 </dd>
               </div>
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <dt className="text-slate-500">Hesablanmış məsafə</dt>
-                <dd className="font-semibold text-slate-900 tabular-nums">
+              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <dt className="text-slate-500 dark:text-slate-400">Hesablanmış məsafə</dt>
+                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                   {shipment.distanceKm != null ? `${shipment.distanceKm} km` : '—'}
                 </dd>
               </div>
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <dt className="text-slate-500">Sifariş növü</dt>
-                <dd className="font-semibold text-slate-900">
+              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <dt className="text-slate-500 dark:text-slate-400">Sifariş növü</dt>
+                <dd className="font-semibold text-slate-900 dark:text-slate-100">
                   {shipment.typeDisplayName || shipment.type || '—'}
                 </dd>
               </div>
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <dt className="flex items-center gap-1 text-slate-500">
+              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <dt className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
                   <Calendar className="h-3.5 w-3.5" />
                   Son çatdırılma tarixi və saatı
                 </dt>
-                <dd className="font-semibold text-slate-900">
+                <dd className="font-semibold text-slate-900 dark:text-slate-100">
                   {formatDateTime(shipment.scheduledAt)}
                 </dd>
               </div>
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <dt className="flex items-center gap-1 text-slate-500">
+              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <dt className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
                   <Clock className="h-3.5 w-3.5" />
                   Çatdırılma aralığı
                 </dt>
-                <dd className="font-semibold text-slate-900 tabular-nums">
+                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                   {shipment.timeWindowStart || shipment.timeWindowEnd
                     ? `${formatTimeShort(shipment.timeWindowStart)} – ${formatTimeShort(shipment.timeWindowEnd)}`
                     : '—'}
                 </dd>
               </div>
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <dt className="flex items-center gap-1 text-slate-500">
+              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <dt className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
                   <MapPin className="h-3.5 w-3.5" />
                   Koordinatlar
                 </dt>
-                <dd className="font-semibold text-slate-900 tabular-nums">
+                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                   {shipment.latitude != null && shipment.longitude != null
                     ? `${shipment.latitude}, ${shipment.longitude}`
                     : '—'}
                 </dd>
               </div>
               {shipment.customsDeclarationNumber && (
-                <div className="flex justify-between border-b border-slate-100 pb-2 sm:col-span-2">
-                  <dt className="flex items-center gap-1 text-slate-500">
+                <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2 sm:col-span-2">
+                  <dt className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
                     <FileText className="h-3.5 w-3.5" />
                     CMR / Gömrük bəyannaməsi
                   </dt>
-                  <dd className="font-semibold text-indigo-700">
+                  <dd className="font-semibold text-indigo-700 dark:text-indigo-300">
                     {shipment.customsDeclarationNumber}
                   </dd>
                 </div>
@@ -921,10 +1009,10 @@ export function ShipmentDetailPage() {
             const etaStyle =
               ETA_RISK_STYLES[etaPrediction.riskLevel] ?? ETA_RISK_STYLES.NO_DEADLINE
             return (
-              <div className={`rounded-2xl border p-6 shadow-xs ${etaStyle.card}`}>
+              <div className={`rounded-md border p-6 shadow-xs ${etaStyle.card}`}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <Radar className="h-5 w-5 text-blue-600" />
+                  <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
+                    <Radar className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     Canlı ETA & Gecikmə Proqnozu (GPS + AETR)
                   </h3>
                   <span
@@ -934,57 +1022,57 @@ export function ShipmentDetailPage() {
                   </span>
                 </div>
 
-                <p className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800">
+                <p className="rounded border border-slate-200/80 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3.5 py-2.5 text-xs font-medium text-slate-800 dark:text-slate-200">
                   {etaPrediction.explanation}
                 </p>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <div className="rounded-xl bg-white/90 p-3 ring-1 ring-slate-200/70">
-                    <p className="text-[11px] text-slate-500">Təxmini Çatma (ETA)</p>
-                    <p className="mt-1 text-xs font-bold text-slate-900 tabular-nums">
+                  <div className="rounded bg-white/90 dark:bg-[#111827]/90 p-3 ring-1 ring-slate-200/70 dark:ring-slate-700">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Təxmini Çatma (ETA)</p>
+                    <p className="mt-1 text-xs font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                       {formatDateTime(etaPrediction.predictedArrivalAt)}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-white/90 p-3 ring-1 ring-slate-200/70">
-                    <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                  <div className="rounded bg-white/90 dark:bg-[#111827]/90 p-3 ring-1 ring-slate-200/70 dark:ring-slate-700">
+                    <p className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                       <Navigation className="h-3 w-3 text-blue-500" />
                       Qalan Məsafə
                     </p>
-                    <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                    <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                       {etaPrediction.remainingDistanceKm} km
                     </p>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
                       {etaPrediction.startPointSource === 'DRIVER_GPS'
                         ? 'Canlı GPS əsasında'
                         : 'Anbar əsasında'}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-white/90 p-3 ring-1 ring-slate-200/70">
-                    <p className="text-[11px] text-slate-500">Sürət / Sürüş Müddəti</p>
-                    <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                  <div className="rounded bg-white/90 dark:bg-[#111827]/90 p-3 ring-1 ring-slate-200/70 dark:ring-slate-700">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Sürət / Sürüş Müddəti</p>
+                    <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                       {etaPrediction.effectiveSpeedKmh} km/s
                     </p>
-                    <p className="text-[10px] text-slate-500 tabular-nums">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                       ~{etaPrediction.estimatedDrivingMinutes} dəq sürüş
                     </p>
                   </div>
-                  <div className="rounded-xl bg-white/90 p-3 ring-1 ring-slate-200/70">
-                    <p className="text-[11px] text-slate-500">AETR Fasilə Təsiri</p>
+                  <div className="rounded bg-white/90 dark:bg-[#111827]/90 p-3 ring-1 ring-slate-200/70 dark:ring-slate-700">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">AETR Fasilə Təsiri</p>
                     <p
                       className={`mt-1 text-sm font-bold tabular-nums ${
                         etaPrediction.mandatoryBreakMinutes > 0
-                          ? 'text-amber-700'
-                          : 'text-emerald-700'
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-emerald-700 dark:text-emerald-400'
                       }`}
                     >
                       +{etaPrediction.mandatoryBreakMinutes} dəq
                     </p>
                     {etaPrediction.requiresDailyRest ? (
-                      <p className="text-[10px] font-bold text-rose-600">
+                      <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
                         Gündəlik AETR limiti aşılır!
                       </p>
                     ) : (
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
                         {etaPrediction.mandatoryBreakCount} məcburi fasilə
                       </p>
                     )}
@@ -995,44 +1083,44 @@ export function ShipmentDetailPage() {
           })()}
 
           {/* Maliyyə Bölgüsü */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <Banknote className="h-5 w-5 text-emerald-600" />
+          <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs">
+            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
+              <Banknote className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               Maliyyə Bölgüsü
             </h3>
 
             <div className="space-y-2.5 text-sm">
-              <div className="flex items-center justify-between text-slate-600">
+              <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                 <span>Əsas daşıma haqqı (Freight)</span>
-                <span className="font-semibold text-slate-900 tabular-nums">
+                <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMoney(shipment.freightCost, shipment.currency)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-slate-600">
+              <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                 <span>Yanacaq əlavəsi (Fuel Surcharge)</span>
-                <span className="font-semibold text-slate-900 tabular-nums">
+                <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMoney(shipment.fuelSurcharge, shipment.currency)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-slate-600">
+              <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                 <span>Beynəlxalq / Gömrük sabit rüsumu</span>
-                <span className="font-semibold text-slate-900 tabular-nums">
+                <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMoney(shipment.internationalFee, shipment.currency)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-slate-600">
+              <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                 <span>Boşdayanma (Demurrage / Detention) haqqı</span>
                 <span
                   className={`font-semibold tabular-nums ${
-                    Number(shipment.detentionFee ?? 0) > 0 ? 'text-amber-700' : 'text-slate-900'
+                    Number(shipment.detentionFee ?? 0) > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-slate-900 dark:text-slate-100'
                   }`}
                 >
                   {formatMoney(shipment.detentionFee, shipment.currency)}
                 </span>
               </div>
-              <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-900">
+              <div className="flex items-center justify-between border-t border-slate-200 dark:border-[#1F2937] pt-3 text-base font-bold text-slate-900 dark:text-slate-100">
                 <span>Yekun Məbləğ (Müştəri Gəliri)</span>
-                <span className="text-blue-700 tabular-nums">
+                <span className="text-blue-700 dark:text-blue-400 tabular-nums">
                   {formatMoney(shipment.totalCost, shipment.currency)}
                 </span>
               </div>
@@ -1042,16 +1130,16 @@ export function ShipmentDetailPage() {
           {/* SAP TM: Daxili Xərclər & Xalis Mənfəət Kartı (ADMIN, DISPATCHER) */}
           {isAdminOrDispatcher && (
             <div
-              className={`rounded-2xl border bg-white p-6 shadow-xs ${
-                shipment.lossMaking ? 'border-rose-300' : 'border-slate-200'
+              className={`rounded-md border bg-white dark:bg-[#111827] p-6 shadow-xs ${
+                shipment.lossMaking ? 'border-rose-300 dark:border-rose-800/70' : 'border-slate-200 dark:border-[#1F2937]'
               }`}
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
                   {shipment.lossMaking ? (
-                    <TrendingDown className="h-5 w-5 text-rose-600" />
+                    <TrendingDown className="h-5 w-5 text-rose-600 dark:text-rose-400" />
                   ) : (
-                    <TrendingUp className="h-5 w-5 text-emerald-600" />
+                    <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                   )}
                   SAP TM: Daxili Xərclər və Xalis Mənfəət
                 </h3>
@@ -1064,8 +1152,8 @@ export function ShipmentDetailPage() {
               </div>
 
               {shipment.lossMaking && (
-                <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <div className="mb-4 flex items-start gap-2.5 rounded border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/45 p-3.5 text-xs text-rose-800 dark:text-rose-300">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
                   <div>
                     <p className="font-bold">Diqqət: Bu daşıma zərərlə işləyir!</p>
                     <p className="mt-0.5">
@@ -1078,53 +1166,53 @@ export function ShipmentDetailPage() {
 
               {/* Gəlir / Daxili Xərc / Xalis Mənfəət / Marja xülasə qutuları */}
               <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[11px] font-medium text-slate-500">Gəlir (Total)</p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                <div className="rounded bg-slate-50 dark:bg-[#0B1120] p-3">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Gəlir (Total)</p>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatMoney(shipment.totalCost, shipment.currency)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[11px] font-medium text-slate-500">Daxili Xərc</p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                <div className="rounded bg-slate-50 dark:bg-[#0B1120] p-3">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Daxili Xərc</p>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatMoney(shipment.totalInternalCost, shipment.currency)}
                   </p>
                 </div>
                 <div
-                  className={`rounded-xl p-3 ${
-                    shipment.lossMaking ? 'bg-rose-50' : 'bg-emerald-50'
+                  className={`rounded p-3 ${
+                    shipment.lossMaking ? 'bg-rose-50 dark:bg-rose-950/45' : 'bg-emerald-50 dark:bg-emerald-950/45'
                   }`}
                 >
                   <p
                     className={`text-[11px] font-medium ${
-                      shipment.lossMaking ? 'text-rose-700' : 'text-emerald-700'
+                      shipment.lossMaking ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
                     }`}
                   >
                     Xalis Mənfəət
                   </p>
                   <p
                     className={`mt-1 text-sm font-bold tabular-nums ${
-                      shipment.lossMaking ? 'text-rose-700' : 'text-emerald-800'
+                      shipment.lossMaking ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-800 dark:text-emerald-300'
                     }`}
                   >
                     {formatMoney(shipment.netProfit, shipment.currency)}
                   </p>
                 </div>
                 <div
-                  className={`rounded-xl p-3 ${
-                    shipment.lossMaking ? 'bg-rose-50' : 'bg-blue-50'
+                  className={`rounded p-3 ${
+                    shipment.lossMaking ? 'bg-rose-50 dark:bg-rose-950/45' : 'bg-blue-50 dark:bg-blue-950/45'
                   }`}
                 >
                   <p
                     className={`text-[11px] font-medium ${
-                      shipment.lossMaking ? 'text-rose-700' : 'text-blue-700'
+                      shipment.lossMaking ? 'text-rose-700 dark:text-rose-400' : 'text-blue-700 dark:text-blue-400'
                     }`}
                   >
                     Marja (%)
                   </p>
                   <p
                     className={`mt-1 text-sm font-bold tabular-nums ${
-                      shipment.lossMaking ? 'text-rose-700' : 'text-blue-800'
+                      shipment.lossMaking ? 'text-rose-700 dark:text-rose-400' : 'text-blue-800 dark:text-blue-300'
                     }`}
                   >
                     {Number(shipment.marginPercent ?? 0).toFixed(2)}%
@@ -1137,7 +1225,7 @@ export function ShipmentDetailPage() {
               <form onSubmit={handleSaveFinancials} className="space-y-4" noValidate>
                 <div className="grid gap-3.5 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Daşıyıcı / Sürücü xərci
                     </label>
                     <input
@@ -1151,21 +1239,21 @@ export function ShipmentDetailPage() {
                           setFinancialsFieldErrors((prev) => ({ ...prev, carrierCost: '' }))
                         }
                       }}
-                      className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 ${
+                      className={`w-full rounded border bg-white dark:bg-[#111827] px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:ring-2 ${
                         financialsFieldErrors.carrierCost
                           ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
-                          : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                          : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-100'
                       }`}
                     />
                     {financialsFieldErrors.carrierCost && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
+                      <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {financialsFieldErrors.carrierCost}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Faktiki yanacaq xərci
                     </label>
                     <input
@@ -1179,21 +1267,21 @@ export function ShipmentDetailPage() {
                           setFinancialsFieldErrors((prev) => ({ ...prev, actualFuelCost: '' }))
                         }
                       }}
-                      className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 ${
+                      className={`w-full rounded border bg-white dark:bg-[#111827] px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:ring-2 ${
                         financialsFieldErrors.actualFuelCost
                           ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
-                          : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                          : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-100'
                       }`}
                     />
                     {financialsFieldErrors.actualFuelCost && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
+                      <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {financialsFieldErrors.actualFuelCost}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Yol / Bərə / Gömrük xərci
                     </label>
                     <input
@@ -1207,14 +1295,14 @@ export function ShipmentDetailPage() {
                           setFinancialsFieldErrors((prev) => ({ ...prev, tollAndOtherCost: '' }))
                         }
                       }}
-                      className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 ${
+                      className={`w-full rounded border bg-white dark:bg-[#111827] px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:ring-2 ${
                         financialsFieldErrors.tollAndOtherCost
                           ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
-                          : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                          : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-100'
                       }`}
                     />
                     {financialsFieldErrors.tollAndOtherCost && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
+                      <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {financialsFieldErrors.tollAndOtherCost}
                       </p>
                     )}
@@ -1225,7 +1313,7 @@ export function ShipmentDetailPage() {
                   <button
                     type="submit"
                     disabled={financialsSaving}
-                    className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                    className="inline-flex items-center gap-2 rounded bg-slate-900 dark:bg-slate-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:hover:bg-slate-600 disabled:opacity-60"
                   >
                     {financialsSaving ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1259,32 +1347,32 @@ export function ShipmentDetailPage() {
 
             return (
               <div
-                className={`rounded-2xl border p-6 shadow-xs ${
+                className={`rounded-md border p-6 shadow-xs ${
                   isWaitingActive
                     ? liveExtraMinutes > 0
-                      ? 'border-rose-300 bg-rose-50/40'
-                      : 'border-amber-300 bg-amber-50/40'
-                    : 'border-slate-200 bg-white'
+                      ? 'border-rose-300 dark:border-rose-800/70 bg-rose-50/40 dark:bg-rose-950/35'
+                      : 'border-amber-300 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/35'
+                    : 'border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <div
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                      className={`flex h-9 w-9 items-center justify-center rounded ${
                         isWaitingActive
                           ? liveExtraMinutes > 0
-                            ? 'bg-rose-100 text-rose-700'
-                            : 'bg-amber-100 text-amber-700'
-                          : 'bg-slate-100 text-slate-600'
+                            ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-400'
+                            : 'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300'
+                          : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       <Timer className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-slate-900">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                         Boşdayanma (Demurrage / Detention) Taymeri
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Ödənişsiz limit: <strong>{freeMins} dəq</strong> · Saatlıq tarif:{' '}
                         <strong>{formatMoney(ratePerHour, shipment.currency)}</strong>/saat
                       </p>
@@ -1303,7 +1391,7 @@ export function ShipmentDetailPage() {
                             'Boşdayanma taymeri dayandırıldı və cərimə hesablandı!',
                           )
                         }
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 rounded bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-60"
                       >
                         {actionLoading === 'stop-waiting' ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1323,7 +1411,7 @@ export function ShipmentDetailPage() {
                             'Boşdayanma (gözləmə) taymeri başladıldı!',
                           )
                         }
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {actionLoading === 'start-waiting' ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1338,37 +1426,37 @@ export function ShipmentDetailPage() {
 
                 {isWaitingActive ? (
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl border border-amber-200 bg-white p-3.5">
-                      <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                    <div className="rounded border border-amber-200 dark:border-amber-800/70 bg-white dark:bg-[#111827] p-3.5">
+                      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
                         Canlı Gözləmə Müddəti
                       </p>
-                      <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+                      <p className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                         {formatDurationSeconds(liveElapsedSeconds)}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                         Başlanğıc: {formatDateTime(shipment.waitingStartedAt)}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                      <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                    <div className="rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-3.5">
+                      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
                         Ödənişsiz Limit Vəziyyəti
                       </p>
                       {liveExtraMinutes > 0 ? (
                         <>
-                          <p className="mt-1 text-lg font-bold text-rose-700 tabular-nums">
+                          <p className="mt-1 text-lg font-bold text-rose-700 dark:text-rose-400 tabular-nums">
                             +{liveExtraMinutes} dəq aşım
                           </p>
-                          <p className="mt-0.5 text-[11px] text-rose-600">
+                          <p className="mt-0.5 text-[11px] text-rose-600 dark:text-rose-400">
                             {freeMins} dəqiqəlik pulsuz limit keçilib
                           </p>
                         </>
                       ) : (
                         <>
-                          <p className="mt-1 text-lg font-bold text-emerald-700 tabular-nums">
+                          <p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                             {Math.max(0, freeMins - liveElapsedMinutes)} dəq qalıb
                           </p>
-                          <p className="mt-0.5 text-[11px] text-slate-500">
+                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                             Ödənişsiz limit daxilindədir
                           </p>
                         </>
@@ -1376,51 +1464,51 @@ export function ShipmentDetailPage() {
                     </div>
 
                     <div
-                      className={`rounded-xl border p-3.5 ${
+                      className={`rounded border p-3.5 ${
                         liveExtraMinutes > 0
-                          ? 'border-rose-300 bg-rose-50'
-                          : 'border-slate-200 bg-white'
+                          ? 'border-rose-300 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/45'
+                          : 'border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]'
                       }`}
                     >
-                      <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
                         Canlı Təxmini Cərimə
                       </p>
                       <p
                         className={`mt-1 text-xl font-bold tabular-nums ${
-                          liveExtraMinutes > 0 ? 'text-rose-700' : 'text-slate-800'
+                          liveExtraMinutes > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-800 dark:text-slate-200'
                         }`}
                       >
                         {formatMoney(liveEstimatedFee, shipment.currency)}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                         Bitirildikdə yekun məbləğə əlavə olunur
                       </p>
                     </div>
                   </div>
                 ) : shipment.waitingEndedAt ? (
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-[11px] text-slate-500">Gözləmə intervalı</p>
-                      <p className="mt-1 text-xs font-semibold text-slate-900 tabular-nums">
+                    <div className="rounded bg-slate-50 dark:bg-[#0B1120] p-3">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Gözləmə intervalı</p>
+                      <p className="mt-1 text-xs font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                         {formatDateTime(shipment.waitingStartedAt)} →{' '}
                         {formatDateTime(shipment.waitingEndedAt)}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-[11px] text-slate-500">Cəmi gözləmə</p>
-                      <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                    <div className="rounded bg-slate-50 dark:bg-[#0B1120] p-3">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Cəmi gözləmə</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                         {shipment.waitingMinutes ?? 0} dəqiqə
                       </p>
                     </div>
-                    <div className="rounded-xl bg-amber-50 p-3">
-                      <p className="text-[11px] text-amber-800">Hesablanmış Boşdayanma Haqqı</p>
-                      <p className="mt-1 text-sm font-bold text-amber-900 tabular-nums">
+                    <div className="rounded bg-amber-50 dark:bg-amber-950/45 p-3">
+                      <p className="text-[11px] text-amber-800 dark:text-amber-300">Hesablanmış Boşdayanma Haqqı</p>
+                      <p className="mt-1 text-sm font-bold text-amber-900 dark:text-amber-200 tabular-nums">
                         {formatMoney(shipment.detentionFee, shipment.currency)}
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-3 text-xs text-slate-500">
+                  <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                     Sürücü yükləmə/boşaltma nöqtəsində gözləməyə başladıqda taymeri işə salın.
                   </p>
                 )}
@@ -1433,40 +1521,40 @@ export function ShipmentDetailPage() {
             shipment.receiverName ||
             shipment.deliveryNote ||
             shipment.deliveryPhotoUrl) && (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-6 shadow-xs">
-              <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-emerald-900">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+            <div className="rounded-md border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/35 p-6 shadow-xs">
+              <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-emerald-900 dark:text-emerald-200">
+                <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 Çatdırılma Sübutu (POD)
               </h3>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-slate-500">Təhvil tarixi</dt>
-                  <dd className="font-semibold text-slate-900">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Təhvil tarixi</dt>
+                  <dd className="font-semibold text-slate-900 dark:text-slate-100">
                     {formatDateTime(shipment.deliveredAt)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Təhvil alan şəxs</dt>
-                  <dd className="font-semibold text-slate-900">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Təhvil alan şəxs</dt>
+                  <dd className="font-semibold text-slate-900 dark:text-slate-100">
                     {shipment.receiverName || '—'}
                   </dd>
                 </div>
                 {shipment.deliveryNote && (
                   <div className="sm:col-span-2">
-                    <dt className="text-xs text-slate-500">Çatdırılma qeydi</dt>
-                    <dd className="mt-0.5 text-slate-800">{shipment.deliveryNote}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-slate-400">Çatdırılma qeydi</dt>
+                    <dd className="mt-0.5 text-slate-800 dark:text-slate-200">{shipment.deliveryNote}</dd>
                   </div>
                 )}
                 {shipment.deliveryPhotoUrl && (
                   <div className="sm:col-span-2">
-                    <dt className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                      <Camera className="h-3.5 w-3.5 text-emerald-600" />
+                    <dt className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <Camera className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       Çatdırılma Şəkli / İmza Sübutu
                     </dt>
                     <dd>
                       {isExternalHttpUrl(shipment.deliveryPhotoUrl) ? (
                         externalPhotoError ? (
-                          <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
+                          <div className="flex flex-col gap-2 rounded border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/45 p-3.5 text-xs text-amber-800 dark:text-amber-300">
                             <div className="flex items-center gap-2 font-semibold">
                               <ImageOff className="h-4 w-4 shrink-0" />
                               Xarici linkdən şəkil açıla bilmədi (keçid etibarsız ola bilər və ya giriş məhduddur).
@@ -1475,7 +1563,7 @@ export function ShipmentDetailPage() {
                               href={shipment.deliveryPhotoUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 truncate font-medium text-blue-700 hover:underline"
+                              className="inline-flex items-center gap-1 truncate font-medium text-blue-700 dark:text-blue-400 hover:underline"
                             >
                               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                               {shipment.deliveryPhotoUrl}
@@ -1486,7 +1574,7 @@ export function ShipmentDetailPage() {
                             <button
                               type="button"
                               onClick={() => setLightboxOpen(true)}
-                              className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-xs transition hover:border-emerald-400"
+                              className="group relative block w-full max-w-sm overflow-hidden rounded border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] shadow-xs transition hover:border-emerald-400"
                               title="Tam ekran böyüt"
                             >
                               <img
@@ -1504,7 +1592,7 @@ export function ShipmentDetailPage() {
                               href={shipment.deliveryPhotoUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
                             >
                               <ExternalLink className="h-3 w-3" />
                               Xarici linki yeni pəncərədə aç
@@ -1512,12 +1600,12 @@ export function ShipmentDetailPage() {
                           </div>
                         )
                       ) : podPhotoLoading ? (
-                        <div className="flex h-44 max-w-sm flex-col items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white text-xs text-slate-500">
-                          <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+                        <div className="flex h-44 max-w-sm flex-col items-center justify-center gap-2 rounded border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] text-xs text-slate-500 dark:text-slate-400">
+                          <Loader2 className="h-6 w-6 animate-spin text-emerald-600 dark:text-emerald-400" />
                           Çatdırılma şəkli yüklənir...
                         </div>
                       ) : podPhotoLoadError ? (
-                        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-800">
+                        <div className="flex items-center gap-2 rounded border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/45 p-3.5 text-xs font-medium text-amber-800 dark:text-amber-300">
                           <ImageOff className="h-4 w-4 shrink-0" />
                           <span>{podPhotoLoadError}</span>
                         </div>
@@ -1525,7 +1613,7 @@ export function ShipmentDetailPage() {
                         <button
                           type="button"
                           onClick={() => setLightboxOpen(true)}
-                          className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-xs transition hover:border-emerald-400"
+                          className="group relative block w-full max-w-sm overflow-hidden rounded border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] shadow-xs transition hover:border-emerald-400"
                           title="Tam ekran böyüt"
                         >
                           <img
@@ -1551,30 +1639,30 @@ export function ShipmentDetailPage() {
         <div className="space-y-6 lg:col-span-5">
           {/* Müştəri və Sürücü */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
                 <Building2 className="h-4 w-4 text-violet-600" />
                 Müştəri Məlumatı
               </h3>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 {shipment.customerCompanyName || '—'}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Əlaqədar şəxs: {shipment.customerFullName || '—'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <Truck className="h-4 w-4 text-blue-600" />
+                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                  <Truck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                   Təyin Olunmuş Sürücü
                 </h3>
                 {canAssignDriver && (
                   <button
                     type="button"
                     onClick={() => setDispatchModalOpen(true)}
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800"
                   >
                     + Sürücü seç
                   </button>
@@ -1583,15 +1671,15 @@ export function ShipmentDetailPage() {
 
               {shipment.driver ? (
                 <div className="space-y-1 text-sm">
-                  <p className="font-bold text-slate-900">
+                  <p className="font-bold text-slate-900 dark:text-slate-100">
                     {shipment.driver.firstName} {shipment.driver.lastName}
                   </p>
-                  <p className="text-xs text-slate-600">
-                    Avtomobil: <strong>{shipment.driver.vehiclePlate}</strong>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Avtomobil: <strong className="font-mono">{shipment.driver.vehiclePlate}</strong>
                   </p>
-                  <p className="text-xs text-slate-600">Telefon: {shipment.driver.phone}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">Telefon: {shipment.driver.phone}</p>
                   {shipment.driver.shiftStart && shipment.driver.shiftEnd && (
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Növbə: {formatTimeShort(shipment.driver.shiftStart)} –{' '}
                       {formatTimeShort(shipment.driver.shiftEnd)}
                     </p>
@@ -1606,18 +1694,31 @@ export function ShipmentDetailPage() {
           </div>
 
           {/* Audit Tarixçəsi (Şaquli Timeline) */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <History className="h-5 w-5 text-blue-600" />
+          <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs">
+            <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
+              <History className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               Audit Tarixçəsi
             </h3>
 
             {history.length === 0 ? (
-              <p className="text-xs text-slate-500">Hələ tarixçə qeydi yoxdur.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Hələ tarixçə qeydi yoxdur.</p>
             ) : (
-              <ol className="relative ml-2 space-y-5 border-l-2 border-slate-200 pl-5">
+              <ol className="relative ml-2 space-y-5 border-l-2 border-slate-200 dark:border-[#1F2937] pl-5">
                 {history.map((item) => {
-                  const dotColor = STATUS_DOT_STYLES[item.status] ?? 'bg-blue-500'
+                  const desc = item.description ?? ''
+                  const isAetrEvent = desc.includes('AETR istirahət')
+                  const isArrivalEvent =
+                    desc.includes('təyinat məntəqəsinə çatdı') ||
+                    desc.includes('boşaltma gözlənilir')
+                  const isAutoDepartEvent = desc.includes('avtomatik yola çıxış')
+
+                  const dotColor = isAetrEvent
+                    ? 'bg-amber-500'
+                    : isArrivalEvent
+                      ? 'bg-emerald-500'
+                      : isAutoDepartEvent
+                        ? 'bg-blue-600'
+                        : STATUS_DOT_STYLES[item.status] ?? 'bg-blue-500'
                   const badgeStyle =
                     STATUS_BADGE_STYLES[item.status] ??
                     'bg-slate-100 text-slate-700 ring-slate-200'
@@ -1625,20 +1726,40 @@ export function ShipmentDetailPage() {
                   return (
                     <li key={item.id} className="relative">
                       <span
-                        className={`absolute top-1.5 -left-[27px] h-3 w-3 rounded-full ring-4 ring-white ${dotColor}`}
+                        className={`absolute top-1.5 -left-[27px] h-3 w-3 rounded-full ring-4 ring-white dark:ring-[#111827] ${dotColor}`}
                       />
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeStyle}`}
-                        >
-                          {getStatusLabel(item.status)}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeStyle}`}
+                          >
+                            {getStatusLabel(item.status)}
+                          </span>
+                          {isAetrEvent && (
+                            <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/75 dark:text-amber-300">
+                              <Coffee className="h-2.5 w-2.5" />
+                              AETR
+                            </span>
+                          )}
+                          {isArrivalEvent && (
+                            <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/75 dark:text-emerald-300">
+                              <MapPin className="h-2.5 w-2.5" />
+                              Ünvanda
+                            </span>
+                          )}
+                          {isAutoDepartEvent && (
+                            <span className="inline-flex items-center gap-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-950/75 dark:text-blue-300">
+                              <Navigation className="h-2.5 w-2.5" />
+                              Telematika
+                            </span>
+                          )}
+                        </div>
                         <time className="text-[11px] text-slate-400 tabular-nums">
                           {formatDateTime(item.timestamp)}
                         </time>
                       </div>
                       {item.description && (
-                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                           {item.description}
                         </p>
                       )}
@@ -1682,22 +1803,22 @@ export function ShipmentDetailPage() {
       {/* Çatdırılma Tamamlama (POD) Modalı */}
       {podModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h3 className="text-base font-bold text-slate-900">
+          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-5 py-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Çatdırılmanı Tamamla (POD)
               </h3>
               <button
                 type="button"
                 onClick={resetPodModal}
                 disabled={actionLoading === 'complete'}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleCompleteDelivery} className="space-y-4 overflow-y-auto p-5">
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Aşağıdakı çatdırılma sübutu sahələri opsionaldır, amma şəkil və təhvil alan şəxsi
                 qeyd etməyiniz tövsiyə olunur.
               </p>
@@ -1705,7 +1826,7 @@ export function ShipmentDetailPage() {
               <ErrorAlert error={podModalError} />
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Təhvil alan şəxsin adı
                 </label>
                 <input
@@ -1713,12 +1834,12 @@ export function ShipmentDetailPage() {
                   placeholder="Rəşad Məmmədov"
                   value={receiverName}
                   onChange={(e) => setReceiverName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  className="w-full rounded border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Çatdırılma qeydi
                 </label>
                 <textarea
@@ -1726,16 +1847,16 @@ export function ShipmentDetailPage() {
                   placeholder="Anbarın 2-ci qapısında sağlam təhvil verildi"
                   value={deliveryNote}
                   onChange={(e) => setDeliveryNote(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  className="w-full rounded border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                 />
               </div>
 
               {/* Şəkil yükləmə / Birbaşa link sekmələri */}
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Çatdırılma Şəkli (POD Foto)
                 </label>
-                <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+                <div className="mb-3 grid grid-cols-2 gap-1.5 rounded bg-slate-100 dark:bg-slate-800/80 p-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -1744,8 +1865,8 @@ export function ShipmentDetailPage() {
                     }}
                     className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       podPhotoTab === 'upload'
-                        ? 'bg-white text-emerald-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-[#111827] text-emerald-700 dark:text-emerald-400 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
                     <Upload className="h-3.5 w-3.5" />
@@ -1759,8 +1880,8 @@ export function ShipmentDetailPage() {
                     }}
                     className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       podPhotoTab === 'url'
-                        ? 'bg-white text-emerald-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-[#111827] text-emerald-700 dark:text-emerald-400 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
                     <Link2 className="h-3.5 w-3.5" />
@@ -1782,12 +1903,12 @@ export function ShipmentDetailPage() {
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40"
+                        className="flex w-full flex-col items-center justify-center gap-1.5 rounded border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#0F172A] px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40"
                       >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                        <div className="flex h-10 w-10 items-center justify-center rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400">
                           <Camera className="h-5 w-5" />
                         </div>
-                        <span className="text-xs font-semibold text-slate-700">
+                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                           Kompüterdən şəkil seçin
                         </span>
                         <span className="text-[11px] text-slate-400">
@@ -1795,20 +1916,20 @@ export function ShipmentDetailPage() {
                         </span>
                       </button>
                     ) : (
-                      <div className="overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/40">
+                      <div className="overflow-hidden rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/35">
                         {selectedPhotoPreviewUrl && (
                           <img
                             src={selectedPhotoPreviewUrl}
                             alt="Seçilmiş POD şəklinin önizləməsi"
-                            className="max-h-48 w-full bg-slate-100 object-contain"
+                            className="max-h-48 w-full bg-slate-100 dark:bg-slate-800/80 object-contain"
                           />
                         )}
                         <div className="flex items-center justify-between gap-2 border-t border-emerald-100 px-3 py-2">
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-slate-800">
+                            <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
                               {selectedPhotoFile.name}
                             </p>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
                               {formatFileSize(selectedPhotoFile.size)}
                             </p>
                           </div>
@@ -1816,14 +1937,14 @@ export function ShipmentDetailPage() {
                             <button
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
-                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                              className="rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                             >
                               Dəyiş
                             </button>
                             <button
                               type="button"
                               onClick={clearSelectedPhoto}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/70 bg-white dark:bg-[#111827] px-2 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60"
                               title="Seçilmiş şəkli sil"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -1835,7 +1956,7 @@ export function ShipmentDetailPage() {
                     )}
 
                     {photoFileError && (
-                      <p className="text-xs font-medium text-rose-600">{photoFileError}</p>
+                      <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{photoFileError}</p>
                     )}
                   </div>
                 ) : (
@@ -1844,7 +1965,7 @@ export function ShipmentDetailPage() {
                     placeholder="https://example.com/pod-photo.jpg"
                     value={deliveryPhotoUrl}
                     onChange={(e) => setDeliveryPhotoUrl(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                    className="w-full rounded border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                   />
                 )}
               </div>
@@ -1854,14 +1975,14 @@ export function ShipmentDetailPage() {
                   type="button"
                   onClick={resetPodModal}
                   disabled={actionLoading === 'complete'}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading === 'complete'}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                 >
                   {actionLoading === 'complete' && <Loader2 className="h-4 w-4 animate-spin" />}
                   {actionLoading === 'complete' ? 'Yüklənir...' : 'Tamamla'}
@@ -1905,7 +2026,7 @@ export function ShipmentDetailPage() {
                     : (podBlobUrl ?? '')
                 }
                 alt={`Çatdırılma sübutu — ${shipment.trackingNumber}`}
-                className="max-h-[82vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
+                className="max-h-[82vh] max-w-[90vw] rounded object-contain shadow-2xl"
               />
               <div className="rounded-full bg-slate-900/80 px-4 py-1.5 text-xs font-medium text-slate-200">
                 {shipment.trackingNumber}
@@ -1919,22 +2040,22 @@ export function ShipmentDetailPage() {
       {/* Uğursuz Çatdırılma (Fail Delivery) Modalı */}
       {failModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h3 className="text-base font-bold text-rose-700">
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-5 py-4">
+              <h3 className="text-base font-bold text-rose-700 dark:text-rose-400">
                 Çatdırılma Uğursuz Oldu
               </h3>
               <button
                 type="button"
                 onClick={() => setFailModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleFailDelivery} className="space-y-4 p-5">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Uğursuz olma səbəbi <span className="text-rose-500">*</span>
                 </label>
                 <textarea
@@ -1945,14 +2066,14 @@ export function ShipmentDetailPage() {
                     setFailReason(e.target.value)
                     if (failReasonError) setFailReasonError('')
                   }}
-                  className={`w-full rounded-xl border px-3.5 py-2 text-sm outline-none focus:ring-2 ${
+                  className={`w-full rounded border px-3.5 py-2 text-sm outline-none focus:ring-2 ${
                     failReasonError
                       ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
-                      : 'border-slate-300 focus:border-rose-500 focus:ring-rose-100'
+                      : 'border-slate-300 dark:border-slate-700 focus:border-rose-500 focus:ring-rose-100'
                   }`}
                 />
                 {failReasonError && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">{failReasonError}</p>
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{failReasonError}</p>
                 )}
               </div>
 
@@ -1960,14 +2081,14 @@ export function ShipmentDetailPage() {
                 <button
                   type="button"
                   onClick={() => setFailModalOpen(false)}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading === 'fail'}
-                  className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
                 >
                   {actionLoading === 'fail' && <Loader2 className="h-4 w-4 animate-spin" />}
                   Uğursuz qeyd et

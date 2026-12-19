@@ -18,13 +18,32 @@ public class PricingService {
             Priority priority,
             boolean isInternational
     ) {
+        return calculate(settings, null, null, targetLatitude, targetLongitude, priority, isInternational);
+    }
+
+    public PricingResult calculate(
+            CompanySettings settings,
+            Double originLatitude,
+            Double originLongitude,
+            Double targetLatitude,
+            Double targetLongitude,
+            Priority priority,
+            boolean isInternational
+    ) {
         Priority effectivePriority = priority != null ? priority : Priority.NORMAL;
 
         BigDecimal calculatedDistance = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         if (targetLatitude != null && targetLongitude != null) {
+            double startLat = (originLatitude != null && originLongitude != null)
+                    ? originLatitude
+                    : settings.getWarehouseLatitude();
+            double startLon = (originLatitude != null && originLongitude != null)
+                    ? originLongitude
+                    : settings.getWarehouseLongitude();
+
             double airDistance = DistanceCalculatorUtil.calculateDistance(
-                    settings.getWarehouseLatitude(),
-                    settings.getWarehouseLongitude(),
+                    startLat,
+                    startLon,
                     targetLatitude,
                     targetLongitude
             );

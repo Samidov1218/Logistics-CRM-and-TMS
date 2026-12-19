@@ -63,6 +63,12 @@ public class SalesQuote extends BaseAuditEntity {
     @Column(nullable = false, length = 255)
     private String destination;
 
+    @Column(name = "origin_latitude")
+    private Double originLatitude;
+
+    @Column(name = "origin_longitude")
+    private Double originLongitude;
+
     @Column(name = "latitude")
     private Double latitude;
 

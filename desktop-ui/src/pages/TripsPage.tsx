@@ -434,16 +434,16 @@ export function TripsPage() {
   if (!canAccess) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
             LTL Reyslər bölməsi yalnız Admin və Dispetçer üçündür
           </h2>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -471,7 +471,7 @@ export function TripsPage() {
           <div className="flex items-center gap-3">
             <Link
               to="/trips"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
             >
               <ArrowLeft className="h-4 w-4" />
               Reyslərə qayıt
@@ -479,7 +479,7 @@ export function TripsPage() {
             {selectedTrip && (
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-bold text-slate-900">{selectedTrip.tripNumber}</h2>
+                  <h2 className="font-mono text-xl font-bold text-slate-900 dark:text-slate-100">{selectedTrip.tripNumber}</h2>
                   <span
                     className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
                       TRIP_STATUS_STYLES[selectedTrip.status]
@@ -494,7 +494,7 @@ export function TripsPage() {
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   {selectedTrip.title}
                   {selectedTrip.corridorName && selectedTrip.corridorName !== selectedTrip.title
                     ? ` · ${selectedTrip.corridorName}`
@@ -509,9 +509,9 @@ export function TripsPage() {
               <button
                 type="button"
                 onClick={() => openEditModal(selectedTrip)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
-                <Edit3 className="h-4 w-4 text-blue-600" />
+                <Edit3 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 Redaktə et
               </button>
               {isAdmin && (
@@ -519,7 +519,7 @@ export function TripsPage() {
                   type="button"
                   onClick={() => void handleDeleteTrip(selectedTrip)}
                   disabled={actionBusy !== null}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded border border-rose-200 dark:border-rose-800/70 bg-white dark:bg-[#111827] px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 disabled:opacity-60"
                 >
                   <Trash2 className="h-4 w-4" />
                   Sil
@@ -529,7 +529,7 @@ export function TripsPage() {
                 type="button"
                 onClick={() => void loadTripDetail(selectedTrip.id)}
                 disabled={detailLoading}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
                 <RefreshCw className={`h-4 w-4 ${detailLoading ? 'animate-spin' : ''}`} />
                 Yenilə
@@ -539,7 +539,7 @@ export function TripsPage() {
         </div>
 
         {toast && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
             {toast}
           </div>
         )}
@@ -547,15 +547,15 @@ export function TripsPage() {
         <ErrorAlert error={detailError} />
 
         {detailLoading && !selectedTrip ? (
-          <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white">
-            <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-            <p className="text-sm text-slate-500">Reys detalları yüklənir...</p>
+          <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]">
+            <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
+            <p className="text-sm text-slate-500 dark:text-slate-400">Reys detalları yüklənir...</p>
           </div>
         ) : selectedTrip ? (
           <>
             {/* Status keçidləri və Sürücü xülasəsi */}
             <div className="grid gap-4 lg:grid-cols-12">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+              <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs lg:col-span-7">
                 <p className="mb-3 text-xs font-bold tracking-wider text-slate-400 uppercase">
                   Reys Statusu və Vaxtlar
                 </p>
@@ -565,7 +565,7 @@ export function TripsPage() {
                       type="button"
                       disabled={actionBusy !== null}
                       onClick={() => void handleStatusChange('IN_TRANSIT')}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                     >
                       {actionBusy === 'status-IN_TRANSIT' ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -581,7 +581,7 @@ export function TripsPage() {
                         type="button"
                         disabled={actionBusy !== null}
                         onClick={() => void handleStatusChange('COMPLETED')}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                       >
                         {actionBusy === 'status-COMPLETED' ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -594,7 +594,7 @@ export function TripsPage() {
                         type="button"
                         disabled={actionBusy !== null}
                         onClick={() => void handleStatusChange('CANCELLED')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 rounded border border-rose-200 dark:border-rose-800/70 bg-white dark:bg-[#111827] px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 disabled:opacity-60"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         Ləğv et
@@ -603,55 +603,55 @@ export function TripsPage() {
                   )}
                 </div>
 
-                <div className="mt-4 grid gap-3 border-t border-slate-100 pt-3.5 text-xs sm:grid-cols-3">
+                <div className="mt-4 grid gap-3 border-t border-slate-100 dark:border-slate-800 pt-3.5 text-xs sm:grid-cols-3">
                   <div>
-                    <p className="text-slate-500">Planlanan çıxış</p>
-                    <p className="mt-0.5 font-semibold text-slate-900">
+                    <p className="text-slate-500 dark:text-slate-400">Planlanan çıxış</p>
+                    <p className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
                       {formatDateTime(selectedTrip.plannedDepartureAt)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Faktiki başlanğıc</p>
-                    <p className="mt-0.5 font-semibold text-slate-900">
+                    <p className="text-slate-500 dark:text-slate-400">Faktiki başlanğıc</p>
+                    <p className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
                       {formatDateTime(selectedTrip.startedAt)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Tamamlanma</p>
-                    <p className="mt-0.5 font-semibold text-slate-900">
+                    <p className="text-slate-500 dark:text-slate-400">Tamamlanma</p>
+                    <p className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
                       {formatDateTime(selectedTrip.completedAt)}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
+              <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs lg:col-span-5">
                 <p className="mb-2.5 text-xs font-bold tracking-wider text-slate-400 uppercase">
                   Təyin Olunmuş Nəqliyyat / Sürücü
                 </p>
                 {selectedTrip.driverId ? (
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-slate-900">
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {selectedTrip.driverFullName}
                       </p>
-                      <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
+                      <span className="rounded bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                         {selectedTrip.driverVehiclePlate}
                       </span>
                       {selectedTrip.driverHasRefrigeration && (
-                        <span className="inline-flex items-center gap-0.5 rounded-md bg-cyan-50 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-700 ring-1 ring-cyan-200">
+                        <span className="inline-flex items-center gap-0.5 rounded-md bg-cyan-50 dark:bg-cyan-950/45 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-200 dark:ring-cyan-800/70">
                           <Snowflake className="h-3 w-3" />
                           Reefer
                         </span>
                       )}
                       {selectedTrip.driverAdrCertified && (
-                        <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200">
+                        <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-50 dark:bg-orange-950/45 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700 dark:text-orange-300 ring-1 ring-orange-200 dark:ring-orange-800/70">
                           <Flame className="h-3 w-3" />
                           ADR
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-xs text-slate-500 tabular-nums">
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       Limitlər: {selectedTrip.driverMaxCapacity ?? '—'} kq ·{' '}
                       {selectedTrip.driverMaxVolumeM3 ?? '—'} m³ ·{' '}
                       {selectedTrip.driverMaxPalletCount ?? '—'} palet
@@ -663,7 +663,7 @@ export function TripsPage() {
                   </p>
                 )}
                 {selectedTrip.notes && (
-                  <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                  <p className="mt-3 rounded bg-slate-50 dark:bg-[#0B1120] px-3 py-2 text-xs text-slate-600 dark:text-slate-400">
                     {selectedTrip.notes}
                   </p>
                 )}
@@ -709,18 +709,18 @@ export function TripsPage() {
                 return (
                   <div
                     key={metric.label}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                    className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs"
                   >
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400">
                       <span className="flex items-center gap-1.5">
-                        <Icon className="h-4 w-4 text-blue-600" />
+                        <Icon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                         {metric.label}
                       </span>
-                      <span className="font-bold text-slate-900 tabular-nums">
+                      <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                         {metric.pct != null ? `${pctNum.toFixed(1)}%` : '—'}
                       </span>
                     </div>
-                    <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/80">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${getUtilBarColor(
                           pctNum,
@@ -728,8 +728,8 @@ export function TripsPage() {
                         style={{ width: `${Math.min(100, Math.max(0, pctNum))}%` }}
                       />
                     </div>
-                    <p className="mt-2 text-xs text-slate-500 tabular-nums">
-                      <strong className="text-slate-800">{metric.used}</strong> / {metric.max}
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                      <strong className="text-slate-800 dark:text-slate-200">{metric.used}</strong> / {metric.max}
                     </p>
                   </div>
                 )
@@ -737,14 +737,14 @@ export function TripsPage() {
             </div>
 
             {/* SAP TM Maliyyə & Xərc Bölüşdürülməsi Paneli */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <Calculator className="h-5 w-5 text-indigo-600" />
+                  <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
+                    <Calculator className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
                     SAP TM Reys Maliyyəsi və Xərc Bölüşdürülməsi (Cost Distribution)
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Reysin ümumi daşıyıcı, yanacaq və yol xərclərini içindəki yüklər arasında
                     qəpiyinə qədər proporsional bölüşdürün
                   </p>
@@ -754,7 +754,7 @@ export function TripsPage() {
                   <select
                     value={distributeMethod}
                     onChange={(e) => setDistributeMethod(e.target.value as CostAllocationMethod)}
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500"
+                    className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500"
                   >
                     {ALLOCATION_OPTIONS.map((opt) => (
                       <option key={opt.code} value={opt.code}>
@@ -766,7 +766,7 @@ export function TripsPage() {
                     type="button"
                     disabled={actionBusy !== null || selectedTrip.shipmentCount === 0}
                     onClick={() => void handleDistributeCosts()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {actionBusy === 'distribute' ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -779,51 +779,51 @@ export function TripsPage() {
               </div>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="rounded-xl bg-slate-50 p-3.5">
-                  <p className="text-[11px] font-medium text-slate-500">Cəmi Müştəri Gəliri</p>
-                  <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
+                <div className="rounded bg-slate-50 dark:bg-[#0B1120] p-3.5">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Cəmi Müştəri Gəliri</p>
+                  <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatMoney(selectedTrip.totalRevenue, currency)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3.5">
-                  <p className="text-[11px] font-medium text-slate-500">Cəmi Reys Xərci</p>
-                  <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
+                <div className="rounded bg-slate-50 dark:bg-[#0B1120] p-3.5">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Cəmi Reys Xərci</p>
+                  <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatMoney(selectedTrip.totalTripCost, currency)}
                   </p>
-                  <p className="mt-0.5 text-[10px] text-slate-500 tabular-nums">
+                  <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                     D: {selectedTrip.tripCarrierCost} · Y: {selectedTrip.tripFuelCost} · Digər:{' '}
                     {selectedTrip.tripTollAndOtherCost}
                   </p>
                 </div>
                 <div
-                  className={`rounded-xl p-3.5 ${
-                    selectedTrip.lossMaking ? 'bg-rose-50' : 'bg-emerald-50'
+                  className={`rounded p-3.5 ${
+                    selectedTrip.lossMaking ? 'bg-rose-50 dark:bg-rose-950/45' : 'bg-emerald-50 dark:bg-emerald-950/45'
                   }`}
                 >
                   <p
                     className={`text-[11px] font-medium ${
-                      selectedTrip.lossMaking ? 'text-rose-700' : 'text-emerald-700'
+                      selectedTrip.lossMaking ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
                     }`}
                   >
                     Reys Xalis Mənfəəti
                   </p>
                   <p
                     className={`mt-1 text-base font-bold tabular-nums ${
-                      selectedTrip.lossMaking ? 'text-rose-700' : 'text-emerald-800'
+                      selectedTrip.lossMaking ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-800 dark:text-emerald-300'
                     }`}
                   >
                     {formatMoney(selectedTrip.tripNetProfit, currency)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-blue-50 p-3.5">
-                  <p className="text-[11px] font-medium text-blue-700">Reys Marjası (%)</p>
-                  <p className="mt-1 text-base font-bold text-blue-900 tabular-nums">
+                <div className="rounded bg-blue-50 dark:bg-blue-950/45 p-3.5">
+                  <p className="text-[11px] font-medium text-blue-700 dark:text-blue-400">Reys Marjası (%)</p>
+                  <p className="mt-1 text-base font-bold text-blue-900 dark:text-blue-200 tabular-nums">
                     {Number(selectedTrip.tripMarginPercent ?? 0).toFixed(2)}%
                   </p>
                 </div>
-                <div className="rounded-xl bg-indigo-50/70 p-3.5">
-                  <p className="text-[11px] font-medium text-indigo-700">Aktiv Bölgü Üsulu</p>
-                  <p className="mt-1 text-sm font-bold text-indigo-900">
+                <div className="rounded bg-indigo-50/70 p-3.5">
+                  <p className="text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Aktiv Bölgü Üsulu</p>
+                  <p className="mt-1 text-sm font-bold text-indigo-900 dark:text-indigo-200">
                     {selectedTrip.allocationMethodDisplayName}
                   </p>
                 </div>
@@ -831,14 +831,14 @@ export function TripsPage() {
             </div>
 
             {/* Konsolidasiya Olunmuş Yüklər + Yük Əlavə Etmə Paneli */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <Package className="h-5 w-5 text-blue-600" />
+                  <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
+                    <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     Reysdəki Yüklər ({selectedTrip.shipmentCount})
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Hər yükün tutum payı, bölüşdürülmüş daxili xərci və xalis mənfəəti
                   </p>
                 </div>
@@ -852,7 +852,7 @@ export function TripsPage() {
                       setCheckedShipmentIds([])
                       if (next) void loadAvailableShipments()
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700"
+                    className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700"
                   >
                     <PackagePlus className="h-4 w-4" />
                     Yük Əlavə Et (Konsolidasiya)
@@ -862,27 +862,27 @@ export function TripsPage() {
 
               {/* Çoxlu seçimlə yük əlavə etmə qutusu */}
               {showAddShipmentsPanel && (
-                <div className="mb-5 rounded-2xl border border-blue-200 bg-blue-50/40 p-4">
+                <div className="mb-5 rounded-md border border-blue-200 dark:border-blue-800/70 bg-blue-50/40 dark:bg-blue-950/40 p-4">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-blue-900">
+                    <p className="text-xs font-bold text-blue-900 dark:text-blue-200">
                       Reyssiz uyğun yükləri seçin (ADR+Qida, Reefer və tutum avtomatik yoxlanılır)
                     </p>
                     <button
                       type="button"
                       onClick={() => setShowAddShipmentsPanel(false)}
-                      className="rounded-lg p-1 text-slate-500 hover:bg-white"
+                      className="rounded-lg p-1 text-slate-500 dark:text-slate-400 hover:bg-white"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
 
                   {availableLoading ? (
-                    <div className="flex items-center gap-2 py-4 text-xs text-slate-500">
-                      <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                    <div className="flex items-center gap-2 py-4 text-xs text-slate-500 dark:text-slate-400">
+                      <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" />
                       Reyssiz yüklər yüklənir...
                     </div>
                   ) : availableShipments.length === 0 ? (
-                    <p className="py-2 text-xs text-slate-500">
+                    <p className="py-2 text-xs text-slate-500 dark:text-slate-400">
                       Hazırda reysə əlavə edilə bilən boş yük yoxdur.
                     </p>
                   ) : (
@@ -893,9 +893,9 @@ export function TripsPage() {
                           return (
                             <label
                               key={s.id}
-                              className={`flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs transition ${
+                              className={`flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded border px-3.5 py-2.5 text-xs transition ${
                                 checked
-                                  ? 'border-blue-400 bg-white ring-1 ring-blue-300'
+                                  ? 'border-blue-400 bg-white dark:bg-[#111827] ring-1 ring-blue-300'
                                   : 'border-slate-200 bg-white/80 hover:bg-white'
                               }`}
                             >
@@ -904,38 +904,38 @@ export function TripsPage() {
                                   type="checkbox"
                                   checked={checked}
                                   onChange={() => toggleShipmentCheck(s.id)}
-                                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-blue-600 dark:text-blue-400"
                                 />
                                 <div>
-                                  <span className="font-bold text-slate-900">
+                                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
                                     {s.trackingNumber}
                                   </span>{' '}
-                                  <span className="text-slate-600">
+                                  <span className="text-slate-600 dark:text-slate-400">
                                     · {s.origin} → {s.destination}
                                   </span>
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 tabular-nums">
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                                     <span>{s.weight} kq</span>
                                     {s.volumeM3 != null && <span>· {s.volumeM3} m³</span>}
                                     {s.palletCount != null && <span>· {s.palletCount} palet</span>}
                                     {s.requiresRefrigeration && (
-                                      <span className="rounded bg-cyan-50 px-1.5 font-semibold text-cyan-700">
+                                      <span className="rounded bg-cyan-50 dark:bg-cyan-950/45 px-1.5 font-semibold text-cyan-700 dark:text-cyan-300">
                                         Reefer
                                       </span>
                                     )}
                                     {s.isHazmat && (
-                                      <span className="rounded bg-orange-50 px-1.5 font-semibold text-orange-700">
+                                      <span className="rounded bg-orange-50 dark:bg-orange-950/45 px-1.5 font-semibold text-orange-700 dark:text-orange-300">
                                         ADR
                                       </span>
                                     )}
                                     {s.isFoodGrade && (
-                                      <span className="rounded bg-emerald-50 px-1.5 font-semibold text-emerald-700">
+                                      <span className="rounded bg-emerald-50 dark:bg-emerald-950/45 px-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
                                         Qida
                                       </span>
                                     )}
                                   </div>
                                 </div>
                               </div>
-                              <span className="font-bold text-slate-800 tabular-nums">
+                              <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                                 {formatMoney(s.totalCost, s.currency)}
                               </span>
                             </label>
@@ -944,14 +944,14 @@ export function TripsPage() {
                       </div>
 
                       <div className="mt-3 flex items-center justify-end gap-2">
-                        <span className="text-xs text-slate-600">
+                        <span className="text-xs text-slate-600 dark:text-slate-400">
                           Seçilib: <strong>{checkedShipmentIds.length}</strong> yük
                         </span>
                         <button
                           type="button"
                           disabled={checkedShipmentIds.length === 0 || actionBusy !== null}
                           onClick={() => void handleAddShipments()}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                         >
                           {actionBusy === 'add-shipments' && (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -965,7 +965,7 @@ export function TripsPage() {
               )}
 
               {selectedTrip.shipments.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 py-10 text-center text-xs text-slate-500">
+                <div className="rounded border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#0F172A] py-10 text-center text-xs text-slate-500 dark:text-slate-400">
                   Bu reysə hələ yük əlavə edilməyib. Yuxarıdakı &quot;Yük Əlavə Et&quot; düyməsi ilə
                   yükləri konsolidasiya edin.
                 </div>
@@ -973,7 +973,7 @@ export function TripsPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[920px] border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50/80 font-semibold text-slate-500 uppercase">
+                      <tr className="border-b border-slate-200 dark:border-[#1F2937] bg-slate-50/80 dark:bg-[#0F172A] font-semibold text-slate-500 dark:text-slate-400 uppercase">
                         <th className="px-3 py-3">İzləmə № / Nişanlar</th>
                         <th className="px-3 py-3">Marşrut</th>
                         <th className="px-3 py-3">Tutum</th>
@@ -984,34 +984,34 @@ export function TripsPage() {
                         <th className="px-3 py-3 text-right">Ayır</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {selectedTrip.shipments.map((s) => (
                         <tr
                           key={s.id}
-                          className={`hover:bg-slate-50/80 ${s.lossMaking ? 'bg-rose-50/35' : ''}`}
+                          className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/70 ${s.lossMaking ? 'bg-rose-50/35 dark:bg-rose-950/30' : ''}`}
                         >
                           <td className="px-3 py-3 align-top">
                             <Link
                               to={`/shipments/${s.id}`}
-                              className="font-bold text-blue-600 hover:underline"
+                              className="font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline"
                             >
                               {s.trackingNumber}
                             </Link>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {s.requiresRefrigeration && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700">
+                                <span className="inline-flex items-center gap-0.5 rounded bg-cyan-50 dark:bg-cyan-950/45 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
                                   <Snowflake className="h-2.5 w-2.5" />
                                   Reefer
                                 </span>
                               )}
                               {s.isHazmat && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700">
+                                <span className="inline-flex items-center gap-0.5 rounded bg-orange-50 dark:bg-orange-950/45 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:text-orange-300">
                                   <Flame className="h-2.5 w-2.5" />
                                   ADR
                                 </span>
                               )}
                               {s.isFoodGrade && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 dark:bg-emerald-950/45 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
                                   <Leaf className="h-2.5 w-2.5" />
                                   Qida
                                 </span>
@@ -1019,11 +1019,11 @@ export function TripsPage() {
                             </div>
                           </td>
 
-                          <td className="px-3 py-3 align-top font-medium text-slate-800">
+                          <td className="px-3 py-3 align-top font-medium text-slate-800 dark:text-slate-200">
                             {s.origin} → {s.destination}
                           </td>
 
-                          <td className="px-3 py-3 align-top text-slate-600 tabular-nums">
+                          <td className="px-3 py-3 align-top text-slate-600 dark:text-slate-400 tabular-nums">
                             {s.weight ?? 0} kq
                             {s.volumeM3 != null ? ` · ${s.volumeM3} m³` : ''}
                             {s.palletCount != null ? ` · ${s.palletCount} palet` : ''}
@@ -1033,19 +1033,19 @@ export function TripsPage() {
                             <span
                               className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
                                 STATUS_BADGE_STYLES[s.status ?? ''] ??
-                                'bg-slate-100 text-slate-700 ring-slate-200'
+                                'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 ring-slate-200 dark:ring-slate-700'
                               }`}
                             >
                               {s.statusDisplayName || getStatusLabel(s.status ?? '')}
                             </span>
                           </td>
 
-                          <td className="px-3 py-3 text-right align-top font-bold text-slate-900 tabular-nums">
+                          <td className="px-3 py-3 text-right align-top font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                             {formatMoney(s.totalCost, currency)}
                           </td>
 
                           <td className="px-3 py-3 text-right align-top tabular-nums">
-                            <p className="font-bold text-indigo-800">
+                            <p className="font-bold text-indigo-800 dark:text-indigo-300">
                               {formatMoney(s.totalInternalCost, currency)}
                             </p>
                             <p className="text-[10px] text-slate-400">
@@ -1056,12 +1056,12 @@ export function TripsPage() {
                           <td className="px-3 py-3 text-right align-top tabular-nums">
                             <p
                               className={`font-bold ${
-                                s.lossMaking ? 'text-rose-600' : 'text-emerald-700'
+                                s.lossMaking ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
                               }`}
                             >
                               {formatMoney(s.netProfit, currency)}
                             </p>
-                            <p className="text-[10px] text-slate-500">
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400">
                               {Number(s.marginPercent ?? 0).toFixed(1)}%
                             </p>
                           </td>
@@ -1071,7 +1071,7 @@ export function TripsPage() {
                               type="button"
                               disabled={actionBusy !== null}
                               onClick={() => void handleRemoveShipment(s.id, s.trackingNumber)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/70 bg-white dark:bg-[#111827] px-2 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 disabled:opacity-50"
                               title="Yükü reysdən ayır"
                             >
                               {actionBusy === `remove-${s.id}` ? (
@@ -1101,16 +1101,16 @@ export function TripsPage() {
   function renderFormModal() {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-        <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-            <h3 className="text-base font-bold text-slate-900">
+        <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+          <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               {editingTrip ? `Reys Redaktəsi (${editingTrip.tripNumber})` : 'Yeni LTL Reys Yarat'}
             </h3>
             <button
               type="button"
               onClick={() => setFormModalOpen(false)}
               disabled={formSaving}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1121,7 +1121,7 @@ export function TripsPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Reys başlığı <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -1137,12 +1137,12 @@ export function TripsPage() {
                   className={inputCls(formFieldErrors.title)}
                 />
                 {formFieldErrors.title && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">{formFieldErrors.title}</p>
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{formFieldErrors.title}</p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Koridor / Marşrut adı
                 </label>
                 <input
@@ -1157,7 +1157,7 @@ export function TripsPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Sürücü / Nəqliyyat vasitəsi
                 </label>
                 <select
@@ -1177,7 +1177,7 @@ export function TripsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Planlaşdırılan çıxış tarixi
                 </label>
                 <input
@@ -1191,7 +1191,7 @@ export function TripsPage() {
 
             <div className="grid gap-4 sm:grid-cols-4">
               <div className="sm:col-span-4 lg:col-span-1">
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Xərc Bölgü Üsulu
                 </label>
                 <select
@@ -1208,7 +1208,7 @@ export function TripsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Daşıyıcı xərci
                 </label>
                 <input
@@ -1222,7 +1222,7 @@ export function TripsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Yanacaq xərci
                 </label>
                 <input
@@ -1236,7 +1236,7 @@ export function TripsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Yol / Gömrük xərci
                 </label>
                 <input
@@ -1251,7 +1251,7 @@ export function TripsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Qeydlər</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Qeydlər</label>
               <textarea
                 rows={2}
                 placeholder="Reys, bərə və ya gömrük keçidi barədə əlavə qeydlər..."
@@ -1261,19 +1261,19 @@ export function TripsPage() {
               />
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
               <button
                 type="button"
                 onClick={() => setFormModalOpen(false)}
                 disabled={formSaving}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
                 Ləğv et
               </button>
               <button
                 type="submit"
                 disabled={formSaving}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 {formSaving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1296,10 +1296,10 @@ export function TripsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
             LTL Reys Konsolidasiyası (Freight Orders)
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Yükləri bir TIR-da konsolidasiya edin, tutum doluluğunu izləyin və xərcləri bölüşdürün
           </p>
         </div>
@@ -1307,7 +1307,7 @@ export function TripsPage() {
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
         >
           <Plus className="h-4 w-4" />
           Yeni Reys
@@ -1316,36 +1316,36 @@ export function TripsPage() {
 
       {/* Üst xülasə kartları */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-semibold text-slate-500 uppercase">Cəmi / Aktiv Reyslər</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+        <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Cəmi / Aktiv Reyslər</p>
+          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             {trips.length}{' '}
-            <span className="text-sm font-semibold text-blue-600">({summaryStats.active} aktiv)</span>
+            <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">({summaryStats.active} aktiv)</span>
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-semibold text-slate-500 uppercase">Reys Gəlirləri Cəmi</p>
-          <p className="mt-2 text-xl font-bold text-slate-900 tabular-nums">
+        <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Reys Gəlirləri Cəmi</p>
+          <p className="mt-2 text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             {formatMoney(summaryStats.totalRev, currency)}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-semibold text-slate-500 uppercase">Reys Xərcləri Cəmi</p>
-          <p className="mt-2 text-xl font-bold text-slate-900 tabular-nums">
+        <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Reys Xərcləri Cəmi</p>
+          <p className="mt-2 text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             {formatMoney(summaryStats.totalCost, currency)}
           </p>
         </div>
         <div
-          className={`rounded-2xl border p-4 shadow-xs ${
+          className={`rounded-md border p-4 shadow-xs ${
             summaryStats.net < 0
-              ? 'border-rose-200 bg-rose-50/70'
-              : 'border-emerald-200 bg-emerald-50/60'
+              ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/45'
+              : 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-emerald-950/45'
           }`}
         >
-          <p className="text-xs font-semibold text-slate-600 uppercase">Ümumi Reys Mənfəəti</p>
+          <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase">Ümumi Reys Mənfəəti</p>
           <p
             className={`mt-2 flex items-center gap-1.5 text-xl font-bold tabular-nums ${
-              summaryStats.net < 0 ? 'text-rose-700' : 'text-emerald-800'
+              summaryStats.net < 0 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-800 dark:text-emerald-300'
             }`}
           >
             {summaryStats.net < 0 ? (
@@ -1359,13 +1359,13 @@ export function TripsPage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
 
       {/* Filtr paneli */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
         <div className="relative min-w-[230px] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -1373,14 +1373,14 @@ export function TripsPage() {
             placeholder="Reys №, koridor, sürücü və ya nömrə nişanı üzrə axtar..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-3.5 pl-10 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] py-2 pr-3.5 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as '' | TripStatus)}
-          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-blue-500"
+          className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3.5 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
         >
           <option value="">Bütün statuslar</option>
           <option value="PLANNED">Planlaşdırıldı</option>
@@ -1393,7 +1393,7 @@ export function TripsPage() {
           type="button"
           onClick={() => void fetchTrips()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Yenilə
@@ -1403,17 +1403,17 @@ export function TripsPage() {
       <ErrorAlert error={error} />
 
       {/* Reys Siyahısı */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-xs">
         {loading && trips.length === 0 ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
-            <p className="text-sm text-slate-500">LTL reyslər yüklənir...</p>
+            <Loader2 className="h-7 w-7 animate-spin text-blue-600 dark:text-blue-400" />
+            <p className="text-sm text-slate-500 dark:text-slate-400">LTL reyslər yüklənir...</p>
           </div>
         ) : trips.length === 0 ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center px-6 text-center">
             <Layers className="h-11 w-11 text-slate-300" />
-            <h3 className="mt-3 text-base font-bold text-slate-800">Reys tapılmadı</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="mt-3 text-base font-bold text-slate-800 dark:text-slate-200">Reys tapılmadı</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               İlk LTL konsolidasiya reysini yaratmaq üçün &quot;Yeni Reys&quot; düyməsini sıxın.
             </p>
           </div>
@@ -1421,7 +1421,7 @@ export function TripsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <tr className="border-b border-slate-200 dark:border-[#1F2937] bg-slate-50/80 dark:bg-[#0F172A] text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   <th className="px-4 py-3.5">Reys № / Koridor</th>
                   <th className="px-4 py-3.5">Sürücü / Avtomobil</th>
                   <th className="px-4 py-3.5">Status</th>
@@ -1431,23 +1431,23 @@ export function TripsPage() {
                   <th className="px-4 py-3.5 text-right">Əməliyyat</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {trips.map((t) => (
                   <tr
                     key={t.id}
-                    className={`transition hover:bg-slate-50/80 ${
-                      t.lossMaking ? 'bg-rose-50/35' : ''
+                    className={`transition hover:bg-slate-50/80 dark:hover:bg-slate-800/70 ${
+                      t.lossMaking ? 'bg-rose-50/35 dark:bg-rose-950/30' : ''
                     }`}
                   >
                     <td className="px-4 py-3.5 align-top">
                       <Link
                         to={`/trips/${t.id}`}
-                        className="font-bold text-blue-600 hover:underline"
+                        className="font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline"
                       >
                         {t.tripNumber}
                       </Link>
-                      <p className="mt-0.5 text-xs font-semibold text-slate-900">{t.title}</p>
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-slate-100">{t.title}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                         <Package className="h-3 w-3" />
                         <strong>{t.shipmentCount}</strong> yük
                         {t.plannedDepartureAt && (
@@ -1463,19 +1463,19 @@ export function TripsPage() {
                     <td className="px-4 py-3.5 align-top">
                       {t.driverFullName ? (
                         <div>
-                          <p className="font-medium text-slate-900">{t.driverFullName}</p>
+                          <p className="font-medium text-slate-900 dark:text-slate-100">{t.driverFullName}</p>
                           <div className="mt-1 flex flex-wrap items-center gap-1">
-                            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                              <Truck className="h-3 w-3 text-blue-600" />
+                            <span className="inline-flex items-center gap-1 rounded bg-slate-100 dark:bg-slate-800/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                              <Truck className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                               {t.driverVehiclePlate}
                             </span>
                             {t.driverHasRefrigeration && (
-                              <span className="rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700">
+                              <span className="rounded bg-cyan-50 dark:bg-cyan-950/45 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
                                 Reefer
                               </span>
                             )}
                             {t.driverAdrCertified && (
-                              <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700">
+                              <span className="rounded bg-orange-50 dark:bg-orange-950/45 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:text-orange-300">
                                 ADR
                               </span>
                             )}
@@ -1498,19 +1498,19 @@ export function TripsPage() {
 
                     <td className="px-4 py-3.5 align-top">
                       <div className="flex flex-wrap gap-1.5 text-[11px] tabular-nums">
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+                        <span className="rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 font-semibold text-slate-700 dark:text-slate-300">
                           Çəki:{' '}
                           {t.weightUtilizationPercent != null
                             ? `${Number(t.weightUtilizationPercent).toFixed(0)}%`
                             : `${t.totalWeight} kq`}
                         </span>
-                        <span className="rounded-md bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">
+                        <span className="rounded-md bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 font-semibold text-blue-700 dark:text-blue-400">
                           Həcm:{' '}
                           {t.volumeUtilizationPercent != null
                             ? `${Number(t.volumeUtilizationPercent).toFixed(0)}%`
                             : `${t.totalVolumeM3} m³`}
                         </span>
-                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700">
+                        <span className="rounded-md bg-indigo-50 dark:bg-indigo-950/45 px-2 py-0.5 font-semibold text-indigo-700 dark:text-indigo-300">
                           Palet:{' '}
                           {t.palletUtilizationPercent != null
                             ? `${Number(t.palletUtilizationPercent).toFixed(0)}%`
@@ -1520,10 +1520,10 @@ export function TripsPage() {
                     </td>
 
                     <td className="px-4 py-3.5 text-right align-top tabular-nums">
-                      <p className="font-bold text-slate-900">
+                      <p className="font-bold text-slate-900 dark:text-slate-100">
                         {formatMoney(t.totalRevenue, t.currency)}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Xərc: {formatMoney(t.totalTripCost, t.currency)}
                       </p>
                     </td>
@@ -1531,13 +1531,13 @@ export function TripsPage() {
                     <td className="px-4 py-3.5 text-right align-top tabular-nums">
                       <p
                         className={`font-bold ${
-                          t.lossMaking ? 'text-rose-600' : 'text-emerald-700'
+                          t.lossMaking ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
                         }`}
                       >
                         {formatMoney(t.tripNetProfit, t.currency)}
                       </p>
                       <div className="mt-0.5 flex items-center justify-end gap-1">
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
                           {Number(t.tripMarginPercent ?? 0).toFixed(1)}%
                         </span>
                         {t.lossMaking && (
@@ -1553,7 +1553,7 @@ export function TripsPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <Link
                           to={`/trips/${t.id}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-800/70 bg-blue-50 dark:bg-blue-950/45 px-2.5 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-400 transition hover:bg-blue-100"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           İdarə et
@@ -1561,7 +1561,7 @@ export function TripsPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(t)}
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
+                          className="rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-1.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                           title="Redaktə et"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -1571,7 +1571,7 @@ export function TripsPage() {
                             type="button"
                             onClick={() => void handleDeleteTrip(t)}
                             disabled={actionBusy !== null}
-                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
+                            className="rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60"
                             title="Sil"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

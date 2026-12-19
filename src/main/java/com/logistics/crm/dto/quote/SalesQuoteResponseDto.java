@@ -30,6 +30,8 @@ public class SalesQuoteResponseDto {
 
     private String origin;
     private String destination;
+    private Double originLatitude;
+    private Double originLongitude;
     private Double latitude;
     private Double longitude;
     private Double weight;

@@ -64,13 +64,20 @@ interface LocationPickerMapProps {
   readOnly?: boolean
   title?: string
   showWarehouseReference?: boolean
+  pinColor?: 'red' | 'emerald'
+  searchPlaceholder?: string
 }
 
-function createDestinationPinIcon(): L.DivIcon {
+function createDestinationPinIcon(pinColor: 'red' | 'emerald' = 'red'): L.DivIcon {
+  const bg = pinColor === 'emerald' ? '#059669' : '#dc2626'
+  const shadow =
+    pinColor === 'emerald'
+      ? '0 4px 12px rgba(5,150,105,0.45)'
+      : '0 4px 12px rgba(220,38,38,0.45)'
   return L.divIcon({
     className: 'tms-destination-pin',
     html: `<div style="position:relative;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">
-      <div style="width:26px;height:26px;border-radius:9999px;background:#dc2626;border:3px solid #ffffff;box-shadow:0 4px 12px rgba(220,38,38,0.45);display:flex;align-items:center;justify-content:center;">
+      <div style="width:26px;height:26px;border-radius:9999px;background:${bg};border:3px solid #ffffff;box-shadow:${shadow};display:flex;align-items:center;justify-content:center;">
         <div style="width:8px;height:8px;border-radius:9999px;background:#ffffff;"></div>
       </div>
     </div>`,
@@ -98,6 +105,8 @@ export function LocationPickerMap({
   readOnly = false,
   title = 'Xəritədən təyinat nöqtəsini seçin',
   showWarehouseReference = true,
+  pinColor = 'red',
+  searchPlaceholder = 'Ünvan axtar (məs: Sumqayıt, Gəncə mərkəz, Tbilisi) — Enter basın',
 }: LocationPickerMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -233,7 +242,7 @@ export function LocationPickerMap({
     if (!destinationMarkerRef.current) {
       const marker = L.marker(pos, {
         draggable: !readOnly,
-        icon: createDestinationPinIcon(),
+        icon: createDestinationPinIcon(pinColor),
       }).addTo(map)
 
       marker.bindTooltip(
@@ -323,21 +332,27 @@ export function LocationPickerMap({
   }
 
   return (
-    <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+    <div className="space-y-2.5 rounded-md border border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-          <MapPin className="h-4 w-4 text-rose-600" />
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
+          <MapPin
+            className={`h-4 w-4 ${
+              pinColor === 'emerald'
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-rose-600 dark:text-rose-400'
+            }`}
+          />
           {title}
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-slate-500">
+        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           {showWarehouseReference && (
             <button
               type="button"
               onClick={handleCenterOnWarehouse}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2 py-1 font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800"
               title="Anbar mərkəzinə qayıt"
             >
-              <Warehouse className="h-3 w-3 text-blue-700" />
+              <Warehouse className="h-3 w-3 text-blue-700 dark:text-blue-400" />
               Anbara fokusla
             </button>
           )}
@@ -345,7 +360,7 @@ export function LocationPickerMap({
             <button
               type="button"
               onClick={onClear}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 font-medium text-rose-600 transition hover:bg-rose-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/70 bg-white dark:bg-[#111827] px-2 py-1 font-medium text-rose-600 dark:text-rose-400 transition hover:bg-rose-50 dark:hover:bg-rose-950/60"
             >
               <Trash2 className="h-3 w-3" />
               Təmizlə
@@ -365,15 +380,15 @@ export function LocationPickerMap({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="Ünvan axtar (məs: Sumqayıt, Gəncə mərkəz, Tbilisi) — Enter basın"
-                className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-3 pl-9 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                placeholder={searchPlaceholder}
+                className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] py-2 pr-3 pl-9 text-xs text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
             <button
               type="button"
               onClick={() => void handleAddressSearch()}
               disabled={searching}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded bg-slate-900 dark:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:hover:bg-slate-600 disabled:opacity-60"
             >
               {searching ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -385,11 +400,11 @@ export function LocationPickerMap({
           </div>
 
           {searchError && (
-            <p className="mt-1.5 text-[11px] font-medium text-amber-700">{searchError}</p>
+            <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">{searchError}</p>
           )}
 
           {searchResults.length > 0 && (
-            <ul className="absolute right-0 left-0 z-[1000] mt-1.5 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+            <ul className="absolute right-0 left-0 z-[1000] mt-1.5 max-h-56 divide-y divide-slate-100 dark:divide-slate-800 overflow-y-auto rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] py-1 shadow-lg">
               {searchResults.map((item) => {
                 const formatted = formatNominatimDisplay(item)
                 return (
@@ -397,15 +412,15 @@ export function LocationPickerMap({
                     <button
                       type="button"
                       onClick={() => handleSelectResult(item)}
-                      className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition hover:bg-blue-50"
+                      className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition hover:bg-blue-50 dark:hover:bg-blue-950/60"
                     >
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-slate-900">
+                        <span className="block truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {formatted.title}
                         </span>
                         {formatted.subtitle && (
-                          <span className="block truncate text-[11px] text-slate-500">
+                          <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
                             {formatted.subtitle}
                           </span>
                         )}
@@ -422,14 +437,14 @@ export function LocationPickerMap({
       {/* Leaflet xəritə konteyneri */}
       <div
         ref={mapContainerRef}
-        className={`${heightClass} w-full overflow-hidden rounded-xl border border-slate-300 bg-slate-200`}
+        className={`${heightClass} w-full overflow-hidden rounded border border-slate-300 dark:border-slate-700 bg-slate-200 dark:bg-slate-800`}
         style={{ zIndex: 1 }}
       />
 
       {/* Seçilmiş koordinat xülasəsi */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
         {latitude != null && longitude != null ? (
-          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 tabular-nums">
+          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
             <Crosshair className="h-3.5 w-3.5" />
             Seçilmiş konum: {latitude.toFixed(6)}, {longitude.toFixed(6)}
           </span>

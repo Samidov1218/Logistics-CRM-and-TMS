@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -101,6 +102,11 @@ public class GlobalExceptionHandler {
                 ? ex.getMessage()
                 : "Bu əməliyyatı yerinə yetirmək üçün səlahiyyətiniz çatmır!";
         return buildError(HttpStatus.FORBIDDEN, "İcazə Yoxdur", message);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Object> handleNoResourceFound(NoResourceFoundException ex) {
+        return buildError(HttpStatus.NOT_FOUND, "Resurs Tapılmadı", "Axtarılan endpoint və ya resurs mövcud deyil.");
     }
 
     @ExceptionHandler(Exception.class)

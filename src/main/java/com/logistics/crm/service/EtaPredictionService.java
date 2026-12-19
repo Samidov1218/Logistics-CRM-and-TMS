@@ -79,14 +79,29 @@ public class EtaPredictionService {
     ) {
         Driver driver = shipment.getDriver();
 
-        // 1. Başlanğıc nöqtəsi: sürücünün canlı GPS koordinatı varsa o, yoxdursa şirkət anbarı
+        // 1. Başlanğıc nöqtəsi: sürücünün canlı GPS koordinatı varsa o, yoxdursa yükün origin koordinatı, o da yoxdursa şirkət anbarı
         boolean hasDriverGps = driver != null
                 && driver.getCurrentLatitude() != null
                 && driver.getCurrentLongitude() != null;
+        boolean hasOriginCoords = shipment.getOriginLatitude() != null
+                && shipment.getOriginLongitude() != null;
 
-        String startPointSource = hasDriverGps ? "DRIVER_GPS" : "WAREHOUSE";
-        double startLat = hasDriverGps ? driver.getCurrentLatitude() : settings.getWarehouseLatitude();
-        double startLon = hasDriverGps ? driver.getCurrentLongitude() : settings.getWarehouseLongitude();
+        String startPointSource;
+        double startLat;
+        double startLon;
+        if (hasDriverGps) {
+            startPointSource = "DRIVER_GPS";
+            startLat = driver.getCurrentLatitude();
+            startLon = driver.getCurrentLongitude();
+        } else if (hasOriginCoords) {
+            startPointSource = "ORIGIN_PICKUP";
+            startLat = shipment.getOriginLatitude();
+            startLon = shipment.getOriginLongitude();
+        } else {
+            startPointSource = "WAREHOUSE";
+            startLat = settings.getWarehouseLatitude();
+            startLon = settings.getWarehouseLongitude();
+        }
 
         // 2. Qalan yol məsafəsi: Haversine × roadFactor
         double roadFactor = settings.getRoadFactor() != null ? settings.getRoadFactor().doubleValue() : 1.30;

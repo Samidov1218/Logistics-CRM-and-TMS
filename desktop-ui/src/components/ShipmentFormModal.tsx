@@ -122,6 +122,9 @@ export function ShipmentFormModal({
   const [isInternational, setIsInternational] = useState(false)
   const [priority, setPriority] = useState('NORMAL')
   const [type, setType] = useState('DELIVERY')
+  const [useWarehouseOrigin, setUseWarehouseOrigin] = useState(true)
+  const [originLatitude, setOriginLatitude] = useState('')
+  const [originLongitude, setOriginLongitude] = useState('')
   const [latitude, setLatitude] = useState('')
   const [longitude, setLongitude] = useState('')
   const [scheduledAt, setScheduledAt] = useState('')
@@ -160,6 +163,15 @@ export function ShipmentFormModal({
       setIsInternational(Boolean(initialShipment.isInternational))
       setPriority(initialShipment.priority || 'NORMAL')
       setType(initialShipment.type || 'DELIVERY')
+      const hasCustomOriginCoords =
+        initialShipment.originLatitude != null && initialShipment.originLongitude != null
+      setUseWarehouseOrigin(!hasCustomOriginCoords)
+      setOriginLatitude(
+        initialShipment.originLatitude != null ? String(initialShipment.originLatitude) : '',
+      )
+      setOriginLongitude(
+        initialShipment.originLongitude != null ? String(initialShipment.originLongitude) : '',
+      )
       setLatitude(initialShipment.latitude != null ? String(initialShipment.latitude) : '')
       setLongitude(initialShipment.longitude != null ? String(initialShipment.longitude) : '')
       setScheduledAt(toDatetimeLocalInput(initialShipment.scheduledAt))
@@ -180,6 +192,9 @@ export function ShipmentFormModal({
       setIsInternational(false)
       setPriority('NORMAL')
       setType('DELIVERY')
+      setUseWarehouseOrigin(true)
+      setOriginLatitude('')
+      setOriginLongitude('')
       setLatitude('')
       setLongitude('')
       setScheduledAt('')
@@ -244,6 +259,35 @@ export function ShipmentFormModal({
       }
     }
 
+    let parsedOriginLat: number | null = null
+    let parsedOriginLng: number | null = null
+
+    if (!useWarehouseOrigin) {
+      const hasOriginLat = originLatitude.trim() !== ''
+      const hasOriginLng = originLongitude.trim() !== ''
+      if (hasOriginLat !== hasOriginLng) {
+        setEstimateError('Çıxış nöqtəsi üçün həm enlik, həm də uzunluq daxil edin.')
+        return
+      }
+      if (hasOriginLat && hasOriginLng) {
+        parsedOriginLat = Number(originLatitude)
+        parsedOriginLng = Number(originLongitude)
+        if (
+          Number.isNaN(parsedOriginLat) ||
+          Number.isNaN(parsedOriginLng) ||
+          parsedOriginLat < -90 ||
+          parsedOriginLat > 90 ||
+          parsedOriginLng < -180 ||
+          parsedOriginLng > 180
+        ) {
+          setEstimateError(
+            'Çıxış koordinatları düzgün aralıqda olmalıdır (Lat: -90..90, Lng: -180..180).',
+          )
+          return
+        }
+      }
+    }
+
     let cancelled = false
     setEstimateError(null)
 
@@ -251,6 +295,8 @@ export function ShipmentFormModal({
       setEstimateLoading(true)
       try {
         const res = await estimateShipmentApi({
+          originLatitude: parsedOriginLat,
+          originLongitude: parsedOriginLng,
           latitude: parsedLat,
           longitude: parsedLng,
           isInternational,
@@ -276,7 +322,16 @@ export function ShipmentFormModal({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [open, latitude, longitude, isInternational, priority])
+  }, [
+    open,
+    useWarehouseOrigin,
+    originLatitude,
+    originLongitude,
+    latitude,
+    longitude,
+    isInternational,
+    priority,
+  ])
 
   if (!open) return null
 
@@ -327,6 +382,12 @@ export function ShipmentFormModal({
       errors.latitude = 'Koordinatların hər ikisini doldurun və ya boş buraxın.'
     }
 
+    const hasOriginLat = !useWarehouseOrigin && originLatitude.trim() !== ''
+    const hasOriginLng = !useWarehouseOrigin && originLongitude.trim() !== ''
+    if (hasOriginLat !== hasOriginLng) {
+      errors.originLatitude = 'Çıxış koordinatlarının hər ikisini doldurun və ya boş buraxın.'
+    }
+
     if (timeWindowStart && timeWindowEnd && timeWindowStart > timeWindowEnd) {
       errors.timeWindowEnd = 'Bitiş saatı başlanğıc saatından əvvəl ola bilməz!'
     }
@@ -351,6 +412,8 @@ export function ShipmentFormModal({
     setFieldErrors({})
     setSubmitting(true)
 
+    const parsedOriginLat = hasOriginLat ? Number(originLatitude) : null
+    const parsedOriginLng = hasOriginLng ? Number(originLongitude) : null
     const parsedLat = hasLat ? Number(latitude) : null
     const parsedLng = hasLng ? Number(longitude) : null
 
@@ -362,6 +425,8 @@ export function ShipmentFormModal({
           origin: origin.trim(),
           destination: destination.trim(),
           weight: parsedWeight,
+          originLatitude: parsedOriginLat,
+          originLongitude: parsedOriginLng,
           latitude: parsedLat,
           longitude: parsedLng,
           scheduledAt: formatScheduledAtForApi(scheduledAt),
@@ -384,6 +449,8 @@ export function ShipmentFormModal({
           origin: origin.trim(),
           destination: destination.trim(),
           weight: parsedWeight,
+          originLatitude: parsedOriginLat,
+          originLongitude: parsedOriginLng,
           latitude: parsedLat,
           longitude: parsedLng,
           scheduledAt: formatScheduledAtForApi(scheduledAt),
@@ -432,20 +499,20 @@ export function ShipmentFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
         {/* Başlıq */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-blue-50 dark:bg-blue-950/45 text-blue-600 dark:text-blue-400">
               <PackagePlus className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {isEditMode
                   ? `Yükü Redaktə Et — ${initialShipment?.trackingNumber}`
                   : 'Yeni Yük Qeydiyyatı'}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isEditMode
                   ? 'Yük məlumatları yeniləndikdə daşıma qiyməti avtomatik yenidən hesablanacaq.'
                   : 'Məlumatları daxil edin, sağ paneldə canlı qiymət təxminini izləyin.'}
@@ -455,7 +522,7 @@ export function ShipmentFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
             aria-label="Bağla"
           >
             <X className="h-5 w-5" />
@@ -471,17 +538,17 @@ export function ShipmentFormModal({
 
               {/* Daxili vs Beynəlxalq seçimi */}
               <div>
-                <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Daşıma növü
                 </span>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => setIsInternational(false)}
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
+                    className={`flex items-center justify-center gap-2 rounded border px-3 py-2.5 text-sm font-semibold transition ${
                       !isInternational
-                        ? 'border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/45 text-blue-700 dark:text-blue-400 ring-1 ring-blue-500'
+                        : 'border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
                     <Home className="h-4 w-4" />
@@ -490,10 +557,10 @@ export function ShipmentFormModal({
                   <button
                     type="button"
                     onClick={() => setIsInternational(true)}
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
+                    className={`flex items-center justify-center gap-2 rounded border px-3 py-2.5 text-sm font-semibold transition ${
                       isInternational
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-500'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/45 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500'
+                        : 'border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
                     <Globe2 className="h-4 w-4" />
@@ -505,7 +572,7 @@ export function ShipmentFormModal({
               {/* Müştəri və İzləmə nömrəsi */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Müştəri {!isEditMode && <span className="text-rose-500">*</span>}
                   </label>
                   {isEditMode ? (
@@ -517,7 +584,7 @@ export function ShipmentFormModal({
                           ? `${initialShipment.customerCompanyName} (${initialShipment.customerFullName ?? ''})`
                           : `Müştəri #${initialShipment?.customerId ?? '—'}`
                       }
-                      className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-500"
+                      className="w-full cursor-not-allowed rounded border border-slate-200 dark:border-[#1F2937] bg-slate-50 dark:bg-[#0B1120] px-3.5 py-2 text-sm text-slate-500 dark:text-slate-400"
                     />
                   ) : (
                     <>
@@ -540,12 +607,12 @@ export function ShipmentFormModal({
                         ))}
                       </select>
                       {!customersLoading && customers.length === 0 && (
-                        <p className="mt-1 text-xs text-amber-700">
+                        <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                           Hələ müştəri yaradılmayıb. Yük yaratmaq üçün əvvəlcə müştəri əlavə olunmalıdır.
                         </p>
                       )}
                       {fieldErrors.customerId && (
-                        <p className="mt-1 text-xs font-medium text-rose-600">
+                        <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                           {fieldErrors.customerId}
                         </p>
                       )}
@@ -554,7 +621,7 @@ export function ShipmentFormModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     İzləmə nömrəsi{' '}
                     {!isEditMode && (
                       <span className="font-normal text-slate-400">(boş qalsa avtomatik yaranır)</span>
@@ -576,7 +643,7 @@ export function ShipmentFormModal({
                     }
                   />
                   {fieldErrors.trackingNumber && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.trackingNumber}
                     </p>
                   )}
@@ -586,7 +653,7 @@ export function ShipmentFormModal({
               {/* Çıxış və Təyinat */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Çıxış ünvanı (Origin) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -600,12 +667,12 @@ export function ShipmentFormModal({
                     className={inputCls('origin')}
                   />
                   {fieldErrors.origin && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.origin}</p>
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.origin}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Təyinat ünvanı (Destination) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -619,7 +686,7 @@ export function ShipmentFormModal({
                     className={inputCls('destination')}
                   />
                   {fieldErrors.destination && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.destination}
                     </p>
                   )}
@@ -629,7 +696,7 @@ export function ShipmentFormModal({
               {/* Çəki, Prioritet, Növ */}
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Çəki (kq) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -645,12 +712,12 @@ export function ShipmentFormModal({
                     className={inputCls('weight')}
                   />
                   {fieldErrors.weight && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.weight}</p>
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.weight}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Prioritet
                   </label>
                   <select
@@ -667,7 +734,7 @@ export function ShipmentFormModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Sifariş növü
                   </label>
                   <select
@@ -685,10 +752,10 @@ export function ShipmentFormModal({
               </div>
 
               {/* SAP TM: Çoxölçülü Həcm, Palet və Xüsusi Yük Tələbləri */}
-              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+              <div className="space-y-3 rounded border border-slate-200 dark:border-[#1F2937] bg-slate-50/60 dark:bg-[#0F172A] p-3.5">
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Həcm (m³) <span className="font-normal text-slate-400">(opsional)</span>
                     </label>
                     <input
@@ -704,14 +771,14 @@ export function ShipmentFormModal({
                       className={inputCls('volumeM3')}
                     />
                     {fieldErrors.volumeM3 && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
+                      <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldErrors.volumeM3}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Palet sayı (Avropalet){' '}
                       <span className="font-normal text-slate-400">(opsional)</span>
                     </label>
@@ -728,7 +795,7 @@ export function ShipmentFormModal({
                       className={inputCls('palletCount')}
                     />
                     {fieldErrors.palletCount && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
+                      <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldErrors.palletCount}
                       </p>
                     )}
@@ -736,44 +803,116 @@ export function ShipmentFormModal({
                 </div>
 
                 <div className="grid gap-2.5 sm:grid-cols-3">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50/50">
+                  <label className="flex cursor-pointer items-center gap-2 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:border-cyan-300 hover:bg-cyan-50/50">
                     <input
                       type="checkbox"
                       checked={requiresRefrigeration}
                       onChange={(e) => setRequiresRefrigeration(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                      className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-cyan-600"
                     />
                     <Snowflake className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
                     <span>Soyuducu (Reefer)</span>
                   </label>
 
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-orange-300 hover:bg-orange-50/50">
+                  <label className="flex cursor-pointer items-center gap-2 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:border-orange-300 hover:bg-orange-50/50">
                     <input
                       type="checkbox"
                       checked={isHazmat}
                       onChange={(e) => setIsHazmat(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-orange-600"
+                      className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-orange-600"
                     />
                     <Flame className="h-3.5 w-3.5 shrink-0 text-orange-600" />
                     <span>Təhlükəli yük (ADR)</span>
                   </label>
 
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+                  <label className="flex cursor-pointer items-center gap-2 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:border-emerald-300 hover:bg-emerald-50/50">
                     <input
                       type="checkbox"
                       checked={isFoodGrade}
                       onChange={(e) => setIsFoodGrade(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                      className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400"
                     />
-                    <Leaf className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <Leaf className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <span>Qida məhsulu</span>
                   </label>
                 </div>
               </div>
 
-              {/* Xəritə ilə Konum Seçimi + Opsional Əllə Koordinatlar */}
+              {/* Çıxış nöqtəsi rejimi: Mərkəzi Anbar vs Xüsusi Yükləmə Nöqtəsi (Point-to-Point) */}
+              <div className="space-y-2.5 rounded border border-slate-200 bg-slate-50/70 p-3 dark:border-[#1F2937] dark:bg-[#0F172A]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800 select-none dark:text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={useWarehouseOrigin}
+                      onChange={(e) => {
+                        const checked = e.target.checked
+                        setUseWarehouseOrigin(checked)
+                        if (checked) {
+                          setOriginLatitude('')
+                          setOriginLongitude('')
+                          clearError('originLatitude')
+                        }
+                      }}
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-700"
+                    />
+                    <span>Çıxış nöqtəsi: Mərkəzi Anbar</span>
+                  </label>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {useWarehouseOrigin
+                      ? 'Məsafə və marşrut şirkət anbarından hesablanır'
+                      : 'Xəritədən fərqli yükləmə şəhəri (məs: Roma) seçin'}
+                  </span>
+                </div>
+
+                {!useWarehouseOrigin && (
+                  <LocationPickerMap
+                    latitude={
+                      originLatitude.trim() !== '' && !Number.isNaN(Number(originLatitude))
+                        ? Number(originLatitude)
+                        : null
+                    }
+                    longitude={
+                      originLongitude.trim() !== '' && !Number.isNaN(Number(originLongitude))
+                        ? Number(originLongitude)
+                        : null
+                    }
+                    pinColor="emerald"
+                    heightClass="h-52"
+                    showWarehouseReference={false}
+                    title="Xəritədən Yükləmə (Çıxış) nöqtəsini seçin"
+                    searchPlaceholder="Çıxış şəhərini axtar (məs: Roma, Vyana, Budapeşt) — Enter basın"
+                    onChange={(lat, lng) => {
+                      setOriginLatitude(String(lat))
+                      setOriginLongitude(String(lng))
+                      clearError('originLatitude')
+                    }}
+                    onClear={() => {
+                      setOriginLatitude('')
+                      setOriginLongitude('')
+                      clearError('originLatitude')
+                    }}
+                    onPlaceSelected={(placeName) => {
+                      const shortName = placeName.split(',').slice(0, 2).join(',').trim()
+                      if (shortName) {
+                        setOrigin(shortName)
+                        clearError('origin')
+                      }
+                    }}
+                  />
+                )}
+                {fieldErrors.originLatitude && (
+                  <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.originLatitude}
+                  </p>
+                )}
+              </div>
+
+              {/* Xəritə ilə Konum Seçimi (Təyinat) + Opsional Əllə Koordinatlar */}
               <div className="space-y-2.5">
                 <LocationPickerMap
+                  title="Xəritədən Boşaltma (Təyinat) nöqtəsini seçin"
+                  showWarehouseReference={useWarehouseOrigin}
                   latitude={
                     latitude.trim() !== '' && !Number.isNaN(Number(latitude))
                       ? Number(latitude)
@@ -810,7 +949,7 @@ export function ShipmentFormModal({
                 <button
                   type="button"
                   onClick={() => setShowManualCoords((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-slate-800"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 transition hover:text-slate-800"
                 >
                   <MapPin className="h-3.5 w-3.5" />
                   Koordinatları əllə daxil et / düzəlt (opsional)
@@ -822,9 +961,9 @@ export function ShipmentFormModal({
                 </button>
 
                 {(showManualCoords || fieldErrors.latitude || fieldErrors.longitude) && (
-                  <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2">
+                  <div className="grid gap-4 rounded border border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] p-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
                         <MapPin className="h-3.5 w-3.5 text-slate-400" />
                         Enlik (Latitude)
                       </label>
@@ -840,14 +979,14 @@ export function ShipmentFormModal({
                         className={inputCls('latitude')}
                       />
                       {fieldErrors.latitude && (
-                        <p className="mt-1 text-xs font-medium text-rose-600">
+                        <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                           {fieldErrors.latitude}
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
                         <MapPin className="h-3.5 w-3.5 text-slate-400" />
                         Uzunluq (Longitude)
                       </label>
@@ -863,7 +1002,7 @@ export function ShipmentFormModal({
                         className={inputCls('longitude')}
                       />
                       {fieldErrors.longitude && (
-                        <p className="mt-1 text-xs font-medium text-rose-600">
+                        <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                           {fieldErrors.longitude}
                         </p>
                       )}
@@ -876,7 +1015,7 @@ export function ShipmentFormModal({
               <div className="space-y-1.5">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Son çatdırılma tarixi və saatı
                     </label>
                     <input
@@ -890,14 +1029,14 @@ export function ShipmentFormModal({
                       className={inputCls('scheduledAt')}
                     />
                     {fieldErrors.scheduledAt && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
+                      <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldErrors.scheduledAt}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Vaxt aralığı (Başlanğıc)
                     </label>
                     <input
@@ -911,14 +1050,14 @@ export function ShipmentFormModal({
                       className={inputCls('timeWindowStart')}
                     />
                     {fieldErrors.timeWindowStart && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
+                      <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldErrors.timeWindowStart}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Vaxt aralığı (Son)
                     </label>
                     <input
@@ -932,13 +1071,13 @@ export function ShipmentFormModal({
                       className={inputCls('timeWindowEnd')}
                     />
                     {fieldErrors.timeWindowEnd && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
+                      <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldErrors.timeWindowEnd}
                       </p>
                     )}
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Boş qalarsa gecikmə hesablanmır. Təyin edildikdə gələcək tarix/saat olmalıdır.
                 </p>
               </div>
@@ -946,7 +1085,7 @@ export function ShipmentFormModal({
               {/* Gömrük bəyannaməsi (beynəlxalq olduqda) */}
               {isInternational && (
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     CMR / Gömrük bəyannamə nömrəsi{' '}
                     <span className="font-normal text-slate-400">(opsional)</span>
                   </label>
@@ -963,81 +1102,87 @@ export function ShipmentFormModal({
 
             {/* Sağ tərəf: Canlı Qiymət Təxmini Kartı */}
             <div className="lg:col-span-4">
-              <div className="sticky top-0 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+              <div className="sticky top-0 rounded-md border border-slate-200 dark:border-[#1F2937] bg-slate-50 dark:bg-[#0B1120] p-5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
                       <Calculator className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">Canlı Qiymət Təxmini</h3>
-                      <p className="text-[11px] text-slate-500">Şirkətin cari tarifləri ilə</p>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Canlı Qiymət Təxmini</h3>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Şirkətin cari tarifləri ilə</p>
                     </div>
                   </div>
-                  {estimateLoading && <Loader2 className="h-4 w-4 animate-spin text-blue-600" />}
+                  {estimateLoading && <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" />}
                 </div>
 
                 {estimateError ? (
-                  <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  <div className="mt-4 rounded border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/45 p-3 text-xs text-amber-800 dark:text-amber-300">
                     {estimateError}
                   </div>
                 ) : estimate ? (
                   <div className="mt-4 space-y-3">
-                    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
-                      <div className="flex items-center justify-between text-slate-500">
-                        <span>Çıxış anbarı</span>
-                        <span className="font-semibold text-slate-800">
-                          {estimate.warehouseName}
+                    <div className="rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3.5 py-2.5 text-xs">
+                      <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                        <span>
+                          {!useWarehouseOrigin && originLatitude.trim() && originLongitude.trim()
+                            ? 'Çıxış (Yükləmə)'
+                            : 'Çıxış anbarı'}
+                        </span>
+                        <span className="max-w-[160px] truncate font-semibold text-slate-800 dark:text-slate-200">
+                          {!useWarehouseOrigin && originLatitude.trim() && originLongitude.trim()
+                            ? origin.trim() || 'Xüsusi çıxış'
+                            : estimate.warehouseName}
                         </span>
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between text-slate-500">
+                      <div className="mt-1.5 flex items-center justify-between text-slate-500 dark:text-slate-400">
                         <span>Hesablanmış məsafə</span>
-                        <span className="font-semibold text-slate-900 tabular-nums">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                           {estimate.distanceKm.toFixed(2)} km
                         </span>
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between text-slate-500">
+                      <div className="mt-1.5 flex items-center justify-between text-slate-500 dark:text-slate-400">
                         <span>Tarif (1 km)</span>
-                        <span className="font-semibold text-slate-800 tabular-nums">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                           {formatMoney(estimate.appliedTariffPerKm, estimate.currency)}
                         </span>
                       </div>
                     </div>
 
-                    <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
-                      <div className="flex items-center justify-between text-slate-600">
+                    <div className="space-y-2 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-3.5 text-xs">
+                      <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                         <span>Daşıma haqqı</span>
-                        <span className="font-semibold text-slate-900 tabular-nums">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                           {formatMoney(estimate.freightCost, estimate.currency)}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-slate-600">
+                      <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                         <span>Yanacaq əlavəsi</span>
-                        <span className="font-semibold text-slate-900 tabular-nums">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                           {formatMoney(estimate.fuelSurcharge, estimate.currency)}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-slate-600">
+                      <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                         <span>Beynəlxalq sabit rüsum</span>
-                        <span className="font-semibold text-slate-900 tabular-nums">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                           {formatMoney(estimate.internationalFee, estimate.currency)}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-sm font-bold text-slate-900">
+                      <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-2.5 text-sm font-bold text-slate-900 dark:text-slate-100">
                         <span>Yekun qiymət</span>
-                        <span className="text-blue-700 tabular-nums">
+                        <span className="text-blue-700 dark:text-blue-400 tabular-nums">
                           {formatMoney(estimate.totalCost, estimate.currency)}
                         </span>
                       </div>
                     </div>
 
-                    <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                    <p className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-blue-500" />
                       Koordinat, daşıma növü və ya prioritet dəyişdikdə avtomatik yenilənir.
                     </p>
                   </div>
                 ) : (
-                  <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
+                  <div className="mt-4 rounded border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] p-4 text-center text-xs text-slate-500 dark:text-slate-400">
                     Qiymət hesablanır...
                   </div>
                 )}
@@ -1046,19 +1191,19 @@ export function ShipmentFormModal({
           </div>
 
           {/* Alt düymələr */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 dark:border-[#1F2937] bg-slate-50 dark:bg-[#0B1120] px-6 py-4">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+              className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               Ləğv et
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
             >
               {submitting ? (
                 <>

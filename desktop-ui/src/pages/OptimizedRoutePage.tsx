@@ -1,8 +1,8 @@
 import {
   AlertTriangle,
+  CheckCircle2,
   Clock,
   Coffee,
-  Crosshair,
   ExternalLink,
   Gauge,
   Loader2,
@@ -23,6 +23,14 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
+  getSimulatorStatus,
+  pauseSimulator,
+  resetSimulator,
+  resumeSimulator,
+  startSimulator,
+} from '../api/demoSimulatorApi'
+import type { SimulatorState, SimulatorStatusResponse } from '../api/demoSimulatorApi'
+import {
   getDriverLiveLocationsApi,
   getDriverOptimizedRouteApi,
   getDriversApi,
@@ -31,6 +39,7 @@ import {
 } from '../api/driversApi'
 import { parseApiError } from '../api/errors'
 import type { ParsedApiError } from '../api/errors'
+import { completeDeliveryApi } from '../api/shipmentsApi'
 import { endMyRestApi, getMyTachographStatusApi } from '../api/tachographApi'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { OptimizedRouteMap } from '../components/OptimizedRouteMap'
@@ -38,6 +47,7 @@ import type { OsrmMetrics } from '../components/OptimizedRouteMap'
 import { getDefaultRouteForRole, useAuth } from '../context/AuthContext'
 import type {
   DriverLiveLocation,
+  DriverLocationStatus,
   DriverResponse,
   OptimizedRouteResponse,
 } from '../types/api'
@@ -76,6 +86,52 @@ function buildFallbackDemoLoop(centerLat: number, centerLng: number): Array<[num
   return points
 }
 
+function buildStopTopologyKey(route: OptimizedRouteResponse | null): string {
+  if (!route) return ''
+  const stopsSig = route.stops
+    .map((s) => `${s.stopOrder}:${s.shipmentId}:${s.stopType ?? ''}:${s.latitude}:${s.longitude}`)
+    .join('|')
+  return `${route.driverId}:${route.totalStops}:${stopsSig}`
+}
+
+function buildStopStatusKey(route: OptimizedRouteResponse | null): string {
+  if (!route) return ''
+  return route.stops.map((s) => `${s.shipmentId}:${s.status}`).join('|')
+}
+
+function toLiveLocationFromSimulator(
+  sim: SimulatorStatusResponse,
+  route: OptimizedRouteResponse | null,
+): DriverLiveLocation | null {
+  if (sim.currentLatitude == null || sim.currentLongitude == null) {
+    return null
+  }
+  let secondsSince: number | null = null
+  let status: DriverLocationStatus = 'ONLINE'
+  if (sim.lastLocationUpdatedAt) {
+    const updatedMs = new Date(sim.lastLocationUpdatedAt).getTime()
+    if (!Number.isNaN(updatedMs)) {
+      secondsSince = Math.max(0, Math.floor((Date.now() - updatedMs) / 1000))
+      status = secondsSince <= 120 ? 'ONLINE' : 'STALE'
+    }
+  } else {
+    status = 'STALE'
+  }
+  return {
+    driverId: sim.driverId,
+    driverFullName: route?.driverFullName ?? 'Sürücü',
+    vehiclePlate: route?.vehiclePlate ?? '',
+    isResting: sim.driverResting,
+    resting: sim.driverResting,
+    currentLatitude: sim.currentLatitude,
+    currentLongitude: sim.currentLongitude,
+    currentSpeedKmh: sim.currentSpeedKmh,
+    lastLocationUpdatedAt: sim.lastLocationUpdatedAt,
+    secondsSinceLastUpdate: secondsSince,
+    status,
+  }
+}
+
 export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
   const { role, getStatusLabel } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -94,6 +150,9 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
   })
 
   const [routeData, setRouteData] = useState<OptimizedRouteResponse | null>(null)
+  const routeDataRef = useRef<OptimizedRouteResponse | null>(null)
+  routeDataRef.current = routeData
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<ParsedApiError | null>(null)
   const [selectedStopId, setSelectedStopId] = useState<number | null>(null)
@@ -104,11 +163,11 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
     loading: false,
   })
 
-  // Canlı GPS izləmə və auto-follow
+  // Canlı GPS izləmə və auto-follow (xəritənin sağ aşağı künc ikonu ilə idarə olunur)
   const [liveLocation, setLiveLocation] = useState<DriverLiveLocation | null>(null)
   const [autoFollow, setAutoFollow] = useState(false)
 
-  // Sürücü: Real GPS paylaşımı və OSRM Marşrut Simulyatoru
+  // Sürücü: Real GPS paylaşımı
   const [routePath, setRoutePath] = useState<Array<[number, number]>>([])
   const [gpsActive, setGpsActive] = useState(false)
   const [gpsError, setGpsError] = useState<string | null>(null)
@@ -116,44 +175,37 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
   const watchIdRef = useRef<number | null>(null)
   const lastGpsSentAtRef = useRef<number>(0)
 
-  const [simState, setSimState] = useState<'idle' | 'running' | 'paused'>('idle')
-  const simStateRef = useRef<'idle' | 'running' | 'paused'>('idle')
-  const [simIndex, setSimIndex] = useState(0)
-  const simIndexRef = useRef(0)
-  const simIntervalRef = useRef<number | null>(null)
-  const [autoPausedByRest, setAutoPausedByRest] = useState(false)
-  const autoPausedByRestRef = useRef(false)
-  const lastRouteSignatureRef = useRef<string | null>(null)
+  // Backend Demo Simulyator vəziyyəti (server yaddaşında işləyir, tab bağlansa belə dayanmır)
+  const [simulatorAvailable, setSimulatorAvailable] = useState<boolean | null>(null)
+  const [simStatus, setSimStatus] = useState<SimulatorStatusResponse | null>(null)
+  const [simActionBusy, setSimActionBusy] = useState(false)
+  const [completingShipmentId, setCompletingShipmentId] = useState<number | null>(null)
+  const prevSimStateRef = useRef<SimulatorState | null>(null)
 
-  // AETR İstirahət statusu (həm sürücü kilidi, həm də admin xəritə statusu üçün)
+  // AETR İstirahət statusu
   const [driverResting, setDriverResting] = useState(false)
   const prevDriverRestingRef = useRef<boolean | null>(null)
   const [endingRest, setEndingRest] = useState(false)
   const lastAdminRestingRef = useRef<boolean | null>(null)
-  const pauseMovementForRestRef = useRef<() => void>(() => {})
-  const autoResumeSimRef = useRef<() => void>(() => {})
 
-  const updateSimState = useCallback((next: 'idle' | 'running' | 'paused') => {
-    simStateRef.current = next
-    setSimState(next)
-  }, [])
-
-  const updateAutoPausedByRest = useCallback((next: boolean) => {
-    autoPausedByRestRef.current = next
-    setAutoPausedByRest(next)
-  }, [])
+  const effectiveStartPoint = useMemo(() => {
+    const lat = routeData?.startLatitude ?? routeData?.startWarehouse?.latitude
+    const lng = routeData?.startLongitude ?? routeData?.startWarehouse?.longitude
+    const name = routeData?.startPointName ?? routeData?.startWarehouse?.name
+    if (typeof lat === 'number' && typeof lng === 'number') {
+      return { name: name || 'Başlanğıc', latitude: lat, longitude: lng }
+    }
+    return routeData?.startWarehouse ?? null
+  }, [routeData])
 
   const simulatorPath = useMemo<Array<[number, number]>>(() => {
     if (routePath.length >= 2) {
       return routePath
     }
-    const baseLat = routeData?.startWarehouse?.latitude ?? 40.4093
-    const baseLng = routeData?.startWarehouse?.longitude ?? 49.8671
+    const baseLat = effectiveStartPoint?.latitude ?? 40.4093
+    const baseLng = effectiveStartPoint?.longitude ?? 49.8671
     return buildFallbackDemoLoop(baseLat, baseLng)
-  }, [routePath, routeData?.startWarehouse])
-
-  const simulatorPathRef = useRef<Array<[number, number]>>(simulatorPath)
-  simulatorPathRef.current = simulatorPath
+  }, [routePath, effectiveStartPoint])
 
   // Admin / Dispetçer üçün sürücü siyahısını çək
   useEffect(() => {
@@ -182,6 +234,15 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
     }
   }, [isDriverMode, canAccess])
 
+  // Sürücü: Real GPS paylaşımını təmiz dayandır
+  const stopRealGps = useCallback(() => {
+    if (watchIdRef.current !== null && 'geolocation' in navigator) {
+      navigator.geolocation.clearWatch(watchIdRef.current)
+      watchIdRef.current = null
+    }
+    setGpsActive(false)
+  }, [])
+
   const loadRoute = useCallback(async () => {
     if (!canAccess) {
       setLoading(false)
@@ -202,28 +263,12 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
         : await getDriverOptimizedRouteApi(selectedDriverId!)
       setRouteData(data)
 
-      // Yalnız marşrutun dayanacaqları həqiqətən dəyişdikdə simIndex-i 0-a sıfırla
-      const nextSignature = data.stops
-        .map((s) => `${s.shipmentId}:${s.latitude}:${s.longitude}`)
-        .join('|')
-      if (
-        lastRouteSignatureRef.current !== null &&
-        lastRouteSignatureRef.current !== nextSignature
-      ) {
-        simIndexRef.current = 0
-        setSimIndex(0)
-      }
-      lastRouteSignatureRef.current = nextSignature
-
       if (isDriverMode) {
         const resting = Boolean(data.resting)
-        const wasResting = prevDriverRestingRef.current
         prevDriverRestingRef.current = resting
         setDriverResting(resting)
         if (resting) {
-          pauseMovementForRestRef.current()
-        } else if (wasResting === true && autoPausedByRestRef.current) {
-          autoResumeSimRef.current()
+          stopRealGps()
         }
       } else {
         lastAdminRestingRef.current = Boolean(data.resting)
@@ -234,254 +279,170 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
     } finally {
       setLoading(false)
     }
+  }, [canAccess, isDriverMode, selectedDriverId, stopRealGps])
+
+  const refreshRouteSilently = useCallback(async () => {
+    if (!canAccess) return
+    if (!isDriverMode && !selectedDriverId) return
+    try {
+      const data = isDriverMode
+        ? await getMyOptimizedRouteApi()
+        : await getDriverOptimizedRouteApi(selectedDriverId!)
+      const prev = routeDataRef.current
+      if (!prev || buildStopTopologyKey(prev) !== buildStopTopologyKey(data)) {
+        // Yük çatdırıldı / dayanacaq sayı və ya ardıcıllığı dəyişdi -> marşrutu 1 dəfə yenidən çək (Cari Mövqe -> növbəti ünvan)
+        setRouteData(data)
+        return
+      }
+      if (buildStopStatusKey(prev) !== buildStopStatusKey(data) || prev.resting !== data.resting) {
+        // Yalnız status və ya resting yeniləndi -> startLatitude/startLongitude dəyişmədən (OSRM-i spam etmədən) statusları yenilə
+        const nextStatusById = new Map(data.stops.map((s) => [s.shipmentId, s]))
+        setRouteData((curr) => {
+          if (!curr) return data
+          return {
+            ...curr,
+            resting: data.resting,
+            stops: curr.stops.map((stop) => {
+              const updated = nextStatusById.get(stop.shipmentId)
+              if (!updated) return stop
+              return {
+                ...stop,
+                status: updated.status,
+                statusDisplayName: updated.statusDisplayName,
+              }
+            }),
+          }
+        })
+      }
+    } catch {
+      // Arxa plan marşrut yenilənməsi xətası əsas ekranı pozmasın
+    }
   }, [canAccess, isDriverMode, selectedDriverId])
 
   useEffect(() => {
     void loadRoute()
   }, [loadRoute])
 
-  // Admin / Dispetçer: seçilmiş sürücünün canlı konumunu hər 5 saniyədən bir polling et (tab gizlənəndə dayanır)
+  // Yalnız DRIVER rejimində backend simulyator statusunu sorğula (Admin/Dispetçer heç vaxt çağırış etmir)
+  const syncSimulatorStatus = useCallback(async () => {
+    if (!canAccess || !isDriverMode) return
+
+    try {
+      const st = await getSimulatorStatus()
+      if (!st.enabled) {
+        setSimulatorAvailable(false)
+        setSimStatus(null)
+        return
+      }
+      const prevState = prevSimStateRef.current
+      prevSimStateRef.current = st.state
+
+      setSimulatorAvailable(true)
+      setSimStatus(st)
+
+      // PAUSED_AT_STOP -> RUNNING / COMPLETED keçidində (məs. çatdırılma başqa tab-da təsdiqlənəndə) marşrut xəttini 1 dəfə yenilə
+      if (prevState === 'PAUSED_AT_STOP' && (st.state === 'RUNNING' || st.state === 'COMPLETED')) {
+        void loadRoute()
+      }
+
+      const resting = Boolean(st.driverResting)
+      const wasResting = prevDriverRestingRef.current
+      prevDriverRestingRef.current = resting
+      setDriverResting(resting)
+      if (resting) {
+        stopRealGps()
+      } else if (wasResting === true) {
+        setGpsError(null)
+        void loadRoute()
+      }
+
+      const derivedLoc = toLiveLocationFromSimulator(st, routeDataRef.current)
+      if (derivedLoc) {
+        setLiveLocation(derivedLoc)
+      }
+    } catch (err) {
+      const parsed = parseApiError(err)
+      if (parsed.status === 404 || parsed.status === 403) {
+        setSimulatorAvailable(false)
+        setSimStatus(null)
+      }
+      // Digər arxa plan sorğu xətaları əsas ekranı pozmasın
+    }
+  }, [canAccess, isDriverMode, stopRealGps, loadRoute])
+
+  // Yalnız DRIVER rejimində səhifə açılan kimi arxa plandakı backend simulyator statusunu oxu
   useEffect(() => {
-    if (isDriverMode || !canAccess || !selectedDriverId) {
-      if (!isDriverMode) setLiveLocation(null)
+    if (!canAccess || !isDriverMode) return
+    void syncSimulatorStatus()
+  }, [canAccess, isDriverMode, syncSimulatorStatus])
+
+  const isSimPollingFast =
+    isDriverMode &&
+    (simStatus?.state === 'RUNNING' ||
+      simStatus?.state === 'AUTO_PAUSED_BY_REST' ||
+      simStatus?.state === 'PAUSED_AT_STOP')
+
+  // Canlı UI polling:
+  // - DRIVER rejimində simulyasiya aktivdirsə hər 2 san (əks halda 5 san)
+  // - ADMIN/DISPATCHER rejimində yalnız /api/drivers/live-locations hər 5 san (simulyatora heç bir sorğu getmir)
+  // Tab gizlənəndə və ya başqa səhifəyə keçəndə YALNIZ UI polling dayanır — backend simulyatoru işləməyə davam edir!
+  useEffect(() => {
+    if (!canAccess) return
+    if (!isDriverMode && !selectedDriverId) {
+      setLiveLocation(null)
       return
     }
 
     let cancelled = false
     let intervalId: number | null = null
+    let pollTickCount = 0
+    const intervalMs = isSimPollingFast ? 2000 : 5000
 
-    const fetchLiveLocation = async () => {
+    const pollOnce = async () => {
       if (document.hidden || cancelled) return
-      try {
-        const list = await getDriverLiveLocationsApi(selectedDriverId)
-        if (!cancelled) {
-          const loc = list[0] ?? null
-          setLiveLocation(loc)
-          if (loc) {
-            const locResting = Boolean(loc.resting || loc.isResting)
-            setDrivers((prev) =>
-              prev.map((d) => (d.id === selectedDriverId ? { ...d, isResting: locResting } : d)),
-            )
-            if (lastAdminRestingRef.current !== null && lastAdminRestingRef.current !== locResting) {
-              lastAdminRestingRef.current = locResting
-              void loadRoute()
-            } else {
-              lastAdminRestingRef.current = locResting
+      pollTickCount += 1
+
+      if (!isDriverMode && selectedDriverId) {
+        try {
+          const list = await getDriverLiveLocationsApi(selectedDriverId)
+          if (!cancelled) {
+            const loc = list[0] ?? null
+            setLiveLocation(loc)
+            if (loc) {
+              const locResting = Boolean(loc.resting || loc.isResting)
+              setDrivers((prev) =>
+                prev.map((d) => (d.id === selectedDriverId ? { ...d, isResting: locResting } : d)),
+              )
+              if (
+                lastAdminRestingRef.current !== null &&
+                lastAdminRestingRef.current !== locResting
+              ) {
+                lastAdminRestingRef.current = locResting
+                void refreshRouteSilently()
+              } else {
+                lastAdminRestingRef.current = locResting
+                if (pollTickCount % 2 === 0) {
+                  void refreshRouteSilently()
+                }
+              }
             }
           }
+        } catch {
+          // Arxa plan polling xətası əsas ekranı pozmasın
         }
-      } catch {
-        // Arxa plan polling xətası əsas ekranı pozmasın
-      }
-    }
-
-    const startPolling = () => {
-      if (intervalId !== null) return
-      intervalId = window.setInterval(() => {
-        void fetchLiveLocation()
-      }, 5000)
-    }
-
-    const stopPolling = () => {
-      if (intervalId !== null) {
-        window.clearInterval(intervalId)
-        intervalId = null
-      }
-    }
-
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        stopPolling()
-      } else {
-        void fetchLiveLocation()
-        startPolling()
-      }
-    }
-
-    if (!document.hidden) {
-      void fetchLiveLocation()
-      startPolling()
-    }
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      cancelled = true
-      stopPolling()
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [isDriverMode, canAccess, selectedDriverId, loadRoute])
-
-  // Sürücü: Real GPS və Simulyatorun təmiz dayandırılması
-  const stopRealGps = useCallback(() => {
-    if (watchIdRef.current !== null && 'geolocation' in navigator) {
-      navigator.geolocation.clearWatch(watchIdRef.current)
-      watchIdRef.current = null
-    }
-    setGpsActive(false)
-  }, [])
-
-  const clearSimulatorInterval = useCallback(() => {
-    if (simIntervalRef.current !== null) {
-      window.clearInterval(simIntervalRef.current)
-      simIntervalRef.current = null
-    }
-  }, [])
-
-  const pauseMovementForRest = useCallback(
-    (message?: string, rollbackLastSimStep = false) => {
-      const wasSimRunning =
-        simStateRef.current === 'running' || simIntervalRef.current !== null
-      clearSimulatorInterval()
-      stopRealGps()
-      setDriverResting(true)
-      prevDriverRestingRef.current = true
-
-      if (wasSimRunning) {
-        if (rollbackLastSimStep && simIndexRef.current > 0) {
-          simIndexRef.current -= 1
-          setSimIndex(simIndexRef.current)
-        }
-        updateSimState('paused')
-        updateAutoPausedByRest(true)
-        const totalPts = simulatorPathRef.current.length
-        const currentPt = Math.min(simIndexRef.current, totalPts)
-        setGpsInfo(
-          `İstirahət səbəbilə fasilədədir (Nöqtə ${currentPt} / ${totalPts}) — istirahət bitəndə avtomatik davam edəcək.`,
-        )
-      } else {
-        setGpsInfo(null)
-      }
-
-      if (message) {
-        setGpsError(message)
-      }
-    },
-    [clearSimulatorInterval, stopRealGps, updateSimState, updateAutoPausedByRest],
-  )
-
-  const sendLocationUpdate = useCallback(
-    async (lat: number, lng: number, speedKmh: number, fromSimulator = false) => {
-      try {
-        const updated = await updateMyLocationApi({
-          latitude: Number(lat.toFixed(6)),
-          longitude: Number(lng.toFixed(6)),
-          speedKmh: Math.max(0, Number(speedKmh.toFixed(1))),
-        })
-        setLiveLocation(updated)
-        setGpsError(null)
-        if (updated.resting || updated.isResting) {
-          pauseMovementForRest(undefined, fromSimulator)
-        }
-      } catch (err) {
-        const parsed = parseApiError(err)
-        if (parsed.status === 409) {
-          pauseMovementForRest(
-            parsed.message ||
-              'Sürücü hazırda AETR istirahət rejimindədir. Hərəkətə davam etmək üçün əvvəlcə istirahəti bitirin.',
-            fromSimulator,
-          )
-        } else {
-          setGpsError(parsed.message || 'Konum serverə göndərilə bilmədi.')
-        }
-      }
-    },
-    [pauseMovementForRest],
-  )
-
-  const stepSimulatorOnce = useCallback(() => {
-    const path = simulatorPathRef.current
-    if (path.length === 0) return
-
-    const idx = simIndexRef.current
-    if (idx >= path.length) {
-      clearSimulatorInterval()
-      updateSimState('idle')
-      updateAutoPausedByRest(false)
-      setGpsInfo('Simulyasiya marşrutun son nöqtəsinə çatdı!')
-      return
-    }
-
-    const [lat, lng] = path[idx]
-    const speedKmh = 45 + ((idx * 5) % 16) // 45–60 km/saat arası real sürət
-    void sendLocationUpdate(lat, lng, speedKmh, true)
-
-    const nextIdx = idx + 1
-    simIndexRef.current = nextIdx
-    setSimIndex(nextIdx)
-
-    if (nextIdx >= path.length) {
-      clearSimulatorInterval()
-      updateSimState('idle')
-      updateAutoPausedByRest(false)
-      setGpsInfo('Simulyasiya son dayanacağa çatdı!')
-    }
-  }, [clearSimulatorInterval, sendLocationUpdate, updateSimState, updateAutoPausedByRest])
-
-  const startSimulatorEngine = useCallback(
-    (bypassRestCheck = false, autoResumed = false) => {
-      if (!bypassRestCheck && driverResting) return
-      // Real GPS aktivdirsə dayandır
-      stopRealGps()
-      setGpsError(null)
-
-      const path = simulatorPathRef.current
-      if (path.length === 0) {
-        setGpsError('Simulyasiya üçün marşrut nöqtələri tapılmadı.')
         return
       }
 
-      if (simIndexRef.current >= path.length) {
-        simIndexRef.current = 0
-        setSimIndex(0)
+      // DRIVER rejimi
+      if (simulatorAvailable !== false) {
+        await syncSimulatorStatus()
+        if (pollTickCount % 3 === 0) {
+          void refreshRouteSilently()
+        }
+        return
       }
 
-      updateAutoPausedByRest(false)
-      updateSimState('running')
-      setGpsInfo(
-        autoResumed
-          ? `İstirahət bitdi — simulyator qaldığı nöqtədən (${Math.min(simIndexRef.current + 1, path.length)} / ${path.length}) avtomatik davam edir.`
-          : routePath.length >= 2
-            ? 'Marşrut simulyatoru aktivdir (real OSRM / yol nöqtələri üzrə, hər 2 san).'
-            : 'Demo dövrə simulyatoru aktivdir (anbar ətrafında, hər 2 san).',
-      )
-
-      stepSimulatorOnce()
-      clearSimulatorInterval()
-      simIntervalRef.current = window.setInterval(() => {
-        stepSimulatorOnce()
-      }, 2000)
-    },
-    [
-      driverResting,
-      stopRealGps,
-      updateAutoPausedByRest,
-      updateSimState,
-      routePath.length,
-      stepSimulatorOnce,
-      clearSimulatorInterval,
-    ],
-  )
-
-  // Ref-ləri loadRoute daxilində təhlükəsiz istifadə üçün sinxronlaşdır
-  useEffect(() => {
-    pauseMovementForRestRef.current = () => {
-      pauseMovementForRest()
-    }
-    autoResumeSimRef.current = () => {
-      updateAutoPausedByRest(false)
-      startSimulatorEngine(true, true)
-    }
-  }, [pauseMovementForRest, updateAutoPausedByRest, startSimulatorEngine])
-
-  // Sürücü rejimi: Yüngül AETR istirahət statusu polling-i (Admin istirahət başladarsa fasiləyə alsın, bitirərsə qaldığı yerdən davam etdirsin)
-  useEffect(() => {
-    if (!isDriverMode || !canAccess) return
-
-    let cancelled = false
-    let intervalId: number | null = null
-
-    const checkMyRestStatus = async () => {
-      if (document.hidden || cancelled) return
+      // Simulyator deaktivdirsə sürücünün AETR istirahət statusunu yoxla
       try {
         const st = await getMyTachographStatusApi()
         if (cancelled) return
@@ -489,18 +450,11 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
         const wasResting = prevDriverRestingRef.current
         prevDriverRestingRef.current = resting
         setDriverResting(resting)
-
         if (resting) {
-          pauseMovementForRest()
+          stopRealGps()
         } else if (wasResting === true) {
-          // Admin paneldən istirahət bitirildi -> marşrutu yenilə və əgər avtomatik fasilədə idisə davam etdir
           setGpsError(null)
-          if (autoPausedByRestRef.current) {
-            updateAutoPausedByRest(false)
-            startSimulatorEngine(true, true)
-          } else {
-            setGpsInfo('İstirahət bitirildi. Sürüş, GPS paylaşımı və simulyator yenidən aktivdir.')
-          }
+          setGpsInfo('İstirahət bitirildi. Sürüş və canlı GPS paylaşımı yenidən aktivdir.')
           void loadRoute()
         }
       } catch {
@@ -511,8 +465,8 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
     const startPolling = () => {
       if (intervalId !== null) return
       intervalId = window.setInterval(() => {
-        void checkMyRestStatus()
-      }, 5000)
+        void pollOnce()
+      }, intervalMs)
     }
 
     const stopPolling = () => {
@@ -526,13 +480,15 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
       if (document.hidden) {
         stopPolling()
       } else {
-        void checkMyRestStatus()
+        void pollOnce()
         startPolling()
       }
     }
 
     if (!document.hidden) {
-      void checkMyRestStatus()
+      if (!isDriverMode) {
+        void pollOnce()
+      }
       startPolling()
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
@@ -543,27 +499,59 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [
-    isDriverMode,
     canAccess,
-    pauseMovementForRest,
-    updateAutoPausedByRest,
-    startSimulatorEngine,
+    isDriverMode,
+    selectedDriverId,
+    isSimPollingFast,
+    simulatorAvailable,
+    syncSimulatorStatus,
+    refreshRouteSilently,
     loadRoute,
+    stopRealGps,
   ])
 
-  // Səhifədən çıxanda GPS və simulyatoru təmiz dayandır
+  // Səhifədən çıxanda YALNIZ real brauzer GPS izləməsini dayandır (backend simulyatorunu DAYANDIRMA!)
   useEffect(() => {
     return () => {
       if (watchIdRef.current !== null && 'geolocation' in navigator) {
         navigator.geolocation.clearWatch(watchIdRef.current)
         watchIdRef.current = null
       }
-      if (simIntervalRef.current !== null) {
-        window.clearInterval(simIntervalRef.current)
-        simIntervalRef.current = null
-      }
     }
   }, [])
+
+  const sendRealLocationUpdate = useCallback(
+    async (lat: number, lng: number, speedKmh: number) => {
+      try {
+        const updated = await updateMyLocationApi({
+          latitude: Number(lat.toFixed(6)),
+          longitude: Number(lng.toFixed(6)),
+          speedKmh: Math.max(0, Number(speedKmh.toFixed(1))),
+        })
+        setLiveLocation(updated)
+        setGpsError(null)
+        if (updated.resting || updated.isResting) {
+          stopRealGps()
+          setDriverResting(true)
+          prevDriverRestingRef.current = true
+        }
+      } catch (err) {
+        const parsed = parseApiError(err)
+        if (parsed.status === 409) {
+          stopRealGps()
+          setDriverResting(true)
+          prevDriverRestingRef.current = true
+          setGpsError(
+            parsed.message ||
+              'Sürücü hazırda AETR istirahət rejimindədir. Hərəkətə davam etmək üçün əvvəlcə istirahəti bitirin.',
+          )
+        } else {
+          setGpsError(parsed.message || 'Konum serverə göndərilə bilmədi.')
+        }
+      }
+    },
+    [stopRealGps],
+  )
 
   const handleEndMyRest = async () => {
     setEndingRest(true)
@@ -572,14 +560,14 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
       await endMyRestApi()
       setDriverResting(false)
       prevDriverRestingRef.current = false
-      const shouldAutoResume = autoPausedByRestRef.current
-      if (shouldAutoResume) {
-        updateAutoPausedByRest(false)
-        startSimulatorEngine(true, true)
+      if (simStatus?.state === 'AUTO_PAUSED_BY_REST') {
+        setGpsInfo(
+          'İstirahət bitirildi — backend simulyatoru qaldığı nöqtədən avtomatik davam edəcək.',
+        )
       } else {
         setGpsInfo('İstirahət bitirildi. Sürüş, GPS paylaşımı və simulyator yenidən aktivdir.')
       }
-      await loadRoute()
+      await Promise.all([loadRoute(), syncSimulatorStatus()])
     } catch (err) {
       setGpsError(parseApiError(err).message)
     } finally {
@@ -595,10 +583,6 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
       return
     }
 
-    // Simulyator işləyirsə dayandır
-    clearSimulatorInterval()
-    updateSimState('idle')
-    updateAutoPausedByRest(false)
     setGpsError(null)
     setGpsInfo(null)
 
@@ -624,7 +608,7 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
             ? speedMs * 3.6
             : 0
         setGpsInfo('Real GPS aktivdir — konum hər ~5 saniyədən bir paylaşılır.')
-        void sendLocationUpdate(position.coords.latitude, position.coords.longitude, speedKmh)
+        void sendRealLocationUpdate(position.coords.latitude, position.coords.longitude, speedKmh)
       },
       (geoErr) => {
         if (geoErr.code === geoErr.PERMISSION_DENIED) {
@@ -648,47 +632,128 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
     )
   }
 
-  const handleStartSimulator = () => {
-    startSimulatorEngine(false, false)
+  // Yalnız DRIVER üçün Backend Demo Simulyator əməliyyatları
+  const handleStartOrResumeSimulator = async () => {
+    if (!isDriverMode || simActionBusy) return
+    stopRealGps()
+    setSimActionBusy(true)
+    setGpsError(null)
+
+    try {
+      // Yalnız aralıq PICKUP dayanacaqlarını qısa pauza üçün göndər; DELIVERY dayanacaqları PAUSED_AT_STOP ilə gözləyir
+      const pickupStopCoords = (routeDataRef.current?.stops ?? [])
+        .filter(
+          (s) =>
+            s.stopType === 'PICKUP' &&
+            typeof s.latitude === 'number' &&
+            typeof s.longitude === 'number',
+        )
+        .map((s) => ({ lat: s.latitude, lng: s.longitude }))
+      const isResuming = simStatus?.state === 'PAUSED' || simStatus?.state === 'PAUSED_AT_STOP'
+      const nextStatus = isResuming
+        ? await resumeSimulator()
+        : await startSimulator({
+            points: simulatorPath.map(([lat, lng]) => ({ lat, lng })),
+            stopPoints: pickupStopCoords,
+          })
+      prevSimStateRef.current = nextStatus.state
+      setSimStatus(nextStatus)
+      setSimulatorAvailable(true)
+      setGpsInfo(
+        isResuming
+          ? 'Simulyasiya növbəti dayanacağa davam etdirildi.'
+          : routePath.length >= 2
+            ? 'Backend marşrut simulyatoru işləyir (OSRM / yol nöqtələri üzrə, başqa səhifəyə keçsəniz də davam edəcək).'
+            : 'Backend demo simulyatoru işləyir (anbar ətrafında, başqa səhifəyə keçsəniz də davam edəcək).',
+      )
+      const loc = toLiveLocationFromSimulator(nextStatus, routeDataRef.current)
+      if (loc) setLiveLocation(loc)
+    } catch (err) {
+      const parsed = parseApiError(err)
+      if (parsed.status === 404 || parsed.status === 403) {
+        setSimulatorAvailable(false)
+        setSimStatus(null)
+      } else {
+        setGpsError(parsed.message || 'Simulyator başladılarkən xəta baş verdi.')
+      }
+    } finally {
+      setSimActionBusy(false)
+    }
   }
 
-  const handlePauseSimulator = () => {
-    clearSimulatorInterval()
-    updateSimState('paused')
-    updateAutoPausedByRest(false)
-    setGpsInfo('Simulyasiya fasiləyə alındı.')
+  const handleQuickCompleteDelivery = async (shipmentId: number) => {
+    if (!isDriverMode || completingShipmentId !== null) return
+    setCompletingShipmentId(shipmentId)
+    setGpsError(null)
+    try {
+      await completeDeliveryApi(shipmentId, {})
+      setGpsInfo(
+        'Çatdırılma təsdiqləndi — marşrut cari mövqedən yeniləndi və simulyator növbəti dayanacağa davam edəcək.',
+      )
+      await Promise.all([loadRoute(), syncSimulatorStatus()])
+    } catch (err) {
+      setGpsError(parseApiError(err).message || 'Çatdırılma təsdiqlənərkən xəta baş verdi.')
+    } finally {
+      setCompletingShipmentId(null)
+    }
   }
 
-  const handleResetSimulator = () => {
-    clearSimulatorInterval()
-    updateSimState('idle')
-    updateAutoPausedByRest(false)
-    simIndexRef.current = 0
-    setSimIndex(0)
-    setGpsInfo('Simulyasiya başlanğıc nöqtəsinə sıfırlandı.')
+  const handlePauseSimulator = async () => {
+    if (!isDriverMode || simActionBusy) return
+    setSimActionBusy(true)
+    setGpsError(null)
+    try {
+      const nextStatus = await pauseSimulator()
+      prevSimStateRef.current = nextStatus.state
+      setSimStatus(nextStatus)
+      setGpsInfo('Simulyasiya fasiləyə alındı (manual fasilə).')
+    } catch (err) {
+      setGpsError(parseApiError(err).message)
+    } finally {
+      setSimActionBusy(false)
+    }
+  }
+
+  const handleResetSimulator = async () => {
+    if (!isDriverMode || simActionBusy) return
+    setSimActionBusy(true)
+    setGpsError(null)
+    try {
+      const nextStatus = await resetSimulator()
+      prevSimStateRef.current = nextStatus.state
+      setSimStatus(nextStatus)
+      setGpsInfo('Simulyasiya sıfırlandı.')
+    } catch (err) {
+      setGpsError(parseApiError(err).message)
+    } finally {
+      setSimActionBusy(false)
+    }
   }
 
   const handleDriverChange = (newId: number) => {
     setSelectedDriverId(newId)
     setLiveLocation(null)
+    setSimStatus(null)
+    setGpsError(null)
+    setGpsInfo(null)
     setSearchParams({ driverId: String(newId) }, { replace: true })
   }
 
   if (!canAccess) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <ShieldAlert className="h-6 w-6" />
+        <div className="max-w-md rounded-md border border-slate-200 bg-white p-6 text-center dark:border-[#1F2937] dark:bg-[#111827]">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+            <ShieldAlert className="h-5 w-5" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-3 text-base font-bold text-slate-900 dark:text-slate-100">
             {isDriverMode
               ? 'Bu səhifə yalnız Sürücü hesabı üçündür'
               : 'Bu bölmə yalnız Admin və Dispetçer üçündür'}
           </h2>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-4 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -703,7 +768,7 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
     ? drivers.find((d) => d.id === selectedDriverId)
     : undefined
   const effectiveIsResting = isDriverMode
-    ? driverResting
+    ? Boolean(simStatus?.driverResting ?? driverResting)
     : Boolean(
         liveLocation?.resting ??
           liveLocation?.isResting ??
@@ -711,22 +776,41 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
           selectedDriverMeta?.isResting,
       )
 
+  const simState = simStatus?.state ?? 'IDLE'
+  const simCurrentIndex = simStatus?.currentIndex ?? 0
+  const simTotalPoints = simStatus?.totalPoints ?? 0
+  const isAutoPausedByRest = isDriverMode && simState === 'AUTO_PAUSED_BY_REST'
+  const isPausedAtStop = isDriverMode && simState === 'PAUSED_AT_STOP'
+  const awaitingDeliveryIds = simStatus?.awaitingDeliveryShipmentIds ?? []
+  const pausedAtStopLabel = simStatus?.pausedAtStopLabel || 'Təyinat məntəqəsi'
+  const showSimulatorControls = isDriverMode && simulatorAvailable === true
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Üst başlıq və sürücü seçici */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
             {isDriverMode ? 'Mənim Optimal Marşrutum' : 'Optimal Marşrut və Canlı İzləmə'}
           </h2>
-          <p className="text-xs text-slate-500">
-            {routeData
-              ? `${routeData.driverFullName} (${routeData.vehiclePlate}) · Anbardan başlayaraq ən optimal çatdırılma ardıcıllığı`
-              : 'Aktiv (SCHEDULED / ON_ROUTE) yüklər üzrə ardıcıl marşrut planlaması və canlı GPS'}
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {routeData ? (
+              <>
+                {routeData.driverFullName} (
+                <span className="font-mono font-semibold">{routeData.vehiclePlate}</span>) ·{' '}
+                {routeData.startSource === 'CURRENT_LOCATION'
+                  ? 'Cari canlı GPS mövqeyindən qalan dayanacaqlara optimal marşrut'
+                  : routeData.startSource === 'ORIGIN_PICKUP'
+                    ? `${effectiveStartPoint?.name || 'Yükləmə nöqtəsi'} başlanğıcından ən optimal yükləmə/boşaltma ardıcıllığı`
+                    : 'Anbardan başlayaraq ən optimal çatdırılma ardıcıllığı'}
+              </>
+            ) : (
+              'Aktiv (SCHEDULED / ON_ROUTE) yüklər üzrə ardıcıl marşrut planlaması və canlı GPS'
+            )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {!isDriverMode && (
             <div className="flex items-center gap-2">
               <Truck className="h-4 w-4 text-slate-400" />
@@ -734,7 +818,7 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
                 value={selectedDriverId ?? ''}
                 disabled={driversLoading || drivers.length === 0}
                 onChange={(e) => handleDriverChange(Number(e.target.value))}
-                className="min-w-[230px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="min-w-[230px] rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-100"
               >
                 {drivers.length === 0 ? (
                   <option value="">
@@ -754,11 +838,16 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
 
           <button
             type="button"
-            onClick={() => void loadRoute()}
+            onClick={() => {
+              void loadRoute()
+              if (isDriverMode && simulatorAvailable !== false) {
+                void syncSimulatorStatus()
+              }
+            }}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Yenilə
           </button>
         </div>
@@ -768,18 +857,18 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
 
       {/* Sürücü AETR İstirahət Rejimi Xəbərdarlıq Banneri */}
       {isDriverMode && effectiveIsResting && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 p-3.5 dark:border-amber-800/80 dark:bg-amber-950/50">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-200/80 text-amber-800">
-              <Coffee className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-amber-200/80 text-amber-800 dark:bg-amber-900/70 dark:text-amber-300">
+              <Coffee className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-sm font-bold text-amber-950">
+              <p className="text-xs font-bold text-amber-950 dark:text-amber-100">
                 Hazırda AETR istirahət rejimindəsiniz. Sürüş və simulyasiya bloklanıb.
               </p>
-              <p className="mt-0.5 text-xs text-amber-800">
-                {autoPausedByRest
-                  ? `İstirahət səbəbilə fasilədədir (Nöqtə ${Math.min(simIndex, simulatorPath.length)} / ${simulatorPath.length}) — istirahət bitəndə avtomatik davam edəcək.`
+              <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200/90">
+                {isAutoPausedByRest
+                  ? `İstirahət səbəbilə fasilədədir (Nöqtə ${simCurrentIndex} / ${simTotalPoints}) — istirahət bitəndə avtomatik davam edəcək.`
                   : 'Yükləriniz və marşrut xətti xəritədə görünməyə davam edir. Hərəkətə davam etmək üçün istirahəti bitirin.'}
               </p>
             </div>
@@ -789,41 +878,128 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
             type="button"
             disabled={endingRest}
             onClick={() => void handleEndMyRest()}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
           >
             {endingRest ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Play className="h-4 w-4" />
+              <Play className="h-3.5 w-3.5" />
             )}
             İstirahəti Bitir
           </button>
         </div>
       )}
 
-      {/* Canlı GPS Status Paneli (Dispetçer) və ya GPS + Simulyator İdarəetmə Paneli (Sürücü) */}
+      {/* Təyinat Dayanacağında Boşaltma Gözləmə Banneri (PAUSED_AT_STOP) */}
+      {isPausedAtStop && (
+        <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3.5 dark:border-emerald-800/80 dark:bg-emerald-950/45">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-emerald-600 text-white">
+                <MapPin className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-emerald-950 dark:text-emerald-100">
+                  Təyinat məntəqəsinə çatdı ({pausedAtStopLabel}) — boşaltma gözlənilir.
+                </p>
+                <p className="mt-0.5 text-xs text-emerald-800 dark:text-emerald-200/90">
+                  Çatdırılma təsdiqlənəndə növbəti dayanacağa avtomatik davam edəcək.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={simActionBusy || effectiveIsResting}
+              onClick={() => void handleStartOrResumeSimulator()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded border border-emerald-400 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-700 dark:bg-[#111827] dark:text-emerald-200 dark:hover:bg-emerald-900/50"
+            >
+              {simActionBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Play className="h-3.5 w-3.5" />
+              )}
+              Davam Et (Ötür)
+            </button>
+          </div>
+
+          {awaitingDeliveryIds.length > 0 && (
+            <div className="mt-3 space-y-2 border-t border-emerald-200 pt-2.5 dark:border-emerald-800/70">
+              {awaitingDeliveryIds.map((shId) => {
+                const matchingStop = stops.find(
+                  (s) => s.shipmentId === shId && s.stopType !== 'PICKUP',
+                )
+                const isCompleting = completingShipmentId === shId
+                return (
+                  <div
+                    key={shId}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-200/90 bg-white px-3 py-2 text-xs dark:border-emerald-800/60 dark:bg-[#111827]"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                        {matchingStop?.trackingNumber ?? `Yük #${shId}`}
+                      </span>
+                      {matchingStop?.destination && (
+                        <span className="ml-2 text-slate-600 dark:text-slate-300">
+                          {matchingStop.destination}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={completingShipmentId !== null}
+                        onClick={() => void handleQuickCompleteDelivery(shId)}
+                        className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        {isCompleting ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        Çatdırılmanı Tamamla
+                      </button>
+
+                      <Link
+                        to={`/shipments/${shId}`}
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        Yükə Keç
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Canlı GPS Status Paneli + Backend Demo Simulyator İdarəetmə Paneli */}
       {routeData && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-md border border-slate-200 bg-white p-3.5 dark:border-[#1F2937] dark:bg-[#111827]">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             {/* Sol: Canlı status nişanı + sürət */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {effectiveIsResting ? (
-                <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-300 ring-inset">
-                  <Coffee className="h-3.5 w-3.5 text-amber-700" />
+                <span className="inline-flex items-center gap-1.5 rounded bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-300 ring-inset dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800">
+                  <Coffee className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
                   İstirahətdədir (AETR Fasiləsi)
                 </span>
               ) : liveLocation?.status === 'ONLINE' ? (
-                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+                <span className="inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 ring-inset dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/70">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
                   Canlı — {formatElapsedTime(liveLocation.secondsSinceLastUpdate)}
                 </span>
               ) : liveLocation?.status === 'STALE' ? (
-                <span className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-300 ring-inset">
+                <span className="inline-flex items-center gap-1.5 rounded bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-300 ring-inset dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70">
                   <span className="h-2 w-2 rounded-full bg-amber-500" />
                   GPS siqnalı köhnəlib ({formatElapsedTime(liveLocation.secondsSinceLastUpdate)})
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 ring-inset">
+                <span className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 ring-inset dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
                   <span className="h-2 w-2 rounded-full bg-slate-400" />
                   GPS siqnalı yoxdur
                 </span>
@@ -832,41 +1008,36 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
               {!effectiveIsResting &&
                 liveLocation?.currentSpeedKmh != null &&
                 liveLocation.status !== 'OFFLINE' && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 rounded bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 tabular-nums dark:bg-blue-950/60 dark:text-blue-300">
                     <Gauge className="h-3.5 w-3.5" />
                     {liveLocation.currentSpeedKmh.toFixed(0)} km/saat
                   </span>
                 )}
 
-              {!isDriverMode && (
-                <span className="text-[11px] text-slate-400">Hər 5 san yenilənir</span>
-              )}
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                {isSimPollingFast ? 'Hər 2 san yenilənir' : 'Hər 5 san yenilənir'}
+              </span>
             </div>
 
-            {/* Sağ: Auto-follow açarı (hər iki rejimdə) */}
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 select-none hover:bg-slate-100">
-              <input
-                type="checkbox"
-                checked={autoFollow}
-                onChange={(e) => setAutoFollow(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-              />
-              <Crosshair className="h-3.5 w-3.5 text-blue-600" />
-              Maşını izlə
-            </label>
+            {autoFollow && (
+              <span className="inline-flex items-center gap-1.5 rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800/70">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+                Xəritə maşına kilidlidir
+              </span>
+            )}
           </div>
 
-          {/* Yalnız Sürücü üçün: Real GPS + Test Marşrut Simulyatoru */}
+          {/* Yalnız Sürücü üçün: Real GPS + Backend Demo Simulyator (Admin/Dispetçerdə tam gizlidir) */}
           {isDriverMode && (
-            <div className="mt-3.5 space-y-2.5 border-t border-slate-100 pt-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 {/* 1. Real GPS */}
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={effectiveIsResting && !gpsActive}
                     onClick={handleToggleRealGps}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-xs transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                    className={`inline-flex items-center gap-1.5 rounded px-3.5 py-1.5 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-45 ${
                       gpsActive
                         ? 'bg-rose-600 hover:bg-rose-700'
                         : 'bg-emerald-600 hover:bg-emerald-700'
@@ -886,65 +1057,105 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
                   </button>
                 </div>
 
-                {/* 2. Test Hərəkəti (OSRM Marşrut Simulyatoru) */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-500">
-                    Test Hərəkəti (Simulyator):
-                  </span>
+                {/* 2. Backend Demo Simulyatoru (app.demo-simulator.enabled=false olduqda tam gizlənir) */}
+                {showSimulatorControls && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Demo Simulyator (Server):
+                    </span>
 
-                  {simState !== 'running' ? (
+                    {simState !== 'RUNNING' ? (
+                      <button
+                        type="button"
+                        disabled={
+                          effectiveIsResting || simActionBusy || isAutoPausedByRest
+                        }
+                        onClick={() => void handleStartOrResumeSimulator()}
+                        className="inline-flex items-center gap-1.5 rounded bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        {simActionBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Play className="h-3.5 w-3.5" />
+                        )}
+                        {simState === 'PAUSED_AT_STOP'
+                          ? 'Davam Et (Ötür)'
+                          : simState === 'PAUSED'
+                            ? 'Davam Et'
+                            : simState === 'COMPLETED'
+                              ? 'Yenidən Başlat'
+                              : 'Simulyasiyanı Başlat'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={simActionBusy}
+                        onClick={() => void handlePauseSimulator()}
+                        className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50"
+                      >
+                        {simActionBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Pause className="h-3.5 w-3.5" />
+                        )}
+                        Fasilə
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      disabled={effectiveIsResting}
-                      onClick={handleStartSimulator}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-45"
+                      onClick={() => void handleResetSimulator()}
+                      disabled={simActionBusy || (simState === 'IDLE' && simCurrentIndex === 0)}
+                      className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
-                      <Play className="h-3.5 w-3.5" />
-                      {simState === 'paused' ? 'Davam Et' : 'Simulyasiyanı Başlat'}
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Sıfırla
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handlePauseSimulator}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-700"
-                    >
-                      <Pause className="h-3.5 w-3.5" />
-                      Fasilə
-                    </button>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={handleResetSimulator}
-                    disabled={simState === 'idle' && simIndex === 0}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-45"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Sıfırla
-                  </button>
+                    {simTotalPoints > 0 && (
+                      <span className="rounded bg-indigo-50 px-2 py-1 text-[11px] font-bold text-indigo-700 tabular-nums dark:bg-indigo-950/60 dark:text-indigo-300">
+                        Nöqtə {Math.min(simCurrentIndex, simTotalPoints)} / {simTotalPoints}
+                      </span>
+                    )}
 
-                  {simIndex > 0 && (
-                    <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 tabular-nums">
-                      Nöqtə {Math.min(simIndex, simulatorPath.length)} / {simulatorPath.length}
-                    </span>
-                  )}
-                  {effectiveIsResting && autoPausedByRest && (
-                    <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900">
-                      İstirahət səbəbilə fasilədədir — bitəndə avtomatik davam edəcək
-                    </span>
-                  )}
-                </div>
+                    {simState === 'RUNNING' && (
+                      <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                        Arxa planda işləyir
+                      </span>
+                    )}
+
+                    {simState === 'COMPLETED' && (
+                      <span className="rounded bg-emerald-100 px-2 py-1 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                        Son dayanacağa çatdı
+                      </span>
+                    )}
+
+                    {isPausedAtStop && (
+                      <span className="rounded bg-emerald-100 px-2 py-1 text-[11px] font-bold text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300">
+                        Boşaltma gözlənilir ({pausedAtStopLabel})
+                      </span>
+                    )}
+
+                    {isAutoPausedByRest && (
+                      <span className="rounded bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
+                        İstirahət səbəbilə fasilədədir (Nöqtə {simCurrentIndex} / {simTotalPoints})
+                        — istirahət bitəndə avtomatik davam edəcək
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {gpsError && (
-                <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <div className="flex items-start gap-2 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
                   <span>{gpsError}</span>
                 </div>
               )}
 
               {gpsInfo && !gpsError && (
-                <p className="text-xs text-slate-500">{gpsInfo}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{gpsInfo}</p>
               )}
             </div>
           )}
@@ -953,65 +1164,82 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
 
       {/* Xülasə KPI Kartları */}
       {routeData && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Çıxış Anbarı</span>
-              <Warehouse className="h-4 w-4 text-blue-600" />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-md border border-slate-200 bg-white p-3.5 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span>
+                {routeData.startSource === 'CURRENT_LOCATION'
+                  ? 'Başlanğıc (Cari Mövqe)'
+                  : routeData.startSource === 'ORIGIN_PICKUP'
+                    ? 'Başlanğıc (Yükləmə)'
+                    : 'Çıxış Anbarı'}
+              </span>
+              {routeData.startSource === 'CURRENT_LOCATION' ? (
+                <Navigation className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              ) : routeData.startSource === 'ORIGIN_PICKUP' ? (
+                <MapPin className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Warehouse className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              )}
             </div>
-            <p className="mt-1.5 truncate text-base font-bold text-slate-900">
-              {routeData.startWarehouse?.name || 'Şirkət Anbarı'}
+            <p className="mt-1 truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+              {effectiveStartPoint?.name ||
+                (routeData.startSource === 'CURRENT_LOCATION'
+                  ? 'Cari Mövqe (Canlı GPS)'
+                  : routeData.startSource === 'ORIGIN_PICKUP'
+                    ? 'Yükləmə Nöqtəsi'
+                    : 'Şirkət Anbarı')}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-              {routeData.startWarehouse
-                ? `${routeData.startWarehouse.latitude.toFixed(4)}, ${routeData.startWarehouse.longitude.toFixed(4)}`
+            <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+              {effectiveStartPoint
+                ? `${effectiveStartPoint.latitude.toFixed(4)}, ${effectiveStartPoint.longitude.toFixed(4)}`
                 : '—'}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+          <div className="rounded-md border border-slate-200 bg-white p-3.5 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
               <span>Ümumi Dayanacaq</span>
-              <MapPin className="h-4 w-4 text-indigo-600" />
+              <MapPin className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             </div>
-            <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
+            <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
               {routeData.totalStops}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
               {unroutable.length > 0
                 ? `+ ${unroutable.length} koordinatsız yük`
                 : 'Bütün aktiv yüklər xəritədədir'}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+          <div className="rounded-md border border-slate-200 bg-white p-3.5 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
               <span>Ümumi Marşrut Məsafəsi</span>
-              <Route className="h-4 w-4 text-emerald-600" />
+              <Route className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
+            <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
               {osrmMetrics.source === 'osrm' && osrmMetrics.distanceKm != null
                 ? `${osrmMetrics.distanceKm.toFixed(1)} km`
                 : `${routeData.totalRouteDistanceKm.toFixed(1)} km`}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
               {osrmMetrics.source === 'osrm'
                 ? `OSRM real yol · Backend təxmini: ${routeData.totalRouteDistanceKm.toFixed(1)} km`
                 : `Yol əmsalı: ×${routeData.roadFactor}`}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+          <div className="rounded-md border border-slate-200 bg-white p-3.5 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
               <span>Təxmini Sürüş Müddəti</span>
-              <Clock className="h-4 w-4 text-amber-600" />
+              <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             </div>
-            <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
+            <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
               {osrmMetrics.source === 'osrm' && osrmMetrics.durationMinutes != null
                 ? `${osrmMetrics.durationMinutes} dəq`
                 : `${routeData.estimatedTotalMinutes} dəq`}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
               {osrmMetrics.loading
                 ? 'OSRM real yol hesablanır...'
                 : osrmMetrics.source === 'osrm'
@@ -1026,31 +1254,33 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
 
       {/* Koordinatsız yüklər xəbərdarlığı */}
       {unroutable.length > 0 && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-xs">
+        <div className="rounded-md border border-amber-300 bg-amber-50 p-3.5 dark:border-amber-800/80 dark:bg-amber-950/40">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-bold text-amber-900">
+              <h3 className="text-xs font-bold text-amber-900 dark:text-amber-200">
                 Xəritəyə əlavə edilə bilməyən yüklər ({unroutable.length})
               </h3>
-              <p className="mt-0.5 text-xs text-amber-800">
+              <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200/85">
                 Aşağıdakı aktiv yüklərin koordinatları (enlik/uzunluq) daxil edilmədiyi üçün marşrut
                 ardıcıllığına salınmayıb. Yükü redaktə edib xəritədən konum seçə bilərsiniz:
               </p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                 {unroutable.map((u) => (
                   <div
                     key={u.shipmentId}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded border border-amber-200 bg-white px-3 py-2 text-xs dark:border-amber-800/60 dark:bg-[#111827]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-slate-900">{u.trackingNumber}</p>
-                      <p className="truncate text-slate-600">{u.destination}</p>
-                      <p className="text-[11px] text-amber-700">{u.reason}</p>
+                      <p className="truncate font-mono font-bold text-slate-900 dark:text-slate-100">
+                        {u.trackingNumber}
+                      </p>
+                      <p className="truncate text-slate-600 dark:text-slate-300">{u.destination}</p>
+                      <p className="text-[11px] text-amber-700 dark:text-amber-400">{u.reason}</p>
                     </div>
                     <Link
                       to={`/shipments/${u.shipmentId}`}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1.5 font-semibold text-amber-900 hover:bg-amber-200"
+                      className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-100 px-2 py-1 font-semibold text-amber-900 hover:bg-amber-200 dark:bg-amber-900/60 dark:text-amber-200 dark:hover:bg-amber-900"
                     >
                       Bax
                       <ExternalLink className="h-3 w-3" />
@@ -1065,44 +1295,52 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
 
       {/* Əsas 2 sütunlu xəritə + dayanacaqlar siyahısı */}
       {loading && !routeData ? (
-        <div className="flex min-h-[380px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-          <p className="text-sm text-slate-500">Optimal marşrut hesablanır...</p>
+        <div className="flex min-h-[380px] flex-col items-center justify-center gap-3 rounded-md border border-slate-200 bg-white dark:border-[#1F2937] dark:bg-[#111827]">
+          <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+          <p className="text-xs text-slate-500 dark:text-slate-400">Optimal marşrut hesablanır...</p>
         </div>
       ) : !routeData ? (
-        <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 text-center">
-          <Navigation className="h-11 w-11 text-slate-300" />
-          <h3 className="mt-3 text-base font-bold text-slate-800">Marşrut məlumatı yoxdur</h3>
-          <p className="mt-1 text-xs text-slate-500">
+        <div className="flex min-h-[320px] flex-col items-center justify-center rounded-md border border-slate-200 bg-white px-6 text-center dark:border-[#1F2937] dark:bg-[#111827]">
+          <Navigation className="h-10 w-10 text-slate-300 dark:text-slate-600" />
+          <h3 className="mt-3 text-sm font-bold text-slate-800 dark:text-slate-200">
+            Marşrut məlumatı yoxdur
+          </h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {isDriverMode
               ? 'Hazırda sizə təyin edilmiş aktiv (SCHEDULED / ON_ROUTE) yük yoxdur.'
               : 'Marşrutu görmək üçün yuxarıdan bir sürücü seçin.'}
           </p>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-12">
+        <div className="grid gap-4 lg:grid-cols-12">
           {/* Sol 7 sütun: Xəritə */}
           <div className="space-y-2 lg:col-span-7">
             <OptimizedRouteMap
-              warehouse={routeData.startWarehouse}
+              warehouse={effectiveStartPoint}
+              startSource={routeData.startSource}
               stops={stops}
               selectedStopId={selectedStopId}
               liveLocation={liveLocation}
               isResting={effectiveIsResting}
               autoFollow={autoFollow}
+              onAutoFollowChange={setAutoFollow}
               onSelectStop={setSelectedStopId}
               onOsrmMetricsChange={setOsrmMetrics}
               onRoutePathReady={setRoutePath}
             />
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500 dark:text-slate-400">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
                   Canlı Maşın
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-900" />
-                  Anbar
+                  <span className="h-2.5 w-2.5 rounded-sm bg-emerald-700" />
+                  Yükləmə (Pickup)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-900 dark:bg-slate-200" />
+                  {routeData.startSource === 'ORIGIN_PICKUP' ? 'Başlanğıc' : 'Anbar'}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-rose-600" />
@@ -1114,11 +1352,11 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-                  Normal / Aşağı
+                  Boşaltma (Normal)
                 </span>
               </div>
               {osrmMetrics.source === 'fallback' && (
-                <span className="font-medium text-amber-700">
+                <span className="font-medium text-amber-700 dark:text-amber-400">
                   Qırıq xətt: OSRM xidməti cavab vermədiyi üçün birbaşa xətt göstərilir
                 </span>
               )}
@@ -1126,33 +1364,36 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
           </div>
 
           {/* Sağ 5 sütun: Ardıcıl dayanacaqlar siyahısı */}
-          <div className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-5">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div className="flex flex-col rounded-md border border-slate-200 bg-white lg:col-span-5 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-[#1F2937]">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Ardıcıl Dayanacaqlar</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="text-xs font-bold text-slate-900 uppercase dark:text-slate-100">
+                  Ardıcıl Dayanacaqlar
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Xəritədə görmək üçün dayanacağa klikləyin
                 </p>
               </div>
-              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 tabular-nums">
+              <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700 tabular-nums dark:bg-blue-950/60 dark:text-blue-300">
                 {stops.length} dayanacaq
               </span>
             </div>
 
             {stops.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-                <Package className="h-10 w-10 text-slate-300" />
-                <p className="mt-2 text-sm font-semibold text-slate-700">
+              <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+                <Package className="h-9 w-9 text-slate-300 dark:text-slate-600" />
+                <p className="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Xəritəlik aktiv dayanacaq yoxdur
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Sürücüyə koordinatlı yük təyin edildikdə optimal ardıcıllıq burada çıxacaq.
                 </p>
               </div>
             ) : (
-              <ol className="max-h-[440px] divide-y divide-slate-100 overflow-y-auto p-3">
+              <ol className="max-h-[440px] space-y-1.5 overflow-y-auto p-2.5">
                 {stops.map((stop) => {
-                  const isSelected = stop.shipmentId === selectedStopId
+                  const isSelected = stop.stopOrder === selectedStopId
+                  const isPickup = stop.stopType === 'PICKUP'
                   const priorityCode = stop.priority || 'NORMAL'
                   const priorityStyle =
                     PRIORITY_BADGE_STYLES[priorityCode] ??
@@ -1162,70 +1403,91 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
                     'bg-slate-100 text-slate-700 ring-slate-200'
 
                   return (
-                    <li key={stop.shipmentId} className="py-1.5 first:pt-0 last:pb-0">
+                    <li key={`${stop.stopOrder}-${stop.shipmentId}`}>
                       <div
                         role="button"
                         tabIndex={0}
-                        onClick={() => setSelectedStopId(stop.shipmentId)}
+                        onClick={() => setSelectedStopId(stop.stopOrder)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault()
-                            setSelectedStopId(stop.shipmentId)
+                            setSelectedStopId(stop.stopOrder)
                           }
                         }}
-                        className={`cursor-pointer rounded-xl border p-3.5 transition ${
+                        className={`cursor-pointer rounded border p-3 transition ${
                           isSelected
-                            ? 'border-blue-500 bg-blue-50/60 ring-1 ring-blue-500'
-                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                            ? 'border-blue-500 bg-blue-50/60 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-950/35'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-slate-700 dark:hover:bg-slate-800/70'
                         }`}
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-extrabold text-white">
+                        <div className="flex items-start gap-2.5">
+                          <div
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center text-[11px] font-extrabold text-white tabular-nums ${
+                              isPickup ? 'rounded bg-emerald-600' : 'rounded-full bg-blue-600'
+                            }`}
+                          >
                             {stop.stopOrder}
                           </div>
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
-                              <Link
-                                to={`/shipments/${stop.shipmentId}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="text-sm font-bold text-blue-700 hover:underline"
-                              >
-                                {stop.trackingNumber}
-                              </Link>
+                              <div className="flex items-center gap-1.5">
+                                <Link
+                                  to={`/shipments/${stop.shipmentId}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="font-mono text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
+                                >
+                                  {stop.trackingNumber}
+                                </Link>
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-inset ${
+                                    isPickup
+                                      ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/70'
+                                      : 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800/70'
+                                  }`}
+                                >
+                                  {isPickup ? 'Yükləmə' : 'Boşaltma'}
+                                </span>
+                              </div>
                               <div className="flex items-center gap-1">
                                 <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${priorityStyle}`}
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${priorityStyle}`}
                                 >
                                   {stop.priorityDisplayName || priorityCode}
                                 </span>
                                 <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusStyle}`}
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusStyle}`}
                                 >
                                   {stop.statusDisplayName || getStatusLabel(stop.status)}
                                 </span>
                               </div>
                             </div>
 
-                            <p className="mt-1 text-xs font-medium text-slate-800">
+                            <p className="mt-1 text-xs font-medium text-slate-800 dark:text-slate-200">
                               {stop.destination}
                             </p>
                             {stop.customerCompanyName && (
-                              <p className="mt-0.5 text-[11px] text-slate-500">
+                              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
                                 Müştəri: {stop.customerCompanyName}
                                 {stop.weight != null ? ` · ${stop.weight} kq` : ''}
                               </p>
                             )}
 
-                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 tabular-nums">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 tabular-nums dark:text-slate-400">
                               <span>
-                                Mərhələ: <strong>{stop.legDistanceKm.toFixed(2)} km</strong>
+                                Mərhələ:{' '}
+                                <strong className="text-slate-900 dark:text-slate-100">
+                                  {stop.legDistanceKm.toFixed(2)} km
+                                </strong>
                               </span>
                               <span>
-                                Cəmi: <strong>{stop.cumulativeDistanceKm.toFixed(2)} km</strong>
+                                Cəmi:{' '}
+                                <strong className="text-slate-900 dark:text-slate-100">
+                                  {stop.cumulativeDistanceKm.toFixed(2)} km
+                                </strong>
                               </span>
                               {(stop.timeWindowStart || stop.timeWindowEnd) && (
-                                <span className="inline-flex items-center gap-1 text-slate-500">
+                                <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
                                   <Clock className="h-3 w-3" />
                                   {formatTimeShort(stop.timeWindowStart)}–
                                   {formatTimeShort(stop.timeWindowEnd)}

@@ -48,6 +48,8 @@ public class SalesQuoteRequestDto {
     @Schema(example = "Tbilisi, Gürcüstan")
     private String destination;
 
+    private Double originLatitude;
+    private Double originLongitude;
     private Double latitude;
     private Double longitude;
 

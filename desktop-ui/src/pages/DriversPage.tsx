@@ -278,16 +278,16 @@ export function DriversPage() {
   if (!canAccess) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
             Bu bölmə yalnız Admin və Dispetçer üçündür
           </h2>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -312,9 +312,9 @@ export function DriversPage() {
       {/* Başlıq */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">Sürücülər və Avtopark</h2>
-          <p className="text-xs text-slate-500">
-            Cəmi <span className="font-semibold text-slate-700">{totalElements}</span> sürücü
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Sürücülər və Avtopark</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Cəmi <span className="font-semibold text-slate-700 dark:text-slate-300">{totalElements}</span> sürücü
             profili
           </p>
         </div>
@@ -324,7 +324,7 @@ export function DriversPage() {
             type="button"
             onClick={() => void fetchDrivers()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Yenilə
@@ -333,7 +333,7 @@ export function DriversPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
             Yeni Sürücü
@@ -342,13 +342,13 @@ export function DriversPage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
 
       {/* Filtr paneli */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
         <div className="relative min-w-[230px] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -356,7 +356,7 @@ export function DriversPage() {
             placeholder="Ad, soyad, avtomobil nömrəsi və ya email üzrə axtar..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-3.5 pl-10 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] py-2 pr-3.5 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
 
@@ -366,7 +366,7 @@ export function DriversPage() {
             setRestingFilter(e.target.value as 'all' | 'active' | 'resting')
             setPage(0)
           }}
-          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3.5 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         >
           <option value="all">Bütün sürücülər</option>
           <option value="active">Aktiv (Növbədə)</option>
@@ -377,17 +377,17 @@ export function DriversPage() {
       <ErrorAlert error={error} />
 
       {/* Sürücü kartları / cədvəl */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-xs">
         {loading && !pageData ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
-            <p className="text-sm text-slate-500">Sürücülər yüklənir...</p>
+            <Loader2 className="h-7 w-7 animate-spin text-blue-600 dark:text-blue-400" />
+            <p className="text-sm text-slate-500 dark:text-slate-400">Sürücülər yüklənir...</p>
           </div>
         ) : drivers.length === 0 ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center px-6 text-center">
             <Truck className="h-11 w-11 text-slate-300" />
-            <h3 className="mt-3 text-base font-bold text-slate-800">Sürücü tapılmadı</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="mt-3 text-base font-bold text-slate-800 dark:text-slate-200">Sürücü tapılmadı</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {search || restingFilter !== 'all'
                 ? 'Seçilmiş filtrlərə uyğun sürücü yoxdur.'
                 : 'İlk sürücünü əlavə etmək üçün "Yeni Sürücü" düyməsini sıxın.'}
@@ -397,7 +397,7 @@ export function DriversPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <tr className="border-b border-slate-200 dark:border-[#1F2937] bg-slate-50/80 dark:bg-[#0F172A] text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   <th className="px-4 py-3.5">Sürücü</th>
                   <th className="px-4 py-3.5">Avtomobil / Tutum</th>
                   <th className="px-4 py-3.5">Növbə saatı</th>
@@ -405,14 +405,14 @@ export function DriversPage() {
                   <th className="px-4 py-3.5 text-right">Sürətli Keçid və Əməliyyat</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {drivers.map((d) => (
-                  <tr key={d.id} className="transition hover:bg-slate-50/80">
+                  <tr key={d.id} className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/70">
                     <td className="px-4 py-3.5 align-top">
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">
                         {d.firstName} {d.lastName}
                       </p>
-                      <div className="mt-1 space-y-0.5 text-xs text-slate-500">
+                      <div className="mt-1 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
                         <p className="flex items-center gap-1.5">
                           <Mail className="h-3.5 w-3.5 text-slate-400" />
                           {d.email}
@@ -423,7 +423,7 @@ export function DriversPage() {
                         </p>
                       </div>
                       {d.userId && (
-                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700">
+                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-blue-50 dark:bg-blue-950/45 px-1.5 py-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-400">
                           <UserCheck className="h-3 w-3" />
                           DRIVER hesabı bağlıdır
                         </span>
@@ -431,11 +431,11 @@ export function DriversPage() {
                     </td>
 
                     <td className="px-4 py-3.5 align-top">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold tracking-wide text-slate-800">
-                        <Truck className="h-3.5 w-3.5 text-blue-600" />
+                      <span className="inline-flex items-center gap-1.5 rounded bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1 font-mono text-xs font-bold tracking-wide text-slate-800 dark:text-slate-200">
+                        <Truck className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                         {d.vehiclePlate}
                       </span>
-                      <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-600 tabular-nums">
+                      <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                         <Weight className="h-3.5 w-3.5 text-slate-400" />
                         Maks. tutum:{' '}
                         <strong>
@@ -444,19 +444,19 @@ export function DriversPage() {
                       </p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         {(d.maxVolumeM3 != null || d.maxPalletCount != null) && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 tabular-nums">
-                            <Box className="h-3 w-3 text-slate-500" />
+                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800/80 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 tabular-nums">
+                            <Box className="h-3 w-3 text-slate-500 dark:text-slate-400" />
                             {d.maxVolumeM3 ?? '—'} m³ / {d.maxPalletCount ?? '—'} palet
                           </span>
                         )}
                         {d.hasRefrigeration && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-cyan-50 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-700 ring-1 ring-cyan-200">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-cyan-50 dark:bg-cyan-950/45 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-200 dark:ring-cyan-800/70">
                             <Snowflake className="h-3 w-3" />
                             Reefer
                           </span>
                         )}
                         {d.adrCertified && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 dark:bg-orange-950/45 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700 dark:text-orange-300 ring-1 ring-orange-200 dark:ring-orange-800/70">
                             <Flame className="h-3 w-3" />
                             ADR
                           </span>
@@ -464,9 +464,9 @@ export function DriversPage() {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3.5 align-top text-xs text-slate-700 tabular-nums">
+                    <td className="px-4 py-3.5 align-top text-xs text-slate-700 dark:text-slate-300 tabular-nums">
                       {d.shiftStart || d.shiftEnd ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 font-medium">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] px-2.5 py-1 font-medium">
                           <Clock className="h-3.5 w-3.5 text-slate-400" />
                           {formatTimeShort(d.shiftStart)} – {formatTimeShort(d.shiftEnd)}
                         </span>
@@ -477,12 +477,12 @@ export function DriversPage() {
 
                     <td className="px-4 py-3.5 align-top">
                       {d.isResting ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 ring-inset">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/45 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300 ring-1 ring-amber-200 dark:ring-amber-800/70 ring-inset">
                           <Coffee className="h-3.5 w-3.5" />
                           İstirahətdə
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/45 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-800/70 ring-inset">
                           <span className="h-2 w-2 rounded-full bg-emerald-500" />
                           Aktiv / İşdə
                         </span>
@@ -493,7 +493,7 @@ export function DriversPage() {
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <Link
                           to={`/routes?driverId=${d.id}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50 dark:bg-indigo-950/45 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition hover:bg-indigo-100"
                           title="Sürücünün optimal marşrut xəritəsinə bax"
                         >
                           <Route className="h-3.5 w-3.5" />
@@ -502,7 +502,7 @@ export function DriversPage() {
 
                         <Link
                           to={`/tachograph?driverId=${d.id}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
                           title="Sürücünün AETR taxoqraf statusuna bax"
                         >
                           <Clock className="h-3.5 w-3.5" />
@@ -512,7 +512,7 @@ export function DriversPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(d)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-400 transition hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-blue-950/60"
                           title="Redaktə et"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -522,7 +522,7 @@ export function DriversPage() {
                           <button
                             type="button"
                             onClick={() => setDeletingDriver(d)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:border-rose-200 hover:bg-rose-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 transition hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/60"
                             title="Sürücünü sil"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -539,7 +539,7 @@ export function DriversPage() {
 
         {/* Səhifələmə */}
         {totalElements > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
             <div className="flex items-center gap-2">
               <span>Səhifədə:</span>
               <select
@@ -548,7 +548,7 @@ export function DriversPage() {
                   setSize(Number(e.target.value))
                   setPage(0)
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-800 outline-none"
+                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-2 py-1 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none"
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>
@@ -566,7 +566,7 @@ export function DriversPage() {
                 type="button"
                 disabled={page <= 0 || loading}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Əvvəlki
@@ -575,7 +575,7 @@ export function DriversPage() {
                 type="button"
                 disabled={page + 1 >= totalPages || loading}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Növbəti
                 <ChevronRight className="h-4 w-4" />
@@ -588,15 +588,15 @@ export function DriversPage() {
       {/* Yarat / Redaktə Modalı */}
       {formModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3 className="text-base font-bold text-slate-900">
+          <div className="w-full max-w-lg rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {editingDriver ? 'Sürücü Profilini Redaktə Et' : 'Yeni Sürücü Profili'}
               </h3>
               <button
                 type="button"
                 onClick={() => setFormModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -605,8 +605,8 @@ export function DriversPage() {
             <form onSubmit={handleSave} className="space-y-4 p-6" noValidate>
               <ErrorAlert error={modalError} />
 
-              <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-800">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+              <div className="flex items-start gap-2.5 rounded border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 p-3 text-xs text-blue-800 dark:text-blue-300">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
                 <span>
                   Sürücünün sistemə daxil olub öz yüklərini, marşrutunu və taxoqrafını görə bilməsi
                   üçün buradakı <strong>email</strong> ünvanı onun <code>DRIVER</code> istifadəçi
@@ -616,7 +616,7 @@ export function DriversPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Ad <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -630,14 +630,14 @@ export function DriversPage() {
                     className={inputCls('firstName')}
                   />
                   {fieldErrors.firstName && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.firstName}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Soyad <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -651,14 +651,14 @@ export function DriversPage() {
                     className={inputCls('lastName')}
                   />
                   {fieldErrors.lastName && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.lastName}</p>
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.lastName}</p>
                   )}
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     E-poçt <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -672,12 +672,12 @@ export function DriversPage() {
                     className={inputCls('email')}
                   />
                   {fieldErrors.email && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.email}</p>
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.email}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Telefon <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -691,14 +691,14 @@ export function DriversPage() {
                     className={inputCls('phone')}
                   />
                   {fieldErrors.phone && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.phone}</p>
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.phone}</p>
                   )}
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Avtomobil nömrəsi <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -712,14 +712,14 @@ export function DriversPage() {
                     className={inputCls('vehiclePlate')}
                   />
                   {fieldErrors.vehiclePlate && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.vehiclePlate}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Maksimum tutum (kq)
                   </label>
                   <input
@@ -735,7 +735,7 @@ export function DriversPage() {
                     className={inputCls('maxCapacity')}
                   />
                   {fieldErrors.maxCapacity && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.maxCapacity}
                     </p>
                   )}
@@ -745,7 +745,7 @@ export function DriversPage() {
               {/* Çoxölçülü tutum (m³ / Avropalet) və Reefer / ADR avadanlığı */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Maksimum həcm (m³)
                   </label>
                   <input
@@ -761,14 +761,14 @@ export function DriversPage() {
                     className={inputCls('maxVolumeM3')}
                   />
                   {fieldErrors.maxVolumeM3 && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.maxVolumeM3}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Maksimum palet sayı (Avropalet)
                   </label>
                   <input
@@ -784,7 +784,7 @@ export function DriversPage() {
                     className={inputCls('maxPalletCount')}
                   />
                   {fieldErrors.maxPalletCount && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {fieldErrors.maxPalletCount}
                     </p>
                   )}
@@ -792,23 +792,23 @@ export function DriversPage() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-cyan-50/60">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded border border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-cyan-50/60">
                   <input
                     type="checkbox"
                     checked={hasRefrigeration}
                     onChange={(e) => setHasRefrigeration(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+                    className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-cyan-600 focus:ring-cyan-500"
                   />
                   <Snowflake className="h-4 w-4 text-cyan-600" />
                   Soyuducu / Reefer kuzov
                 </label>
 
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-orange-50/60">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded border border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-orange-50/60">
                   <input
                     type="checkbox"
                     checked={adrCertified}
                     onChange={(e) => setAdrCertified(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                    className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-orange-600 focus:ring-orange-500"
                   />
                   <Flame className="h-4 w-4 text-orange-600" />
                   ADR (təhlükəli yük) sertifikatı
@@ -817,7 +817,7 @@ export function DriversPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Növbə başlanğıcı
                   </label>
                   <input
@@ -829,7 +829,7 @@ export function DriversPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Növbə sonu
                   </label>
                   <input
@@ -846,14 +846,14 @@ export function DriversPage() {
                   type="button"
                   onClick={() => setFormModalOpen(false)}
                   disabled={submitting}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                 >
                   {submitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -871,9 +871,9 @@ export function DriversPage() {
       {/* Silmə Təsdiqi Modalı (ADMIN) */}
       {deletingDriver && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">Sürücünü silməyə əminsiniz?</h3>
-            <p className="mt-2 text-sm text-slate-600">
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Sürücünü silməyə əminsiniz?</h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               <strong>
                 {deletingDriver.firstName} {deletingDriver.lastName}
               </strong>{' '}
@@ -885,7 +885,7 @@ export function DriversPage() {
                 type="button"
                 onClick={() => setDeletingDriver(null)}
                 disabled={deleteBusy}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
                 Ləğv et
               </button>
@@ -893,7 +893,7 @@ export function DriversPage() {
                 type="button"
                 onClick={() => void handleConfirmDelete()}
                 disabled={deleteBusy}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
               >
                 {deleteBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Bəli, sil

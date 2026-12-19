@@ -37,6 +37,7 @@ public class DriverService {
     private final ShipmentRepository shipmentRepository;
     private final TachographSessionRepository tachographSessionRepository;
     private final CurrentUserService currentUserService;
+    private final TelematicsAutomationService telematicsAutomationService;
     private final Clock clock;
 
     @Transactional
@@ -172,6 +173,9 @@ public class DriverService {
             }
         }
 
+        Double prevLat = driver.getCurrentLatitude();
+        Double prevLng = driver.getCurrentLongitude();
+
         LocalDateTime now = LocalDateTime.now(clock);
         driver.setCurrentLatitude(request.getLatitude());
         driver.setCurrentLongitude(request.getLongitude());
@@ -179,6 +183,14 @@ public class DriverService {
         driver.setLastLocationUpdatedAt(now);
 
         Driver saved = driverRepository.save(driver);
+        telematicsAutomationService.processDriverLocationUpdate(
+                saved,
+                prevLat,
+                prevLng,
+                request.getLatitude(),
+                request.getLongitude(),
+                request.getSpeedKmh()
+        );
         return toLiveLocationDto(saved, now);
     }
 

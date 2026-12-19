@@ -39,25 +39,26 @@ import type { ParsedApiError } from '../api/errors'
 import { getDelayRisksApi } from '../api/shipmentsApi'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { getDefaultRouteForRole, useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
 import type { DashboardResponse, DelayRiskLevel, EtaPrediction } from '../types/api'
 import { formatDateTime } from '../utils/shipmentStyles'
 
 const DELAY_RISK_STYLES: Record<DelayRiskLevel, { badge: string; row: string }> = {
   WILL_BE_LATE: {
     badge: 'bg-rose-600 text-white',
-    row: 'border-l-4 border-l-rose-500 bg-rose-50/40',
+    row: 'border-l-4 border-l-rose-500 bg-rose-50/40 dark:bg-rose-950/35',
   },
   AT_RISK: {
     badge: 'bg-amber-500 text-white',
-    row: 'border-l-4 border-l-amber-400 bg-amber-50/40',
+    row: 'border-l-4 border-l-amber-400 bg-amber-50/40 dark:bg-amber-950/35',
   },
   ON_TRACK: {
-    badge: 'bg-emerald-100 text-emerald-800',
-    row: 'border-l-4 border-l-emerald-400 bg-white',
+    badge: 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300',
+    row: 'border-l-4 border-l-emerald-400 bg-white dark:bg-[#111827]',
   },
   NO_DEADLINE: {
-    badge: 'bg-slate-100 text-slate-600',
-    row: 'border-l-4 border-l-slate-300 bg-white',
+    badge: 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400',
+    row: 'border-l-4 border-l-slate-300 bg-white dark:bg-[#111827]',
   },
 }
 
@@ -97,6 +98,7 @@ function toIsoDate(date: Date): string {
 
 export function DashboardPage() {
   const { role, getStatusLabel } = useAuth()
+  const { isDark } = useTheme()
 
   const [fromInput, setFromInput] = useState('')
   const [toInput, setToInput] = useState('')
@@ -200,19 +202,19 @@ export function DashboardPage() {
   if (!canViewDashboard) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
             İdarəetmə Paneli yalnız Admin və Dispetçer üçündür
           </h2>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             Cari hesabınızın roluna uyğun bölməyə keçid edə bilərsiniz.
           </p>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -241,11 +243,11 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Başlıq və Tarix Filtri */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="flex flex-col gap-4 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Əməliyyat və Maliyyə İcmalı</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Əməliyyat və Maliyyə İcmalı</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {appliedFrom || appliedTo
                 ? `Seçilmiş dövr: ${appliedFrom || 'Başlanğıc'} — ${appliedTo || 'Bu gün'}`
                 : 'Bütün dövrlər üzrə ümumi şirkət göstəriciləri'}
@@ -258,8 +260,8 @@ export function DashboardPage() {
               onClick={() => applyPreset('all')}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
                 !appliedFrom && !appliedTo
-                  ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-blue-50 dark:bg-blue-950/45 text-blue-700 dark:text-blue-400 ring-1 ring-blue-200 dark:ring-blue-800/70'
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               Hamısı
@@ -267,25 +269,25 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => applyPreset('7d')}
-              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
+              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               Son 7 gün
             </button>
             <button
               type="button"
               onClick={() => applyPreset('month')}
-              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
+              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               Bu ay
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
+        <div className="flex flex-wrap items-end gap-3 border-t border-slate-100 dark:border-slate-800 pt-4">
           <div className="min-w-[155px] flex-1 sm:flex-none">
             <label
               htmlFor="filter-from"
-              className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-600"
+              className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400"
             >
               <Calendar className="h-3.5 w-3.5 text-slate-400" />
               Başlanğıc tarixi (from)
@@ -295,14 +297,14 @@ export function DashboardPage() {
               type="date"
               value={fromInput}
               onChange={(e) => setFromInput(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
           <div className="min-w-[155px] flex-1 sm:flex-none">
             <label
               htmlFor="filter-to"
-              className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-600"
+              className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400"
             >
               <Calendar className="h-3.5 w-3.5 text-slate-400" />
               Bitiş tarixi (to)
@@ -312,7 +314,7 @@ export function DashboardPage() {
               type="date"
               value={toInput}
               onChange={(e) => setToInput(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
@@ -321,7 +323,7 @@ export function DashboardPage() {
               type="button"
               onClick={handleApplyFilter}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
             >
               Tətbiq et
             </button>
@@ -330,7 +332,7 @@ export function DashboardPage() {
                 type="button"
                 onClick={handleResetFilter}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
                 <RotateCcw className="h-4 w-4" />
                 Təmizlə
@@ -340,7 +342,7 @@ export function DashboardPage() {
               type="button"
               onClick={() => void fetchStats(appliedFrom, appliedTo)}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               Yenilə
@@ -352,157 +354,157 @@ export function DashboardPage() {
       <ErrorAlert error={error} />
 
       {loading && !data ? (
-        <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-          <p className="text-sm font-medium text-slate-500">Statistikalar yüklənir...</p>
+        <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Statistikalar yüklənir...</p>
         </div>
       ) : data ? (
         <>
           {/* KPI Kartları — 1-ci və 2-ci sıra */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {/* 1. Ümumi Gəlir */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Ümumi Gəlir
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded bg-blue-50 dark:bg-blue-950/45 text-blue-600 dark:text-blue-400">
                   <Banknote className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {formatMoney(data.totalRevenue, currency)}
               </p>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 Yanacaq: {formatMoney(data.totalFuelSurcharge, currency)} · Rüsum:{' '}
                 {formatMoney(data.totalInternationalFee, currency)}
               </p>
             </div>
 
             {/* 2. OTDR */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Vaxtında Çatdırılma (OTDR)
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded bg-emerald-50 dark:bg-emerald-950/45 text-emerald-600 dark:text-emerald-400">
                   <TrendingUp className="h-5 w-5" />
                 </span>
               </div>
               <p className={`mt-3 text-2xl font-bold tracking-tight tabular-nums ${otdrColor}`}>
                 {otdr.toFixed(1)}%
               </p>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/80">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${otdrBarColor}`}
                   style={{ width: `${Math.min(100, Math.max(0, otdr))}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 {formatNumber(data.deliveredShipments)} tamamlanmış yük üzrə
               </p>
             </div>
 
             {/* 3. Ümumi Yüklər */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Ümumi Yüklər
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded bg-indigo-50 dark:bg-indigo-950/45 text-indigo-600 dark:text-indigo-400">
                   <Package className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {formatNumber(data.totalShipments)}
               </p>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 Ümumi məsafə: {formatNumber(data.totalDistanceKm)} km
               </p>
             </div>
 
             {/* 4. Aktiv / Yolda Yüklər */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Aktiv / Yolda Yüklər
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded bg-sky-50 dark:bg-sky-950/45 text-sky-600">
                   <Clock className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {formatNumber(data.inTransitShipments)}
               </p>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 Gözləmədə olanlar: {formatNumber(data.pendingShipments)}
               </p>
             </div>
 
             {/* 5. Tamamlanan Yüklər */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Tamamlanan Yüklər
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded bg-emerald-50 dark:bg-emerald-950/45 text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-emerald-700 tabular-nums">
+              <p className="mt-3 text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400 tabular-nums">
                 {formatNumber(data.deliveredShipments)}
               </p>
-              <p className="mt-1.5 text-xs text-slate-500">Uğurla təhvil verilmiş yüklər</p>
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Uğurla təhvil verilmiş yüklər</p>
             </div>
 
             {/* 6. Gecikən Yüklər */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Gecikən Yüklər
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded bg-rose-50 dark:bg-rose-950/45 text-rose-600 dark:text-rose-400">
                   <AlertTriangle className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-rose-700 tabular-nums">
+              <p className="mt-3 text-2xl font-bold tracking-tight text-rose-700 dark:text-rose-400 tabular-nums">
                 {formatNumber(data.lateShipments)}
               </p>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 Uğursuz (FAILED): {formatNumber(data.failedShipments)}
               </p>
             </div>
 
             {/* 7. Müştərilər */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Müştərilər
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded bg-violet-50 dark:bg-violet-950/45 text-violet-600">
                   <Users className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {formatNumber(data.totalCustomers)}
               </p>
-              <p className="mt-1.5 text-xs text-slate-500">Qeydiyyatda olan müştəri sayı</p>
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Qeydiyyatda olan müştəri sayı</p>
             </div>
 
             {/* 8. Sürücülər */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Sürücülər
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
                   <Truck className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {formatNumber(data.totalDrivers)}
               </p>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 İstirahətdə: {formatNumber(data.restingDrivers)} · Xətdə:{' '}
                 {formatNumber(Math.max(0, data.totalDrivers - data.restingDrivers))}
               </p>
@@ -510,18 +512,18 @@ export function DashboardPage() {
           </div>
 
           {/* SAP TM: Mənfəətlilik və Boşdayanma Maliyyə Bloku */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   Mənfəətlilik və Boşdayanma Analitikası (SAP TM)
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Xalis mənfəət, daxili maya dəyəri, orta marja, boşdayanma gəliri və zərərli yüklər
                 </p>
               </div>
               {data.lossMakingShipments > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 dark:bg-rose-900/60 px-3 py-1 text-xs font-bold text-rose-700 dark:text-rose-400 ring-1 ring-rose-200 dark:ring-rose-800/70">
                   <AlertTriangle className="h-3.5 w-3.5" />
                   {formatNumber(data.lossMakingShipments)} zərərli yük diqqət tələb edir
                 </span>
@@ -531,10 +533,10 @@ export function DashboardPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {/* Xalis Mənfəət */}
               <div
-                className={`rounded-xl border p-4 ${
+                className={`rounded border p-4 ${
                   Number(data.totalNetProfit ?? 0) < 0
-                    ? 'border-rose-200 bg-rose-50/70'
-                    : 'border-emerald-200 bg-emerald-50/60'
+                    ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/45'
+                    : 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-emerald-950/45'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-semibold">
@@ -546,63 +548,63 @@ export function DashboardPage() {
                     Xalis Mənfəət
                   </span>
                   {Number(data.totalNetProfit ?? 0) < 0 ? (
-                    <TrendingDown className="h-4 w-4 text-rose-600" />
+                    <TrendingDown className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                   ) : (
-                    <TrendingUp className="h-4 w-4 text-emerald-600" />
+                    <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   )}
                 </div>
                 <p
                   className={`mt-2 text-lg font-bold tabular-nums ${
-                    Number(data.totalNetProfit ?? 0) < 0 ? 'text-rose-700' : 'text-emerald-800'
+                    Number(data.totalNetProfit ?? 0) < 0 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-800 dark:text-emerald-300'
                   }`}
                 >
                   {formatMoney(data.totalNetProfit, currency)}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">Gəlir − Daxili Xərc</p>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Gəlir − Daxili Xərc</p>
               </div>
 
               {/* Cəmi Daxili Xərc */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+              <div className="rounded border border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400">
                   <span>Cəmi Daxili Xərc</span>
-                  <Wallet className="h-4 w-4 text-slate-500" />
+                  <Wallet className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                 </div>
-                <p className="mt-2 text-lg font-bold text-slate-900 tabular-nums">
+                <p className="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMoney(data.totalInternalCost, currency)}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">Daşıyıcı + Yanacaq + Yol</p>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Daşıyıcı + Yanacaq + Yol</p>
               </div>
 
               {/* Orta Marja (%) */}
-              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-blue-700">
+              <div className="rounded border border-blue-200 dark:border-blue-800/70 bg-blue-50/50 dark:bg-blue-950/45 p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-blue-700 dark:text-blue-400">
                   <span>Orta Marja (%)</span>
-                  <TrendingUp className="h-4 w-4 text-blue-600" />
+                  <TrendingUp className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 </div>
-                <p className="mt-2 text-lg font-bold text-blue-900 tabular-nums">
+                <p className="mt-2 text-lg font-bold text-blue-900 dark:text-blue-200 tabular-nums">
                   {Number(data.averageMarginPercent ?? 0).toFixed(2)}%
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">Xalis mənfəət / Ümumi gəlir</p>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Xalis mənfəət / Ümumi gəlir</p>
               </div>
 
               {/* Boşdayanma Haqqı */}
-              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-amber-800">
+              <div className="rounded border border-amber-200 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/45 p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-amber-800 dark:text-amber-300">
                   <span>Boşdayanma (Demurrage)</span>
-                  <Timer className="h-4 w-4 text-amber-600" />
+                  <Timer className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                 </div>
-                <p className="mt-2 text-lg font-bold text-amber-900 tabular-nums">
+                <p className="mt-2 text-lg font-bold text-amber-900 dark:text-amber-200 tabular-nums">
                   {formatMoney(data.totalDetentionFee, currency)}
                 </p>
-                <p className="mt-1 text-[11px] text-amber-800/80">Hesablanmış gözləmə cəriməsi</p>
+                <p className="mt-1 text-[11px] text-amber-800/80 dark:text-amber-300/85">Hesablanmış gözləmə cəriməsi</p>
               </div>
 
               {/* Zərərli Yüklər */}
               <div
-                className={`rounded-xl border p-4 ${
+                className={`rounded border p-4 ${
                   data.lossMakingShipments > 0
-                    ? 'border-rose-300 bg-rose-600 text-white shadow-xs'
-                    : 'border-slate-200 bg-slate-50/70 text-slate-900'
+                    ? 'border-rose-300 dark:border-rose-800/70 bg-rose-600 text-white shadow-xs'
+                    : 'border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] text-slate-900 dark:text-slate-100'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-semibold">
@@ -624,7 +626,7 @@ export function DashboardPage() {
                 </p>
                 <p
                   className={`mt-1 text-[11px] ${
-                    data.lossMakingShipments > 0 ? 'text-rose-100' : 'text-slate-500'
+                    data.lossMakingShipments > 0 ? 'text-rose-100' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {data.lossMakingShipments > 0
@@ -641,17 +643,17 @@ export function DashboardPage() {
             const atRiskCount = delayRisks.filter((r) => r.riskLevel === 'AT_RISK').length
 
             return (
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 shadow-xs">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                    <div className="flex h-9 w-9 items-center justify-center rounded bg-rose-50 dark:bg-rose-950/45 text-rose-600 dark:text-rose-400">
                       <Radar className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-slate-900">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                         Proaktiv Gecikmə Radarı (Canlı ETA + AETR)
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Aktiv yüklərin canlı GPS, yol əmsalı və məcburi AETR fasilələrinə görə
                         gecikmə proqnozu
                       </p>
@@ -671,14 +673,14 @@ export function DashboardPage() {
                         {atRiskCount} risk altında
                       </span>
                     )}
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 tabular-nums">
+                    <span className="rounded-full bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-400 tabular-nums">
                       {delayRisks.length} aktiv yük
                     </span>
                   </div>
                 </div>
 
                 {delayRisks.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-6 text-center text-xs text-slate-500">
+                  <div className="rounded border border-dashed border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                     Hazırda izlənən aktiv yük yoxdur. Planlanmış və ya yolda olan yüklər burada
                     görünəcək.
                   </div>
@@ -689,13 +691,13 @@ export function DashboardPage() {
                       return (
                         <div
                           key={item.shipmentId}
-                          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:shadow-xs ${style.row}`}
+                          className={`flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 dark:border-[#1F2937] p-3.5 transition hover:shadow-xs ${style.row}`}
                         >
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
                                 to={`/shipments/${item.shipmentId}`}
-                                className="text-sm font-bold text-blue-700 hover:underline"
+                                className="font-mono text-sm font-bold text-blue-700 hover:underline dark:text-blue-400"
                               >
                                 {item.trackingNumber}
                               </Link>
@@ -704,20 +706,20 @@ export function DashboardPage() {
                               >
                                 {item.riskLevelDisplayName}
                               </span>
-                              <span className="text-xs font-medium text-slate-700">
+                              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
                                 {item.origin} → {item.destination}
                               </span>
                               {item.driverFullName && (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                                  <Truck className="h-3 w-3 text-slate-500" />
+                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                                  <Truck className="h-3 w-3 text-slate-500 dark:text-slate-400" />
                                   {item.driverFullName} ({item.driverVehiclePlate})
                                 </span>
                               )}
                             </div>
 
-                            <p className="text-xs text-slate-700">{item.explanation}</p>
+                            <p className="text-xs text-slate-700 dark:text-slate-300">{item.explanation}</p>
 
-                            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 tabular-nums">
+                            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                               <span className="inline-flex items-center gap-1">
                                 <Navigation className="h-3 w-3 text-blue-500" />
                                 Qalan: <strong>{item.remainingDistanceKm} km</strong> (
@@ -726,17 +728,17 @@ export function DashboardPage() {
                               </span>
                               <span>
                                 Təxmini çatma:{' '}
-                                <strong className="text-slate-800">
+                                <strong className="text-slate-800 dark:text-slate-200">
                                   {formatDateTime(item.predictedArrivalAt)}
                                 </strong>
                               </span>
                               {item.mandatoryBreakMinutes > 0 && (
-                                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">
+                                <span className="rounded bg-amber-100 dark:bg-amber-900/60 px-1.5 py-0.5 font-semibold text-amber-900 dark:text-amber-200">
                                   +{item.mandatoryBreakMinutes} dəq AETR fasiləsi
                                 </span>
                               )}
                               {item.requiresDailyRest && (
-                                <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-700">
+                                <span className="rounded bg-rose-100 dark:bg-rose-900/60 px-1.5 py-0.5 font-bold text-rose-700 dark:text-rose-400">
                                   Gündəlik AETR limiti aşılır!
                                 </span>
                               )}
@@ -745,7 +747,7 @@ export function DashboardPage() {
 
                           <Link
                             to={`/shipments/${item.shipmentId}`}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                            className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
                           >
                             Yükə bax
                             <ArrowRight className="h-3.5 w-3.5" />
@@ -762,40 +764,40 @@ export function DashboardPage() {
           {/* Alt Bölmə: Daxili vs Beynəlxalq Müqayisə + Status Qrafiki */}
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Daxili vs Beynəlxalq Müqayisə Bloku */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+            <div className="flex flex-col justify-between rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs lg:col-span-5">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   Daxili vs Beynəlxalq Müqayisə
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   Yük sayı və gəlir üzrə daxili və beynəlxalq daşımaların payı
                 </p>
 
                 <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
+                  <div className="rounded border border-blue-100 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/45 p-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
                       <Home className="h-4 w-4" />
                       Daxili
                     </div>
-                    <p className="mt-2.5 text-2xl font-bold text-slate-900 tabular-nums">
+                    <p className="mt-2.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                       {formatNumber(data.domesticShipments)}
                     </p>
-                    <p className="text-xs text-slate-500">yük ({domesticPercent}%)</p>
-                    <p className="mt-3 border-t border-blue-100 pt-2.5 text-sm font-bold text-blue-800 tabular-nums">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">yük ({domesticPercent}%)</p>
+                    <p className="mt-3 border-t border-blue-100 dark:border-blue-900/60 pt-2.5 text-sm font-bold text-blue-800 dark:text-blue-300 tabular-nums">
                       {formatMoney(data.domesticRevenue, currency)}
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
+                  <div className="rounded border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/60 dark:bg-indigo-950/45 p-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                       <Globe2 className="h-4 w-4" />
                       Beynəlxalq
                     </div>
-                    <p className="mt-2.5 text-2xl font-bold text-slate-900 tabular-nums">
+                    <p className="mt-2.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                       {formatNumber(data.internationalShipments)}
                     </p>
-                    <p className="text-xs text-slate-500">yük ({internationalPercent}%)</p>
-                    <p className="mt-3 border-t border-indigo-100 pt-2.5 text-sm font-bold text-indigo-800 tabular-nums">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">yük ({internationalPercent}%)</p>
+                    <p className="mt-3 border-t border-indigo-100 dark:border-indigo-900/60 pt-2.5 text-sm font-bold text-indigo-800 dark:text-indigo-300 tabular-nums">
                       {formatMoney(data.internationalRevenue, currency)}
                     </p>
                   </div>
@@ -804,13 +806,13 @@ export function DashboardPage() {
                 {/* Yük sayı nisbəti */}
                 <div className="mt-5 space-y-3">
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600">
+                    <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
                       <span>Yük sayı bölgüsü</span>
                       <span className="tabular-nums">
                         Daxili {domesticPercent}% / Beynəlxalq {internationalPercent}%
                       </span>
                     </div>
-                    <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/80">
                       <div
                         className="bg-blue-600 transition-all duration-500"
                         style={{ width: `${domesticPercent}%` }}
@@ -824,13 +826,13 @@ export function DashboardPage() {
 
                   {/* Gəlir nisbəti */}
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600">
+                    <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
                       <span>Gəlir bölgüsü</span>
                       <span className="tabular-nums">
                         Daxili {domesticRevPercent}% / Beynəlxalq {internationalRevPercent}%
                       </span>
                     </div>
-                    <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/80">
                       <div
                         className="bg-emerald-500 transition-all duration-500"
                         style={{ width: `${domesticRevPercent}%` }}
@@ -844,37 +846,37 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
+              <div className="mt-5 flex items-center justify-between rounded bg-slate-50 dark:bg-[#0B1120] px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
                 <span>Beynəlxalq sabit rüsum cəmi</span>
-                <span className="font-semibold text-slate-900 tabular-nums">
+                <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMoney(data.totalInternationalFee, currency)}
                 </span>
               </div>
             </div>
 
             {/* StatusCounts üzrə Recharts Qrafiki */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7">
+            <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs lg:col-span-7">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     Statuslar üzrə Yük Paylanması
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Bütün mərhələlər üzrə yüklərin cari sayı
                   </p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 tabular-nums">
+                <span className="rounded-full bg-slate-100 dark:bg-slate-800/80 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
                   Cəmi: {formatNumber(data.totalShipments)} yük
                 </span>
               </div>
 
               {data.totalShipments === 0 ? (
-                <div className="flex h-72 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-6 text-center">
+                <div className="flex h-72 flex-col items-center justify-center rounded border border-dashed border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] px-6 text-center">
                   <Package className="h-10 w-10 text-slate-300" />
-                  <p className="mt-3 text-sm font-semibold text-slate-700">
+                  <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Seçilmiş dövr üçün yük tapılmadı
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Yeni yük əlavə olunduqda statuslar üzrə qrafik burada görünəcək.
                   </p>
                 </div>
@@ -885,10 +887,14 @@ export function DashboardPage() {
                       data={statusChartData}
                       margin={{ top: 10, right: 12, left: -12, bottom: 38 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke={isDark ? '#1f2937' : '#e2e8f0'}
+                        vertical={false}
+                      />
                       <XAxis
                         dataKey="label"
-                        tick={{ fontSize: 11, fill: '#475569' }}
+                        tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }}
                         interval={0}
                         angle={-25}
                         textAnchor="end"
@@ -896,21 +902,23 @@ export function DashboardPage() {
                       />
                       <YAxis
                         allowDecimals={false}
-                        tick={{ fontSize: 11, fill: '#64748b' }}
+                        tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#64748b' }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
-                        cursor={{ fill: '#f1f5f9' }}
+                        cursor={{ fill: isDark ? '#1e293b' : '#f1f5f9' }}
                         contentStyle={{
-                          borderRadius: '12px',
-                          border: '1px solid #e2e8f0',
-                          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                          borderRadius: '6px',
+                          border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
+                          backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                          color: isDark ? '#f1f5f9' : '#0f172a',
+                          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.16)',
                           fontSize: '12px',
                         }}
                         formatter={(value) => [`${value ?? 0} yük`, 'Say']}
                       />
-                      <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={40}>
+                      <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={40}>
                         {statusChartData.map((entry) => (
                           <Cell key={entry.code} fill={entry.fill} />
                         ))}

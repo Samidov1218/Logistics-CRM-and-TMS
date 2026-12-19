@@ -93,6 +93,8 @@ public class ShipmentService {
 
         PricingService.PricingResult result = pricingService.calculate(
                 settings,
+                requestDto.getOriginLatitude(),
+                requestDto.getOriginLongitude(),
                 requestDto.getLatitude(),
                 requestDto.getLongitude(),
                 priority,
@@ -159,6 +161,8 @@ public class ShipmentService {
         CompanySettings settings = companySettingsService.getEffectiveSettings(currentCompany);
         PricingService.PricingResult pricingResult = pricingService.calculate(
                 settings,
+                requestDto.getOriginLatitude(),
+                requestDto.getOriginLongitude(),
                 requestDto.getLatitude(),
                 requestDto.getLongitude(),
                 priority,
@@ -179,6 +183,8 @@ public class ShipmentService {
         if (requestDto.getIsFoodGrade() != null) {
             shipment.setIsFoodGrade(requestDto.getIsFoodGrade());
         }
+        shipment.setOriginLatitude(requestDto.getOriginLatitude());
+        shipment.setOriginLongitude(requestDto.getOriginLongitude());
         shipment.setLatitude(requestDto.getLatitude());
         shipment.setLongitude(requestDto.getLongitude());
         shipment.setScheduledAt(requestDto.getScheduledAt());
@@ -341,6 +347,8 @@ public class ShipmentService {
         CompanySettings settings = companySettingsService.getEffectiveSettings(currentCompany);
         PricingService.PricingResult pricingResult = pricingService.calculate(
                 settings,
+                requestDto.getOriginLatitude(),
+                requestDto.getOriginLongitude(),
                 requestDto.getLatitude(),
                 requestDto.getLongitude(),
                 priority,
@@ -361,6 +369,8 @@ public class ShipmentService {
         shipment.setCompany(currentCompany);
         shipment.setStatus(ShipmentStatus.PENDING);
 
+        shipment.setOriginLatitude(requestDto.getOriginLatitude());
+        shipment.setOriginLongitude(requestDto.getOriginLongitude());
         shipment.setLatitude(requestDto.getLatitude());
         shipment.setLongitude(requestDto.getLongitude());
         shipment.setScheduledAt(requestDto.getScheduledAt());
@@ -1100,6 +1110,8 @@ public class ShipmentService {
             dto.setDriver(driverDto);
         }
 
+        dto.setOriginLatitude(shipment.getOriginLatitude());
+        dto.setOriginLongitude(shipment.getOriginLongitude());
         dto.setLatitude(shipment.getLatitude());
         dto.setLongitude(shipment.getLongitude());
         dto.setDistanceKm(shipment.getDistanceKm());
@@ -1114,6 +1126,20 @@ public class ShipmentService {
         if (shipment.getType() != null) {
             dto.setType(shipment.getType().name());
             dto.setTypeDisplayName(shipment.getType().getDisplayName());
+        }
+
+        dto.setArrivedAtDestinationAt(shipment.getArrivedAtDestinationAt());
+        boolean isTerminal = shipment.getStatus() == null || isTerminalStatus(shipment.getStatus());
+        boolean driverRestingNow = !isTerminal
+                && shipment.getDriver() != null
+                && Boolean.TRUE.equals(shipment.getDriver().getIsResting());
+        dto.setDriverResting(driverRestingNow);
+        if (driverRestingNow && shipment.getCompany() != null) {
+            dto.setDriverRestStartedAt(
+                    tachographService.getActiveRestStartedAt(shipment.getDriver().getId(), shipment.getCompany().getId())
+            );
+        } else {
+            dto.setDriverRestStartedAt(null);
         }
 
         dto.setDeliveredAt(shipment.getDeliveredAt());

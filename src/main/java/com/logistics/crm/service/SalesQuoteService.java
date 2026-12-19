@@ -84,7 +84,13 @@ public class SalesQuoteService {
         BigDecimal estimatedRevenue = request.getEstimatedRevenue();
         if (estimatedRevenue == null) {
             PricingService.PricingResult pricing = pricingService.calculate(
-                    settings, request.getLatitude(), request.getLongitude(), priority, isInternational
+                    settings,
+                    request.getOriginLatitude(),
+                    request.getOriginLongitude(),
+                    request.getLatitude(),
+                    request.getLongitude(),
+                    priority,
+                    isInternational
             );
             estimatedRevenue = pricing.totalCost();
         } else {
@@ -106,6 +112,8 @@ public class SalesQuoteService {
                 .prospectEmail(trimToNull(request.getProspectEmail()))
                 .origin(request.getOrigin().trim())
                 .destination(request.getDestination().trim())
+                .originLatitude(request.getOriginLatitude())
+                .originLongitude(request.getOriginLongitude())
                 .latitude(request.getLatitude())
                 .longitude(request.getLongitude())
                 .weight(request.getWeight())
@@ -143,6 +151,8 @@ public class SalesQuoteService {
         quote.setProspectEmail(trimToNull(request.getProspectEmail()));
         quote.setOrigin(request.getOrigin().trim());
         quote.setDestination(request.getDestination().trim());
+        quote.setOriginLatitude(request.getOriginLatitude());
+        quote.setOriginLongitude(request.getOriginLongitude());
         quote.setLatitude(request.getLatitude());
         quote.setLongitude(request.getLongitude());
         quote.setWeight(request.getWeight());
@@ -337,6 +347,8 @@ public class SalesQuoteService {
         shipmentReq.setCustomerId(customer.getId());
         shipmentReq.setOrigin(quote.getOrigin());
         shipmentReq.setDestination(quote.getDestination());
+        shipmentReq.setOriginLatitude(quote.getOriginLatitude());
+        shipmentReq.setOriginLongitude(quote.getOriginLongitude());
         shipmentReq.setLatitude(quote.getLatitude());
         shipmentReq.setLongitude(quote.getLongitude());
         shipmentReq.setWeight(quote.getWeight());
@@ -400,6 +412,8 @@ public class SalesQuoteService {
                 .prospectEmail(q.getProspectEmail())
                 .origin(q.getOrigin())
                 .destination(q.getDestination())
+                .originLatitude(q.getOriginLatitude())
+                .originLongitude(q.getOriginLongitude())
                 .latitude(q.getLatitude())
                 .longitude(q.getLongitude())
                 .weight(q.getWeight())

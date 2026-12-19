@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ChevronUp,
   Clock,
+  Coffee,
   FileDown,
   FileText,
   Globe2,
@@ -13,6 +14,7 @@ import {
   Home,
   Loader2,
   MapPin,
+  Navigation,
   Package,
   PackagePlus,
   Plus,
@@ -50,6 +52,14 @@ import {
   formatMoney,
   formatTimeShort,
 } from '../utils/shipmentStyles'
+
+const TERMINAL_PORTAL_STATUSES = new Set([
+  'COMPLETED',
+  'DELIVERED',
+  'CANCELLED',
+  'FAILED',
+  'REJECTED',
+])
 
 function formatTimeForApi(val: string): string | null {
   const trimmed = val.trim()
@@ -249,16 +259,16 @@ export function CustomerPortalPage() {
   if (!isCustomer) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
             Bu bölmə yalnız Müştəri (CUSTOMER) hesabları üçündür
           </h2>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -288,8 +298,8 @@ export function CustomerPortalPage() {
       {/* Başlıq */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">Müştəri Portalı — Sifarişlərim</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Müştəri Portalı — Sifarişlərim</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Yüklərinizin canlı statusunu izləyin, PDF fakturaları endirin və yeni sifariş göndərin
           </p>
         </div>
@@ -297,7 +307,7 @@ export function CustomerPortalPage() {
         <button
           type="button"
           onClick={openOrderModal}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
         >
           <Plus className="h-4 w-4" />
           Yeni Yük Sifarişi
@@ -305,13 +315,13 @@ export function CustomerPortalPage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
 
       {/* Filtr paneli */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={statusFilter}
@@ -319,7 +329,7 @@ export function CustomerPortalPage() {
               setStatusFilter(e.target.value)
               setPage(0)
             }}
-            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3.5 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">Bütün statuslar</option>
             {(enums?.statuses ?? []).map((st) => (
@@ -329,8 +339,8 @@ export function CustomerPortalPage() {
             ))}
           </select>
 
-          <span className="text-xs text-slate-500 tabular-nums">
-            Cəmi <strong className="text-slate-800">{totalElements}</strong> sifariş
+          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            Cəmi <strong className="text-slate-800 dark:text-slate-200">{totalElements}</strong> sifariş
           </span>
         </div>
 
@@ -338,7 +348,7 @@ export function CustomerPortalPage() {
           type="button"
           onClick={() => void fetchShipments()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Yenilə
@@ -348,17 +358,17 @@ export function CustomerPortalPage() {
       <ErrorAlert error={error} />
 
       {/* Sifarişlər Cədvəli */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-xs">
         {loading && !pageData ? (
           <div className="flex min-h-[280px] flex-col items-center justify-center gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
-            <p className="text-sm text-slate-500">Sifarişləriniz yüklənir...</p>
+            <Loader2 className="h-7 w-7 animate-spin text-blue-600 dark:text-blue-400" />
+            <p className="text-sm text-slate-500 dark:text-slate-400">Sifarişləriniz yüklənir...</p>
           </div>
         ) : shipments.length === 0 ? (
           <div className="flex min-h-[280px] flex-col items-center justify-center px-6 text-center">
             <Package className="h-11 w-11 text-slate-300" />
-            <h3 className="mt-3 text-base font-bold text-slate-800">Hələ sifarişiniz yoxdur</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="mt-3 text-base font-bold text-slate-800 dark:text-slate-200">Hələ sifarişiniz yoxdur</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Yeni göndəriş yaratmaq üçün yuxarıdakı &quot;Yeni Yük Sifarişi&quot; düyməsini sıxın.
             </p>
           </div>
@@ -366,7 +376,7 @@ export function CustomerPortalPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <tr className="border-b border-slate-200 dark:border-[#1F2937] bg-slate-50/80 dark:bg-[#0F172A] text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   <th className="px-4 py-3.5">İzləmə №</th>
                   <th className="px-4 py-3.5">Marşrut / Çəki</th>
                   <th className="px-4 py-3.5">Status</th>
@@ -376,7 +386,7 @@ export function CustomerPortalPage() {
                   <th className="px-4 py-3.5 text-right">Əməliyyat</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {shipments.map((s) => {
                   const statusStyle =
                     STATUS_BADGE_STYLES[s.status] ??
@@ -387,29 +397,29 @@ export function CustomerPortalPage() {
                     'bg-slate-100 text-slate-700 ring-slate-200'
 
                   return (
-                    <tr key={s.id} className="transition hover:bg-slate-50/80">
+                    <tr key={s.id} className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/70">
                       <td className="px-4 py-3.5 align-top">
                         <button
                           type="button"
                           onClick={() => void openDetailModal(s)}
-                          className="font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+                          className="font-mono font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 hover:underline"
                         >
                           {s.trackingNumber}
                         </button>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           {s.isInternational ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 dark:bg-indigo-950/45 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
                               <Globe2 className="h-3 w-3" />
                               Beynəlxalq
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800/80 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
                               <Home className="h-3 w-3" />
                               Daxili
                             </span>
                           )}
                           {s.isLate && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 dark:bg-rose-900/60 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-400">
                               <AlertTriangle className="h-3 w-3" />
                               Gecikir
                             </span>
@@ -418,21 +428,35 @@ export function CustomerPortalPage() {
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
-                        <p className="font-medium text-slate-900">
+                        <p className="font-medium text-slate-900 dark:text-slate-100">
                           {s.origin} → {s.destination}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                           {s.weight} kq
                           {s.distanceKm != null ? ` · ${s.distanceKm} km` : ''}
                         </p>
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyle}`}
-                        >
-                          {s.statusDisplayName || getStatusLabel(s.status)}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyle}`}
+                          >
+                            {s.statusDisplayName || getStatusLabel(s.status)}
+                          </span>
+                          {s.driverResting && (
+                            <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-950/75 dark:text-amber-300 dark:ring-amber-700/80">
+                              <Coffee className="h-2.5 w-2.5" />
+                              AETR Fasiləsində
+                            </span>
+                          )}
+                          {s.arrivedAtDestinationAt && !TERMINAL_PORTAL_STATUSES.has(s.status) && (
+                            <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-300 dark:bg-emerald-950/75 dark:text-emerald-300 dark:ring-emerald-700/80">
+                              <MapPin className="h-2.5 w-2.5" />
+                              Ünvanda (Boşaltma)
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
@@ -443,30 +467,30 @@ export function CustomerPortalPage() {
                         </span>
                       </td>
 
-                      <td className="px-4 py-3.5 align-top text-xs text-slate-700 tabular-nums">
+                      <td className="px-4 py-3.5 align-top text-xs text-slate-700 dark:text-slate-300 tabular-nums">
                         {s.deliveredAt ? (
                           <div>
-                            <p className="font-semibold text-emerald-700">
+                            <p className="font-semibold text-emerald-700 dark:text-emerald-400">
                               {formatDateTime(s.deliveredAt)}
                             </p>
                             <p className="text-[11px] text-slate-400">Təhvil verilib</p>
                           </div>
                         ) : s.scheduledAt ? (
                           <div>
-                            <p className="font-medium text-slate-800">
+                            <p className="font-medium text-slate-800 dark:text-slate-200">
                               {formatDateTime(s.scheduledAt)}
                             </p>
                             <p className="text-[11px] text-slate-400">Planlanan tarix</p>
                           </div>
                         ) : (
                           <div>
-                            <p className="text-slate-600">{formatDateTime(s.createdAt)}</p>
+                            <p className="text-slate-600 dark:text-slate-400">{formatDateTime(s.createdAt)}</p>
                             <p className="text-[11px] text-slate-400">Yaradılma tarixi</p>
                           </div>
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 text-right align-top font-bold text-slate-900 tabular-nums">
+                      <td className="px-4 py-3.5 text-right align-top font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                         {formatMoney(s.totalCost, s.currency)}
                       </td>
 
@@ -475,9 +499,9 @@ export function CustomerPortalPage() {
                           <button
                             type="button"
                             onClick={() => void openDetailModal(s)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800"
                           >
-                            <History className="h-3.5 w-3.5 text-blue-600" />
+                            <History className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                             İzləmə
                           </button>
 
@@ -485,13 +509,13 @@ export function CustomerPortalPage() {
                             type="button"
                             onClick={() => void handleDownloadInvoice(s.id)}
                             disabled={downloadingId === s.id}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:text-rose-700 disabled:opacity-60"
                             title="PDF Faktura endir"
                           >
                             {downloadingId === s.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              <FileDown className="h-3.5 w-3.5 text-rose-600" />
+                              <FileDown className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
                             )}
                             Faktura
                           </button>
@@ -507,7 +531,7 @@ export function CustomerPortalPage() {
 
         {/* Səhifələmə */}
         {totalElements > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
             <div className="flex items-center gap-2">
               <span>Səhifədə:</span>
               <select
@@ -516,7 +540,7 @@ export function CustomerPortalPage() {
                   setSize(Number(e.target.value))
                   setPage(0)
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-800 outline-none"
+                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-2 py-1 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none"
               >
                 <option value={10}>10</option>
                 <option value={20}>20</option>
@@ -533,7 +557,7 @@ export function CustomerPortalPage() {
                 type="button"
                 disabled={page <= 0 || loading}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Əvvəlki
@@ -542,7 +566,7 @@ export function CustomerPortalPage() {
                 type="button"
                 disabled={page + 1 >= totalPages || loading}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Növbəti
                 <ChevronRight className="h-4 w-4" />
@@ -555,20 +579,20 @@ export function CustomerPortalPage() {
       {/* Yük İzləmə və Tarixçə Modalı */}
       {detailModalOpen && selectedShipment && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   Sifariş İzləmə — {selectedShipment.trackingNumber}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {selectedShipment.origin} → {selectedShipment.destination}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -577,28 +601,43 @@ export function CustomerPortalPage() {
             <div className="space-y-5 overflow-y-auto p-6">
               <ErrorAlert error={detailError} />
 
-              <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-3">
+              <div className="grid gap-3 rounded bg-slate-50 dark:bg-[#0B1120] p-4 text-xs sm:grid-cols-3">
                 <div>
-                  <p className="text-slate-500">Cari Status</p>
-                  <span
-                    className={`mt-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
-                      STATUS_BADGE_STYLES[selectedShipment.status] ??
-                      'bg-slate-100 text-slate-700 ring-slate-200'
-                    }`}
-                  >
-                    {selectedShipment.statusDisplayName ||
-                      getStatusLabel(selectedShipment.status)}
-                  </span>
+                  <p className="text-slate-500 dark:text-slate-400">Cari Status</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+                        STATUS_BADGE_STYLES[selectedShipment.status] ??
+                        'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 ring-slate-200 dark:ring-slate-700'
+                      }`}
+                    >
+                      {selectedShipment.statusDisplayName ||
+                        getStatusLabel(selectedShipment.status)}
+                    </span>
+                    {selectedShipment.driverResting && (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-950/75 dark:text-amber-300 dark:ring-amber-700/80">
+                        <Coffee className="h-2.5 w-2.5" />
+                        AETR Fasiləsində
+                      </span>
+                    )}
+                    {selectedShipment.arrivedAtDestinationAt &&
+                      !TERMINAL_PORTAL_STATUSES.has(selectedShipment.status) && (
+                        <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-300 dark:bg-emerald-950/75 dark:text-emerald-300 dark:ring-emerald-700/80">
+                          <MapPin className="h-2.5 w-2.5" />
+                          Ünvanda (Boşaltma)
+                        </span>
+                      )}
+                  </div>
                 </div>
                 <div>
-                  <p className="text-slate-500">Yekun Məbləğ</p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                  <p className="text-slate-500 dark:text-slate-400">Yekun Məbləğ</p>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatMoney(selectedShipment.totalCost, selectedShipment.currency)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-slate-500">Çəki / Məsafə</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-800 tabular-nums">
+                  <p className="text-slate-500 dark:text-slate-400">Çəki / Məsafə</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                     {selectedShipment.weight} kq
                     {selectedShipment.distanceKm != null
                       ? ` · ${selectedShipment.distanceKm} km`
@@ -607,11 +646,11 @@ export function CustomerPortalPage() {
                 </div>
                 {(selectedShipment.timeWindowStart || selectedShipment.timeWindowEnd) && (
                   <div>
-                    <p className="flex items-center gap-1 text-slate-500">
+                    <p className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
                       <Clock className="h-3 w-3" />
                       Çatdırılma aralığı
                     </p>
-                    <p className="mt-1 font-semibold text-slate-800 tabular-nums">
+                    <p className="mt-1 font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                       {formatTimeShort(selectedShipment.timeWindowStart)} –{' '}
                       {formatTimeShort(selectedShipment.timeWindowEnd)}
                     </p>
@@ -619,22 +658,22 @@ export function CustomerPortalPage() {
                 )}
                 {selectedShipment.deliveredAt && (
                   <div>
-                    <p className="flex items-center gap-1 text-slate-500">
+                    <p className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
                       <Calendar className="h-3 w-3" />
                       Təhvil tarixi
                     </p>
-                    <p className="mt-1 font-semibold text-emerald-700">
+                    <p className="mt-1 font-semibold text-emerald-700 dark:text-emerald-400">
                       {formatDateTime(selectedShipment.deliveredAt)}
                     </p>
                   </div>
                 )}
                 {selectedShipment.customsDeclarationNumber && (
                   <div>
-                    <p className="flex items-center gap-1 text-slate-500">
+                    <p className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
                       <FileText className="h-3 w-3" />
                       CMR / Bəyannamə
                     </p>
-                    <p className="mt-1 font-semibold text-indigo-700">
+                    <p className="mt-1 font-semibold text-indigo-700 dark:text-indigo-300">
                       {selectedShipment.customsDeclarationNumber}
                     </p>
                   </div>
@@ -642,41 +681,74 @@ export function CustomerPortalPage() {
               </div>
 
               <div>
-                <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <History className="h-4 w-4 text-blue-600" />
+                <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                  <History className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                   Marşrut Tarixçəsi
                 </h4>
 
                 {detailLoading ? (
                   <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+                    <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" />
                   </div>
                 ) : selectedHistory.length === 0 ? (
-                  <p className="text-xs text-slate-500">Tarixçə qeydi hələ yoxdur.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Tarixçə qeydi hələ yoxdur.</p>
                 ) : (
-                  <ol className="relative ml-2 space-y-4 border-l-2 border-slate-200 pl-5">
+                  <ol className="relative ml-2 space-y-4 border-l-2 border-slate-200 dark:border-[#1F2937] pl-5">
                     {selectedHistory.map((item) => {
-                      const dotColor = STATUS_DOT_STYLES[item.status] ?? 'bg-blue-500'
+                      const desc = item.description ?? ''
+                      const isAetrEvent = desc.includes('AETR istirahət')
+                      const isArrivalEvent =
+                        desc.includes('təyinat məntəqəsinə çatdı') ||
+                        desc.includes('boşaltma gözlənilir')
+                      const isAutoDepartEvent = desc.includes('avtomatik yola çıxış')
+
+                      const dotColor = isAetrEvent
+                        ? 'bg-amber-500'
+                        : isArrivalEvent
+                          ? 'bg-emerald-500'
+                          : isAutoDepartEvent
+                            ? 'bg-blue-600'
+                            : STATUS_DOT_STYLES[item.status] ?? 'bg-blue-500'
                       const badgeStyle =
                         STATUS_BADGE_STYLES[item.status] ??
                         'bg-slate-100 text-slate-700 ring-slate-200'
                       return (
                         <li key={item.id} className="relative">
                           <span
-                            className={`absolute top-1.5 -left-[27px] h-3 w-3 rounded-full ring-4 ring-white ${dotColor}`}
+                            className={`absolute top-1.5 -left-[27px] h-3 w-3 rounded-full ring-4 ring-white dark:ring-[#111827] ${dotColor}`}
                           />
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeStyle}`}
-                            >
-                              {getStatusLabel(item.status)}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeStyle}`}
+                              >
+                                {getStatusLabel(item.status)}
+                              </span>
+                              {isAetrEvent && (
+                                <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/75 dark:text-amber-300">
+                                  <Coffee className="h-2.5 w-2.5" />
+                                  AETR
+                                </span>
+                              )}
+                              {isArrivalEvent && (
+                                <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/75 dark:text-emerald-300">
+                                  <MapPin className="h-2.5 w-2.5" />
+                                  Ünvanda
+                                </span>
+                              )}
+                              {isAutoDepartEvent && (
+                                <span className="inline-flex items-center gap-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-950/75 dark:text-blue-300">
+                                  <Navigation className="h-2.5 w-2.5" />
+                                  Telematika
+                                </span>
+                              )}
+                            </div>
                             <time className="text-[11px] text-slate-400 tabular-nums">
                               {formatDateTime(item.timestamp)}
                             </time>
                           </div>
                           {item.description && (
-                            <p className="mt-1 text-xs text-slate-600">{item.description}</p>
+                            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{item.description}</p>
                           )}
                         </li>
                       )
@@ -686,24 +758,24 @@ export function CustomerPortalPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/70 px-6 py-3.5">
+            <div className="flex items-center justify-between border-t border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] px-6 py-3.5">
               <button
                 type="button"
                 onClick={() => void handleDownloadInvoice(selectedShipment.id)}
                 disabled={downloadingId === selectedShipment.id}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-60"
               >
                 {downloadingId === selectedShipment.id ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileDown className="h-3.5 w-3.5 text-rose-600" />
+                  <FileDown className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
                 )}
                 PDF Faktura Endir
               </button>
               <button
                 type="button"
                 onClick={() => setDetailModalOpen(false)}
-                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="rounded bg-slate-900 dark:bg-slate-700 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-slate-600"
               >
                 Bağla
               </button>
@@ -715,15 +787,15 @@ export function CustomerPortalPage() {
       {/* Yeni Yük Sifarişi Modalı */}
       {orderModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <div className="flex h-9 w-9 items-center justify-center rounded bg-blue-50 dark:bg-blue-950/45 text-blue-600 dark:text-blue-400">
                   <PackagePlus className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Yeni Yük Sifarişi Göndər</h3>
-                  <p className="text-xs text-slate-500">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Yeni Yük Sifarişi Göndər</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Sifarişiniz dərhal sistemə düşəcək və izləmə nömrəsi təyin olunacaq
                   </p>
                 </div>
@@ -732,7 +804,7 @@ export function CustomerPortalPage() {
                 type="button"
                 onClick={() => setOrderModalOpen(false)}
                 disabled={orderSubmitting}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -743,7 +815,7 @@ export function CustomerPortalPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Göndərmə nöqtəsi (Origin) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -757,14 +829,14 @@ export function CustomerPortalPage() {
                     className={inputCls(orderFieldErrors.origin)}
                   />
                   {orderFieldErrors.origin && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {orderFieldErrors.origin}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Təyinat nöqtəsi (Destination) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -778,14 +850,14 @@ export function CustomerPortalPage() {
                     className={inputCls(orderFieldErrors.destination)}
                   />
                   {orderFieldErrors.destination && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {orderFieldErrors.destination}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Çəki (kq) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -801,24 +873,24 @@ export function CustomerPortalPage() {
                     className={inputCls(orderFieldErrors.weight)}
                   />
                   {orderFieldErrors.weight && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                       {orderFieldErrors.weight}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Daşıma növü
                   </label>
-                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                  <div className="grid grid-cols-2 gap-1 rounded border border-slate-200 dark:border-[#1F2937] bg-slate-50 dark:bg-[#0B1120] p-1">
                     <button
                       type="button"
                       onClick={() => setIsInternational(false)}
                       className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition ${
                         !isInternational
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-500 hover:text-slate-800'
+                          ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 shadow-xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
                       }`}
                     >
                       <Home className="h-3.5 w-3.5" />
@@ -830,7 +902,7 @@ export function CustomerPortalPage() {
                       className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition ${
                         isInternational
                           ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'text-slate-500 hover:text-slate-800'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
                       }`}
                     >
                       <Globe2 className="h-3.5 w-3.5" />
@@ -840,7 +912,7 @@ export function CustomerPortalPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Prioritet
                   </label>
                   <select
@@ -864,7 +936,7 @@ export function CustomerPortalPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Sifariş növü
                   </label>
                   <select
@@ -887,7 +959,7 @@ export function CustomerPortalPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Çatdırılma saatı (başlanğıc)
                   </label>
                   <input
@@ -899,7 +971,7 @@ export function CustomerPortalPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Çatdırılma saatı (son)
                   </label>
                   <input
@@ -912,7 +984,7 @@ export function CustomerPortalPage() {
 
                 {isInternational && (
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       CMR / Gömrük bəyannaməsi nömrəsi (opsional)
                     </label>
                     <input
@@ -927,17 +999,17 @@ export function CustomerPortalPage() {
               </div>
 
               {/* Opsional Xəritə Seçimi */}
-              <div className="rounded-2xl border border-slate-200">
+              <div className="rounded-md border border-slate-200 dark:border-[#1F2937]">
                 <button
                   type="button"
                   onClick={() => setShowMap((prev) => !prev)}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   <span className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-rose-500" />
                     Xəritədən təyinat ünvanı seçin (opsional)
                     {parsedLat != null && parsedLng != null && (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-700 tabular-nums">
+                      <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/45 px-2 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                         {parsedLat.toFixed(4)}, {parsedLng.toFixed(4)}
                       </span>
                     )}
@@ -949,7 +1021,7 @@ export function CustomerPortalPage() {
                   )}
                 </button>
                 {showMap && (
-                  <div className="border-t border-slate-100 p-4">
+                  <div className="border-t border-slate-100 dark:border-slate-800 p-4">
                     <LocationPickerMap
                       latitude={parsedLat}
                       longitude={parsedLng}
@@ -971,7 +1043,7 @@ export function CustomerPortalPage() {
                       }}
                     />
                     {orderFieldErrors.latitude && (
-                      <p className="mt-1.5 text-xs font-medium text-rose-600">
+                      <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
                         {orderFieldErrors.latitude}
                       </p>
                     )}
@@ -979,19 +1051,19 @@ export function CustomerPortalPage() {
                 )}
               </div>
 
-              <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+              <div className="flex justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button
                   type="button"
                   onClick={() => setOrderModalOpen(false)}
                   disabled={orderSubmitting}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={orderSubmitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
                 >
                   {orderSubmitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

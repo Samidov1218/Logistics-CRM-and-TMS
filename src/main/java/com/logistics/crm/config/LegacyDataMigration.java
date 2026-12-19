@@ -204,6 +204,26 @@ public class LegacyDataMigration implements CommandLineRunner {
             jdbcTemplate.execute("CREATE INDEX IF NOT EXISTS idx_shipments_trip_id ON shipments(trip_id)");
             log.info("SQLite miqrasiyası: shipments cədvəlinə trip_id sütunu və indeks əlavə edildi.");
         }
+        if (!hasColumn("shipments", "origin_latitude")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN origin_latitude DOUBLE PRECISION");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə origin_latitude sütunu əlavə edildi.");
+        }
+        if (!hasColumn("shipments", "origin_longitude")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN origin_longitude DOUBLE PRECISION");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə origin_longitude sütunu əlavə edildi.");
+        }
+        if (!hasColumn("sales_quotes", "origin_latitude")) {
+            jdbcTemplate.execute("ALTER TABLE sales_quotes ADD COLUMN origin_latitude DOUBLE PRECISION");
+            log.info("SQLite miqrasiyası: sales_quotes cədvəlinə origin_latitude sütunu əlavə edildi.");
+        }
+        if (!hasColumn("sales_quotes", "origin_longitude")) {
+            jdbcTemplate.execute("ALTER TABLE sales_quotes ADD COLUMN origin_longitude DOUBLE PRECISION");
+            log.info("SQLite miqrasiyası: sales_quotes cədvəlinə origin_longitude sütunu əlavə edildi.");
+        }
+        if (!hasColumn("shipments", "arrived_at_destination_at")) {
+            jdbcTemplate.execute("ALTER TABLE shipments ADD COLUMN arrived_at_destination_at TIMESTAMP");
+            log.info("SQLite miqrasiyası: shipments cədvəlinə arrived_at_destination_at sütunu əlavə edildi.");
+        }
     }
 
     private boolean hasColumn(String tableName, String columnName) {

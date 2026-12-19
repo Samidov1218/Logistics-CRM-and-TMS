@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider, getDefaultRouteForRole, useAuth } from './context/AuthContext'
+import { ThemeProvider } from './context/ThemeContext'
+import { CockpitPage } from './pages/CockpitPage'
 import { CompanySettingsPage } from './pages/CompanySettingsPage'
 import { CustomerPortalPage } from './pages/CustomerPortalPage'
 import { CustomersPage } from './pages/CustomersPage'
@@ -25,56 +27,61 @@ function RoleHomeRedirect() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register-company" element={<RegisterCompanyPage />} />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register-company" element={<RegisterCompanyPage />} />
 
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <AppLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<RoleHomeRedirect />} />
-            <Route path="dashboard" element={<DashboardPage />} />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <AppLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<RoleHomeRedirect />} />
+              <Route path="dashboard" element={<DashboardPage />} />
 
-            {/* Pillə 2B — Satış Borusu (Pipeline CRM) */}
-            <Route path="pipeline" element={<PipelinePage />} />
+              {/* Pillə 4A — SAP TM Transportation Cockpit */}
+              <Route path="cockpit" element={<CockpitPage />} />
 
-            {/* Pillə 3B — LTL Reys Konsolidasiyası */}
-            <Route path="trips" element={<TripsPage />} />
-            <Route path="trips/:id" element={<TripsPage />} />
+              {/* Pillə 2B — Satış Borusu (Pipeline CRM) */}
+              <Route path="pipeline" element={<PipelinePage />} />
 
-            {/* Frontend Blok 2 — Yüklər Modulu */}
-            <Route path="shipments" element={<ShipmentsPage />} />
-            <Route path="shipments/:id" element={<ShipmentDetailPage />} />
-            <Route path="my-shipments" element={<MyShipmentsPage />} />
-            <Route path="driver/shipments" element={<Navigate to="/my-shipments" replace />} />
+              {/* Pillə 3B — LTL Reys Konsolidasiyası */}
+              <Route path="trips" element={<TripsPage />} />
+              <Route path="trips/:id" element={<TripsPage />} />
 
-            {/* Frontend Blok 3 — Müştərilər, Sürücülər, Optimal Marşrut Xəritəsi və AETR Taxoqraf */}
-            <Route path="customers" element={<CustomersPage />} />
-            <Route path="drivers" element={<DriversPage />} />
-            <Route path="routes" element={<OptimizedRoutePage mode="admin" />} />
-            <Route path="my-route" element={<OptimizedRoutePage mode="driver" />} />
-            <Route path="dispatch" element={<Navigate to="/routes" replace />} />
-            <Route path="tachograph" element={<TachographPage mode="admin" />} />
-            <Route path="my-tachograph" element={<TachographPage mode="driver" />} />
-            {/* Frontend Blok 4A — İşçilər və Şirkət Ayarları */}
-            <Route path="staff" element={<StaffPage />} />
-            <Route path="settings" element={<CompanySettingsPage />} />
+              {/* Frontend Blok 2 — Yüklər Modulu */}
+              <Route path="shipments" element={<ShipmentsPage />} />
+              <Route path="shipments/:id" element={<ShipmentDetailPage />} />
+              <Route path="my-shipments" element={<MyShipmentsPage />} />
+              <Route path="driver/shipments" element={<Navigate to="/my-shipments" replace />} />
 
-            {/* Müştəri Portalı */}
-            <Route path="portal/shipments" element={<CustomerPortalPage />} />
-          </Route>
+              {/* Frontend Blok 3 — Müştərilər, Sürücülər, Optimal Marşrut Xəritəsi və AETR Taxoqraf */}
+              <Route path="customers" element={<CustomersPage />} />
+              <Route path="drivers" element={<DriversPage />} />
+              <Route path="routes" element={<OptimizedRoutePage mode="admin" />} />
+              <Route path="my-route" element={<OptimizedRoutePage mode="driver" />} />
+              <Route path="dispatch" element={<Navigate to="/routes" replace />} />
+              <Route path="tachograph" element={<TachographPage mode="admin" />} />
+              <Route path="my-tachograph" element={<TachographPage mode="driver" />} />
+              {/* Frontend Blok 4A — İşçilər və Şirkət Ayarları */}
+              <Route path="staff" element={<StaffPage />} />
+              <Route path="settings" element={<CompanySettingsPage />} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+              {/* Müştəri Portalı */}
+              <Route path="portal/shipments" element={<CustomerPortalPage />} />
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   )
 }
 

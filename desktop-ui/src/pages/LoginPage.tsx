@@ -65,13 +65,13 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-slate-50 lg:grid-cols-12">
+    <div className="grid min-h-screen bg-slate-50 dark:bg-[#0B1120] lg:grid-cols-12">
       {/* Sol tanıtım paneli */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:col-span-5 lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-slate-900 dark:bg-slate-700 p-10 text-white lg:col-span-5 lg:flex">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.28),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.18),transparent_50%)]" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 shadow-lg shadow-blue-600/30">
+          <div className="flex h-11 w-11 items-center justify-center rounded bg-blue-600 shadow-lg shadow-blue-600/30">
             <Truck className="h-6 w-6 text-white" />
           </div>
           <div>
@@ -90,14 +90,14 @@ export function LoginPage() {
           </p>
 
           <div className="grid gap-3 pt-2">
-            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+            <div className="flex items-center gap-3 rounded border border-white/10 bg-white/5 px-4 py-3">
               <BarChart3 className="h-5 w-5 shrink-0 text-blue-400" />
               <div>
                 <p className="text-sm font-medium text-white">Real-vaxt KPI və Gəlir Analitikası</p>
                 <p className="text-xs text-slate-400">Tarix filtri, OTDR faizi və daxili/beynəlxalq bölgü</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+            <div className="flex items-center gap-3 rounded border border-white/10 bg-white/5 px-4 py-3">
               <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-400" />
               <div>
                 <p className="text-sm font-medium text-white">Çoxşirkətli Təhlükəsiz Arxitektura</p>
@@ -116,21 +116,21 @@ export function LoginPage() {
       <div className="flex items-center justify-center px-6 py-12 lg:col-span-7">
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-blue-600">
               <Truck className="h-5 w-5 text-white" />
             </div>
             <div>
-              <p className="text-base font-bold text-slate-900">Logistika TMS</p>
-              <p className="text-xs text-slate-500">İdarəetmə Paneli</p>
+              <p className="text-base font-bold text-slate-900 dark:text-slate-100">Logistika TMS</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">İdarəetmə Paneli</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-8 shadow-sm">
+          <div className="rounded-md border border-slate-200/90 bg-white dark:bg-[#111827] p-8 shadow-sm">
             <div className="mb-6">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 Hesaba daxil olun
               </h2>
-              <p className="mt-1.5 text-sm text-slate-500">
+              <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
                 Şirkət hesabınızla sistemə giriş edin.
               </p>
             </div>
@@ -141,7 +141,7 @@ export function LoginPage() {
               <div>
                 <label
                   htmlFor="login-email"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   E-poçt ünvanı
                 </label>
@@ -159,22 +159,22 @@ export function LoginPage() {
                         setFieldErrors((prev) => ({ ...prev, email: '' }))
                       }
                     }}
-                    className={`w-full rounded-xl border bg-white py-2.5 pr-4 pl-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
+                    className={`w-full rounded border bg-white dark:bg-[#111827] py-2.5 pr-4 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
                       fieldErrors.email
                         ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
-                        : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-100'
                     }`}
                   />
                 </div>
                 {fieldErrors.email && (
-                  <p className="mt-1.5 text-xs font-medium text-rose-600">{fieldErrors.email}</p>
+                  <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.email}</p>
                 )}
               </div>
 
               <div>
                 <label
                   htmlFor="login-password"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   Şifrə
                 </label>
@@ -192,10 +192,10 @@ export function LoginPage() {
                         setFieldErrors((prev) => ({ ...prev, password: '' }))
                       }
                     }}
-                    className={`w-full rounded-xl border bg-white py-2.5 pr-11 pl-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
+                    className={`w-full rounded border bg-white dark:bg-[#111827] py-2.5 pr-11 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
                       fieldErrors.password
                         ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
-                        : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-100'
                     }`}
                   />
                   <button
@@ -208,14 +208,14 @@ export function LoginPage() {
                   </button>
                 </div>
                 {fieldErrors.password && (
-                  <p className="mt-1.5 text-xs font-medium text-rose-600">{fieldErrors.password}</p>
+                  <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.password}</p>
                 )}
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
                   <>
@@ -231,11 +231,11 @@ export function LoginPage() {
               </button>
             </form>
 
-            <div className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-600">
+            <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-5 text-center text-sm text-slate-600 dark:text-slate-400">
               Hələ şirkət hesabınız yoxdur?{' '}
               <Link
                 to="/register-company"
-                className="font-semibold text-blue-600 transition hover:text-blue-700"
+                className="font-semibold text-blue-600 dark:text-blue-400 transition hover:text-blue-700"
               >
                 Yeni şirkət qeydiyyatı
               </Link>

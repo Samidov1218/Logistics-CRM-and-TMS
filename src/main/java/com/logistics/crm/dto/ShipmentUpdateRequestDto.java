@@ -33,6 +33,12 @@ public class ShipmentUpdateRequestDto {
     @Schema(example = "18.5")
     private Double weight;
 
+    @Schema(description = "Çıxış/yükləmə nöqtəsinin enliyi (opsional)", example = "41.9028")
+    private Double originLatitude;
+
+    @Schema(description = "Çıxış/yükləmə nöqtəsinin uzunluğu (opsional)", example = "12.4964")
+    private Double originLongitude;
+
     @Schema(example = "40.6828")
     private Double latitude;
 

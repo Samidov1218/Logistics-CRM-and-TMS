@@ -202,18 +202,18 @@ export function TachographPage({ mode }: TachographPageProps) {
   if (!canAccess) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
             {isDriverMode
               ? 'Bu səhifə yalnız Sürücü hesabı üçündür'
               : 'Bu bölmə yalnız Admin və Dispetçer üçündür'}
           </h2>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -246,16 +246,16 @@ export function TachographPage({ mode }: TachographPageProps) {
     return (
       <div className="space-y-5">
         {/* Sürücü başlığı və istirahət düymələri */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-slate-900 dark:bg-slate-700 text-white">
                 <Gauge className="h-6 w-6" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-bold text-slate-900">{status.driverFullName}</h3>
-                  <span className="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">{status.driverFullName}</h3>
+                  <span className="rounded bg-slate-100 dark:bg-slate-800/80 px-2.5 py-0.5 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                     {status.vehiclePlate}
                   </span>
                   <span
@@ -265,9 +265,9 @@ export function TachographPage({ mode }: TachographPageProps) {
                     {status.warningLevelDisplayName || status.warningLevel}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Cari rejim:{' '}
-                  <strong className="text-slate-800">
+                  <strong className="text-slate-800 dark:text-slate-200">
                     {formatSessionLabel(status.activeSessionType)}
                   </strong>
                   {status.activeSessionStartedAt
@@ -283,7 +283,7 @@ export function TachographPage({ mode }: TachographPageProps) {
                   type="button"
                   onClick={() => setConfirmAction('end-rest')}
                   disabled={actionBusy}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
                 >
                   <Play className="h-4 w-4" />
                   İstirahəti Bitir
@@ -293,7 +293,7 @@ export function TachographPage({ mode }: TachographPageProps) {
                   type="button"
                   onClick={() => setConfirmAction('start-rest')}
                   disabled={actionBusy}
-                  className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-60"
                 >
                   <Coffee className="h-4 w-4" />
                   İstirahətə Başla
@@ -303,7 +303,7 @@ export function TachographPage({ mode }: TachographPageProps) {
           </div>
 
           {/* AETR Xəbərdarlıq Banneri */}
-          <div className={`mt-5 flex items-start gap-3 rounded-xl border p-4 text-sm ${bannerStyle}`}>
+          <div className={`mt-5 flex items-start gap-3 rounded border p-4 text-sm ${bannerStyle}`}>
             <WarningIcon className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
               <p className="font-bold">
@@ -321,39 +321,39 @@ export function TachographPage({ mode }: TachographPageProps) {
         {/* 2 Əsas AETR Progress Bar Kartı */}
         <div className="grid gap-5 md:grid-cols-2">
           {/* Fasiləsiz sürüş (4.5 saat / 270 dəq) */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <p className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Fasiləsiz Sürüş
                 </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMinutesAsHoursMinutes(status.continuousDrivingMinutes)}
                 </p>
               </div>
               <div className="text-right">
-                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 tabular-nums">
+                <span className="rounded-lg bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 tabular-nums">
                   Limit: {formatMinutesAsHoursMinutes(continuousMax)} ({continuousMax} dəq)
                 </span>
               </div>
             </div>
 
-            <div className="mt-4 h-3.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-4 h-3.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/80">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${getProgressBarColor(continuousPct)}`}
                 style={{ width: `${continuousPct}%` }}
               />
             </div>
 
-            <div className="mt-3 flex items-center justify-between text-xs text-slate-600 tabular-nums">
+            <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 tabular-nums">
               <span>İstifadə: {continuousPct}%</span>
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
                 Qalan limit: {status.remainingContinuousMinutes} dəq (
                 {formatMinutesAsHoursMinutes(status.remainingContinuousMinutes)})
               </span>
             </div>
 
-            <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
+            <p className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
               AETR qaydasına əsasən fasiləsiz {continuousMax} dəqiqə (4.5 saat) sürüşdən sonra ən
               azı <strong>{status.requiredBreakMinutes || 45} dəqiqə</strong> fasiləsiz istirahət
               tələb olunur.
@@ -361,39 +361,39 @@ export function TachographPage({ mode }: TachographPageProps) {
           </div>
 
           {/* Gündəlik sürüş (9 saat / 540 dəq) */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-xs">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <p className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Gündəlik Sürüş (Son 24 saat)
                 </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMinutesAsHoursMinutes(status.dailyDrivingMinutes)}
                 </p>
               </div>
               <div className="text-right">
-                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 tabular-nums">
+                <span className="rounded-lg bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 tabular-nums">
                   Limit: {formatMinutesAsHoursMinutes(dailyMax)} ({dailyMax} dəq)
                 </span>
               </div>
             </div>
 
-            <div className="mt-4 h-3.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-4 h-3.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/80">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${getProgressBarColor(dailyPct)}`}
                 style={{ width: `${dailyPct}%` }}
               />
             </div>
 
-            <div className="mt-3 flex items-center justify-between text-xs text-slate-600 tabular-nums">
+            <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 tabular-nums">
               <span>İstifadə: {dailyPct}%</span>
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
                 Qalan limit: {status.remainingDailyMinutes} dəq (
                 {formatMinutesAsHoursMinutes(status.remainingDailyMinutes)})
               </span>
             </div>
 
-            <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
+            <p className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
               Günlük maksimum icazə verilən sürüş müddəti <strong>{dailyMax} dəqiqə</strong> (9
               saat) təşkil edir.
             </p>
@@ -408,10 +408,10 @@ export function TachographPage({ mode }: TachographPageProps) {
       {/* Başlıq */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
             {isDriverMode ? 'Mənim AETR Taxoqrafım' : 'AETR Taxoqraf Monitoru'}
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             4.5 saat fasiləsiz və 9 saat gündəlik sürüş limitlərinin canlı izlənməsi
           </p>
         </div>
@@ -420,7 +420,7 @@ export function TachographPage({ mode }: TachographPageProps) {
           type="button"
           onClick={() => void loadData()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Yenilə
@@ -428,7 +428,7 @@ export function TachographPage({ mode }: TachographPageProps) {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
@@ -436,40 +436,40 @@ export function TachographPage({ mode }: TachographPageProps) {
       <ErrorAlert error={error} />
 
       {loading && !activeStatus ? (
-        <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-          <p className="text-sm text-slate-500">Taxoqraf məlumatları yüklənir...</p>
+        <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
+          <p className="text-sm text-slate-500 dark:text-slate-400">Taxoqraf məlumatları yüklənir...</p>
         </div>
       ) : isDriverMode ? (
         activeStatus ? (
           renderStatusCard(activeStatus)
         ) : (
-          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center">
             <Clock className="h-11 w-11 text-slate-300" />
-            <h3 className="mt-3 text-base font-bold text-slate-800">
+            <h3 className="mt-3 text-base font-bold text-slate-800 dark:text-slate-200">
               Taxoqraf məlumatı tapılmadı
             </h3>
           </div>
         )
       ) : drivers.length === 0 ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center">
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center">
           <Truck className="h-11 w-11 text-slate-300" />
-          <h3 className="mt-3 text-base font-bold text-slate-800">Sürücü tapılmadı</h3>
-          <p className="mt-1 text-xs text-slate-500">
+          <h3 className="mt-3 text-base font-bold text-slate-800 dark:text-slate-200">Sürücü tapılmadı</h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             AETR monitorinqini izləmək üçün əvvəlcə Sürücülər bölməsindən sürücü əlavə edin.
           </p>
         </div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-12">
           {/* Sol 4 sütun: Sürücülər siyahısı */}
-          <div className="rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-4">
-            <div className="border-b border-slate-200 px-4 py-3.5">
-              <h3 className="text-sm font-bold text-slate-900">
+          <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-xs lg:col-span-4">
+            <div className="border-b border-slate-200 dark:border-[#1F2937] px-4 py-3.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Sürücülər ({drivers.length})
               </h3>
-              <p className="text-xs text-slate-500">Detallı AETR statusu üçün sürücü seçin</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Detallı AETR statusu üçün sürücü seçin</p>
             </div>
-            <ul className="max-h-[540px] divide-y divide-slate-100 overflow-y-auto p-2">
+            <ul className="max-h-[540px] divide-y divide-slate-100 dark:divide-slate-800 overflow-y-auto p-2">
               {drivers.map((d) => {
                 const st = statusMap[d.id]
                 const isSelected = d.id === selectedDriverId
@@ -482,18 +482,18 @@ export function TachographPage({ mode }: TachographPageProps) {
                     <button
                       type="button"
                       onClick={() => handleSelectDriver(d.id)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-xl p-3 text-left transition ${
+                      className={`flex w-full items-center justify-between gap-2 rounded p-3 text-left transition ${
                         isSelected
-                          ? 'bg-blue-50 ring-1 ring-blue-500'
-                          : 'hover:bg-slate-50'
+                          ? 'bg-blue-50 dark:bg-blue-950/45 ring-1 ring-blue-500'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900">
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                           {d.firstName} {d.lastName}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          {d.vehiclePlate}
+                        <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                          <span className="font-mono font-semibold">{d.vehiclePlate}</span>
                           {st
                             ? ` · Günlük: ${st.dailyDrivingMinutes}/${st.maxDailyDrivingMinutes} dəq`
                             : ''}
@@ -508,7 +508,7 @@ export function TachographPage({ mode }: TachographPageProps) {
                           </span>
                         )}
                         {d.isResting && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                             <Coffee className="h-3 w-3" />
                             İstirahətdə
                           </span>
@@ -526,9 +526,9 @@ export function TachographPage({ mode }: TachographPageProps) {
             {activeStatus ? (
               renderStatusCard(activeStatus)
             ) : (
-              <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center">
+              <div className="flex min-h-[260px] flex-col items-center justify-center rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center">
                 <Gauge className="h-10 w-10 text-slate-300" />
-                <p className="mt-2 text-sm text-slate-500">
+                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                   Soldan bir sürücü seçin.
                 </p>
               </div>
@@ -540,13 +540,13 @@ export function TachographPage({ mode }: TachographPageProps) {
       {/* İstirahətə Başla / Bitir Təsdiq Modalı */}
       {confirmAction && activeStatus && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               {confirmAction === 'start-rest'
                 ? 'İstirahət rejiminə keçilsin?'
                 : 'İstirahət bitirilsin?'}
             </h3>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               {confirmAction === 'start-rest'
                 ? `${activeStatus.driverFullName} üçün məcburi istirahət sessiyası başladılacaq və aktiv hərəkətdə olan yüklər müvəqqəti dayandırılacaq.`
                 : `${activeStatus.driverFullName} üçün istirahət sessiyası bitiriləcək və dayandırılmış yüklərin statusu bərpa ediləcək.`}
@@ -556,7 +556,7 @@ export function TachographPage({ mode }: TachographPageProps) {
                 type="button"
                 onClick={() => setConfirmAction(null)}
                 disabled={actionBusy}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
                 Ləğv et
               </button>
@@ -564,7 +564,7 @@ export function TachographPage({ mode }: TachographPageProps) {
                 type="button"
                 onClick={() => void handleExecuteRestAction()}
                 disabled={actionBusy}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+                className={`inline-flex items-center gap-2 rounded px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
                   confirmAction === 'start-rest'
                     ? 'bg-amber-600 hover:bg-amber-700'
                     : 'bg-emerald-600 hover:bg-emerald-700'

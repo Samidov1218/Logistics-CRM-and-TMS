@@ -22,6 +22,10 @@ public class OptimizedRouteResponseDto {
     private String vehiclePlate;
     private boolean resting;
     private WarehousePointDto startWarehouse;
+    private String startPointName;
+    private Double startLatitude;
+    private Double startLongitude;
+    private String startSource;
     private BigDecimal roadFactor;
     private int totalStops;
     private double totalRouteDistanceKm;
@@ -45,6 +49,7 @@ public class OptimizedRouteResponseDto {
     @AllArgsConstructor
     public static class RouteStopDto {
         private int stopOrder;
+        private String stopType;
         private Long shipmentId;
         private String trackingNumber;
         private String status;

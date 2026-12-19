@@ -39,6 +39,12 @@ public class ShipmentRequestDto {
     private Long customerId;
 
 
+    @Schema(description = "Çıxış/yükləmə nöqtəsinin enliyi (opsional — boşdursa şirkət anbarı götürülür)", example = "41.9028")
+    private Double originLatitude;
+
+    @Schema(description = "Çıxış/yükləmə nöqtəsinin uzunluğu (opsional — boşdursa şirkət anbarı götürülür)", example = "12.4964")
+    private Double originLongitude;
+
     @Schema(description = "Xəritədə enlem (latitude)", example = "40.409264")
     private Double latitude;
 
@@ -97,7 +103,7 @@ public class ShipmentRequestDto {
             String customsDeclarationNumber
     ) {
         this(trackingNumber, isInternational, origin, destination, weight, customerId,
-                latitude, longitude, scheduledAt, timeWindowStart, timeWindowEnd,
+                null, null, latitude, longitude, scheduledAt, timeWindowStart, timeWindowEnd,
                 priority, type, customsDeclarationNumber, null, null, false, false, false);
     }
 }

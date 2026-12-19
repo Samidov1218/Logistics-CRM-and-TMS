@@ -55,35 +55,35 @@ const KANBAN_COLUMNS: KanbanColumnDef[] = [
     stage: 'NEW_INQUIRY',
     title: 'Yeni Sorğu',
     headerBg: 'bg-sky-50/80 border-sky-200',
-    badgeCls: 'bg-sky-100 text-sky-800',
+    badgeCls: 'bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-300',
     dotCls: 'bg-sky-500',
   },
   {
     stage: 'QUOTED',
     title: 'Qiymət Verildi',
     headerBg: 'bg-indigo-50/80 border-indigo-200',
-    badgeCls: 'bg-indigo-100 text-indigo-800',
+    badgeCls: 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300',
     dotCls: 'bg-indigo-500',
   },
   {
     stage: 'NEGOTIATION',
     title: 'Danışıq',
     headerBg: 'bg-amber-50/80 border-amber-200',
-    badgeCls: 'bg-amber-100 text-amber-800',
+    badgeCls: 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300',
     dotCls: 'bg-amber-500',
   },
   {
     stage: 'WON',
     title: 'Təsdiqləndi',
     headerBg: 'bg-emerald-50/80 border-emerald-200',
-    badgeCls: 'bg-emerald-100 text-emerald-800',
+    badgeCls: 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300',
     dotCls: 'bg-emerald-500',
   },
   {
     stage: 'LOST',
     title: 'İtirildi',
     headerBg: 'bg-rose-50/80 border-rose-200',
-    badgeCls: 'bg-rose-100 text-rose-800',
+    badgeCls: 'bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300',
     dotCls: 'bg-rose-500',
   },
 ]
@@ -301,16 +301,16 @@ export function PipelinePage() {
   if (!canAccess) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
             Satış Borusu yalnız Admin və Dispetçer üçündür
           </h2>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -327,10 +327,10 @@ export function PipelinePage() {
       {/* Başlıq */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
             Satış Borusu (Pipeline CRM)
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Təklifləri sütunlar arasında sürüşdürün, paslanan sorğuları izləyin və 1 kliklə yükə çevirin
           </p>
         </div>
@@ -341,7 +341,7 @@ export function PipelinePage() {
             setEditingQuote(null)
             setFormModalOpen(true)
           }}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
         >
           <Plus className="h-4 w-4" />
           Yeni Təklif
@@ -350,33 +350,33 @@ export function PipelinePage() {
 
       {/* Üst Proqnoz Paneli */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
               Aktiv Təklif Dəyəri
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <span className="flex h-8 w-8 items-center justify-center rounded bg-blue-50 dark:bg-blue-950/45 text-blue-600 dark:text-blue-400">
               <Banknote className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-2.5 text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             {formatMoney(summary?.totalPipelineValue, currency)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 tabular-nums">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {summary?.activeQuotes ?? 0} aktiv · Cəmi {summary?.totalQuotes ?? 0} təklif
           </p>
         </div>
 
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-xs">
+        <div className="rounded-md border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-indigo-700 uppercase">
+            <span className="text-xs font-semibold tracking-wide text-indigo-700 dark:text-indigo-300 uppercase">
               Gözlənilən Gəlir Proqnozu
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
               <TrendingUp className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl font-bold text-indigo-900 tabular-nums">
+          <p className="mt-2.5 text-xl font-bold text-indigo-900 dark:text-indigo-200 tabular-nums">
             {formatMoney(summary?.weightedForecast, currency)}
           </p>
           <p className="mt-1 text-xs text-indigo-700/80 tabular-nums">
@@ -385,42 +385,42 @@ export function PipelinePage() {
         </div>
 
         <div
-          className={`rounded-2xl border p-4 shadow-xs ${
+          className={`rounded-md border p-4 shadow-xs ${
             (summary?.warningCount ?? 0) > 0
-              ? 'border-amber-300 bg-amber-50/60'
-              : 'border-slate-200 bg-white'
+              ? 'border-amber-300 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/45'
+              : 'border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-amber-800 uppercase">
+            <span className="text-xs font-semibold tracking-wide text-amber-800 dark:text-amber-300 uppercase">
               Diqqət Tələb Edən (24-48s)
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300">
               <Clock className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-2xl font-bold text-amber-800 tabular-nums">
+          <p className="mt-2.5 text-2xl font-bold text-amber-800 dark:text-amber-300 tabular-nums">
             {summary?.warningCount ?? 0}
           </p>
           <p className="mt-1 text-xs text-amber-700/80">24–48 saatdır hərəkətsiz aktiv təkliflər</p>
         </div>
 
         <div
-          className={`rounded-2xl border p-4 shadow-xs ${
+          className={`rounded-md border p-4 shadow-xs ${
             (summary?.rottingCount ?? 0) > 0
-              ? 'border-rose-300 bg-rose-50/70'
-              : 'border-slate-200 bg-white'
+              ? 'border-rose-300 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/45'
+              : 'border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-rose-700 uppercase">
+            <span className="text-xs font-semibold tracking-wide text-rose-700 dark:text-rose-400 uppercase">
               Paslanmış (48+ saat)
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-400">
               <Flame className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-2xl font-bold text-rose-700 tabular-nums">
+          <p className="mt-2.5 text-2xl font-bold text-rose-700 dark:text-rose-400 tabular-nums">
             {summary?.rottingCount ?? 0}
           </p>
           <p className="mt-1 text-xs text-rose-700/80">
@@ -430,7 +430,7 @@ export function PipelinePage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
@@ -438,7 +438,7 @@ export function PipelinePage() {
       <ErrorAlert error={error} />
 
       {/* Axtarış və Sürətli Filtr */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-3.5 shadow-xs">
         <div className="relative min-w-[230px] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -446,17 +446,17 @@ export function PipelinePage() {
             placeholder="Təklif №, müştəri, şirkət, çıxış və ya təyinat üzrə axtar..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-3.5 pl-10 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] py-2 pr-3.5 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
 
         <button
           type="button"
           onClick={() => setOnlyRottingFilter((prev) => !prev)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+          className={`inline-flex items-center gap-1.5 rounded border px-3.5 py-2 text-xs font-semibold transition ${
             onlyRottingFilter
-              ? 'border-rose-300 bg-rose-600 text-white shadow-xs'
-              : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+              ? 'border-rose-300 dark:border-rose-800/70 bg-rose-600 text-white shadow-xs'
+              : 'border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/45 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60'
           }`}
         >
           <AlertTriangle className="h-3.5 w-3.5" />
@@ -467,7 +467,7 @@ export function PipelinePage() {
           type="button"
           onClick={() => void fetchPipeline()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Yenilə
@@ -476,9 +476,9 @@ export function PipelinePage() {
 
       {/* Kanban Lövhəsi */}
       {loading && quotes.length === 0 ? (
-        <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-          <p className="text-sm text-slate-500">Satış borusu yüklənir...</p>
+        <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827]">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
+          <p className="text-sm text-slate-500 dark:text-slate-400">Satış borusu yüklənir...</p>
         </div>
       ) : (
         <div className="overflow-x-auto pb-2">
@@ -499,18 +499,18 @@ export function PipelinePage() {
                     if (dragOverStage === col.stage) setDragOverStage(null)
                   }}
                   onDrop={(e) => handleColumnDrop(e, col.stage)}
-                  className={`flex min-h-[460px] flex-col rounded-2xl border transition ${
+                  className={`flex min-h-[460px] flex-col rounded-md border transition ${
                     isDropTarget
-                      ? 'border-blue-400 bg-blue-50/50 ring-2 ring-blue-200'
-                      : 'border-slate-200 bg-slate-100/70'
+                      ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-950/45 ring-2 ring-blue-200 dark:ring-blue-800/70'
+                      : 'border-slate-200 dark:border-[#1F2937] bg-slate-100/70 dark:bg-[#0D1424]'
                   }`}
                 >
                   {/* Sütun Başlığı */}
-                  <div className={`rounded-t-2xl border-b px-3.5 py-3 ${col.headerBg}`}>
+                  <div className={`rounded-t-md border-b px-3.5 py-3 ${col.headerBg}`}>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className={`h-2.5 w-2.5 rounded-full ${col.dotCls}`} />
-                        <h3 className="text-xs font-bold tracking-tight text-slate-900 uppercase">
+                        <h3 className="text-xs font-bold tracking-tight text-slate-900 dark:text-slate-100 uppercase">
                           {col.title}
                         </h3>
                       </div>
@@ -520,7 +520,7 @@ export function PipelinePage() {
                         {colQuotes.length}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs font-bold text-slate-700 tabular-nums">
+                    <p className="mt-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 tabular-nums">
                       {formatMoney(colTotal, currency)}
                     </p>
                   </div>
@@ -528,7 +528,7 @@ export function PipelinePage() {
                   {/* Kart Siyahısı */}
                   <div className="flex-1 space-y-3 p-2.5">
                     {colQuotes.length === 0 ? (
-                      <div className="flex h-28 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300/80 px-3 text-center text-xs text-slate-400">
+                      <div className="flex h-28 flex-col items-center justify-center rounded border border-dashed border-slate-300/80 dark:border-slate-700 px-3 text-center text-xs text-slate-400">
                         Bu mərhələdə təklif yoxdur
                       </div>
                     ) : (
@@ -565,15 +565,15 @@ export function PipelinePage() {
                             draggable={!isBusy}
                             onDragStart={(e) => handleDragStart(e, quote.id)}
                             onDragEnd={handleDragEnd}
-                            className={`group rounded-xl border bg-white p-3 shadow-xs transition hover:shadow-md ${rottingBorder} ${
+                            className={`group rounded border bg-white dark:bg-[#111827] p-3 shadow-xs transition hover:shadow-md ${rottingBorder} ${
                               isDragging ? 'scale-[0.98] opacity-50' : ''
                             }`}
                           >
                             {/* Üst sətir: № + sürüşdürmə tutacağı + redaktə/sil */}
                             <div className="flex items-start justify-between gap-1.5">
-                              <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500">
+                              <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                                 <GripVertical className="h-3.5 w-3.5 cursor-grab text-slate-300 group-hover:text-slate-500" />
-                                <span>{quote.quoteNumber}</span>
+                                <span className="font-mono">{quote.quoteNumber}</span>
                               </div>
                               <div className="flex items-center gap-1">
                                 <button
@@ -582,7 +582,7 @@ export function PipelinePage() {
                                     setEditingQuote(quote)
                                     setFormModalOpen(true)
                                   }}
-                                  className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600"
+                                  className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-blue-600"
                                   title="Redaktə et"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
@@ -592,7 +592,7 @@ export function PipelinePage() {
                                     type="button"
                                     onClick={() => void handleDeleteQuote(quote)}
                                     disabled={isBusy}
-                                    className="rounded-md p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                                    className="rounded-md p-1 text-slate-400 transition hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:text-rose-600"
                                     title="Sil"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
@@ -603,27 +603,27 @@ export function PipelinePage() {
 
                             {/* Paslanma (Rotting SLA) nişanı */}
                             {isRotting && (
-                              <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200">
-                                <Flame className="h-3.5 w-3.5 shrink-0 text-rose-600" />
+                              <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/45 px-2 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-400 ring-1 ring-rose-200 dark:ring-rose-800/70">
+                                <Flame className="h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
                                 <span>{quote.hoursInCurrentStage} saatdır hərəkətsizdir</span>
                               </div>
                             )}
                             {isWarning && (
-                              <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
-                                <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                              <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/45 px-2 py-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 ring-1 ring-amber-200 dark:ring-amber-800/70">
+                                <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                                 <span>{quote.hoursInCurrentStage} saatdır hərəkətsizdir</span>
                               </div>
                             )}
 
                             {/* Müştəri və Marşrut */}
-                            <p className="mt-2 truncate text-sm font-bold text-slate-900">
+                            <p className="mt-2 truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                               {clientName}
                             </p>
                             {contactName && (
-                              <p className="truncate text-[11px] text-slate-500">{contactName}</p>
+                              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{contactName}</p>
                             )}
 
-                            <p className="mt-2 text-xs font-medium text-slate-700">
+                            <p className="mt-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                               {quote.origin} → {quote.destination}
                             </p>
 
@@ -635,40 +635,40 @@ export function PipelinePage() {
                                 {quote.priorityDisplayName || priorityCode}
                               </span>
                               {quote.isInternational ? (
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/45 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
                                   <Globe2 className="h-2.5 w-2.5" />
                                   Beynəl.
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-400">
                                   <Home className="h-2.5 w-2.5" />
                                   Daxili
                                 </span>
                               )}
-                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 tabular-nums">
+                              <span className="rounded-full bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-400 tabular-nums">
                                 {quote.weight} kq
                               </span>
                             </div>
 
                             {/* Maliyyə Xülasəsi */}
-                            <div className="mt-2.5 flex items-baseline justify-between border-t border-slate-100 pt-2">
-                              <span className="text-sm font-bold text-slate-900 tabular-nums">
+                            <div className="mt-2.5 flex items-baseline justify-between border-t border-slate-100 dark:border-slate-800 pt-2">
+                              <span className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                                 {formatMoney(quote.estimatedRevenue, quote.currency)}
                               </span>
-                              <span className="text-[11px] font-semibold text-indigo-700 tabular-nums">
+                              <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 tabular-nums">
                                 {quote.winProbability ?? 0}% ehtimal
                               </span>
                             </div>
 
                             {quote.expectedCloseDate && (
-                              <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500 tabular-nums">
+                              <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                                 <Calendar className="h-3 w-3 text-slate-400" />
                                 Hədəf: {quote.expectedCloseDate}
                               </p>
                             )}
 
                             {quote.stage === 'LOST' && quote.lostReason && (
-                              <p className="mt-1.5 rounded-lg bg-rose-50/70 px-2 py-1 text-[11px] text-rose-700">
+                              <p className="mt-1.5 rounded-lg bg-rose-50/70 dark:bg-rose-950/45 px-2 py-1 text-[11px] text-rose-700 dark:text-rose-400">
                                 Səbəb: {quote.lostReason}
                               </p>
                             )}
@@ -682,7 +682,7 @@ export function PipelinePage() {
                                 onChange={(e) =>
                                   requestStageChange(quote, e.target.value as QuoteStage)
                                 }
-                                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 outline-none focus:border-blue-500 focus:bg-white"
+                                className="w-full rounded-lg border border-slate-200 dark:border-[#1F2937] bg-slate-50 dark:bg-[#0B1120] px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 outline-none focus:border-blue-500 focus:bg-white"
                               >
                                 {KANBAN_COLUMNS.map((opt) => (
                                   <option key={opt.stage} value={opt.stage}>
@@ -697,7 +697,7 @@ export function PipelinePage() {
                               {quote.convertedShipmentId != null ? (
                                 <Link
                                   to={`/shipments/${quote.convertedShipmentId}`}
-                                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-2.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100"
                                 >
                                   <CheckCircle2 className="h-3.5 w-3.5" />
                                   Yük #{quote.convertedShipmentId}-ə bax
@@ -750,23 +750,23 @@ export function PipelinePage() {
       {/* LOST Səbəbi Modalı */}
       {lostModalQuote && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h3 className="text-base font-bold text-rose-700">
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-5 py-4">
+              <h3 className="text-base font-bold text-rose-700 dark:text-rose-400">
                 Təklif İtirildi ({lostModalQuote.quoteNumber})
               </h3>
               <button
                 type="button"
                 onClick={() => setLostModalQuote(null)}
                 disabled={lostSubmitting}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleConfirmLost} className="space-y-4 p-5">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   İtirilmə səbəbi (opsional, analitika üçün tövsiyə olunur)
                 </label>
                 <textarea
@@ -774,7 +774,7 @@ export function PipelinePage() {
                   placeholder="Məs: Müştəri daha ucuz qiymət tapdı / çatdırılma müddəti uyğun gəlmədi"
                   value={lostReasonInput}
                   onChange={(e) => setLostReasonInput(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
+                  className="w-full rounded border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
                 />
               </div>
 
@@ -783,14 +783,14 @@ export function PipelinePage() {
                   type="button"
                   onClick={() => setLostModalQuote(null)}
                   disabled={lostSubmitting}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={lostSubmitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
                 >
                   {lostSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   İtirildi kimi saxla

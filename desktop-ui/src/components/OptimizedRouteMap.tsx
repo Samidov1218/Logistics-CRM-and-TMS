@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import { LocateFixed } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { DriverLiveLocation, RouteStop, WarehousePoint } from '../types/api'
 import { formatDateTime } from '../utils/shipmentStyles'
@@ -14,12 +15,14 @@ export interface OsrmMetrics {
 
 interface OptimizedRouteMapProps {
   warehouse: WarehousePoint | null
+  startSource?: 'WAREHOUSE' | 'ORIGIN_PICKUP' | 'CURRENT_LOCATION' | string
   stops: RouteStop[]
   selectedStopId: number | null
   liveLocation?: DriverLiveLocation | null
   isResting?: boolean
   autoFollow?: boolean
-  onSelectStop?: (shipmentId: number) => void
+  onAutoFollowChange?: (next: boolean) => void
+  onSelectStop?: (stopOrder: number) => void
   onOsrmMetricsChange?: (metrics: OsrmMetrics) => void
   onRoutePathReady?: (path: Array<[number, number]>) => void
 }
@@ -46,32 +49,58 @@ function getStopPinColor(priority: string | null | undefined): string {
   }
 }
 
-function createWarehouseIcon(): L.DivIcon {
+function createStartPointIcon(
+  label: string,
+  startSource: 'WAREHOUSE' | 'ORIGIN_PICKUP' | 'CURRENT_LOCATION' | string,
+): L.DivIcon {
+  if (startSource === 'CURRENT_LOCATION') {
+    // Canlı GPS maşın markerinin üstünü örtməyən yığcam neytral başlanğıc nöqtəsi
+    return L.divIcon({
+      className: 'tms-route-current-start-icon',
+      html: `<div style="width:14px;height:14px;border-radius:9999px;background:#2563eb;border:2.5px solid #ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.35);"></div>`,
+      iconSize: [14, 14],
+      iconAnchor: [7, 7],
+    })
+  }
+  const isOriginPickup = startSource === 'ORIGIN_PICKUP'
+  const shortLabel = label.length > 18 ? `${label.slice(0, 17)}…` : label
+  const bg = isOriginPickup ? '#065f46' : '#0f172a'
+  const dot = isOriginPickup ? '#34d399' : '#38bdf8'
+  const text = isOriginPickup ? `Başlanğıc: ${escapeHtml(shortLabel)}` : 'Anbar'
+  const approxWidth = Math.max(74, Math.min(185, text.length * 6.8 + 26))
   return L.divIcon({
     className: 'tms-route-warehouse-icon',
-    html: `<div style="display:flex;align-items:center;gap:4px;background:#0f172a;color:#ffffff;padding:4px 9px;border-radius:10px;border:2px solid #ffffff;box-shadow:0 4px 12px rgba(15,23,42,0.4);font-size:11px;font-weight:700;white-space:nowrap;">
-      <span style="display:inline-block;width:8px;height:8px;border-radius:9999px;background:#38bdf8;"></span>
-      Anbar
+    html: `<div style="display:flex;align-items:center;gap:5px;background:${bg};color:#ffffff;padding:4px 9px;border-radius:8px;border:2px solid #ffffff;box-shadow:0 4px 12px rgba(15,23,42,0.4);font-size:11px;font-weight:700;white-space:nowrap;">
+      <span style="display:inline-block;width:8px;height:8px;border-radius:9999px;background:${dot};flex-shrink:0;"></span>
+      <span>${text}</span>
     </div>`,
-    iconSize: [74, 28],
-    iconAnchor: [37, 14],
+    iconSize: [approxWidth, 28],
+    iconAnchor: [approxWidth / 2, 14],
   })
 }
 
 function createNumberedStopIcon(
   stopOrder: number,
   priority: string | null | undefined,
+  stopType: string | null | undefined,
   selected: boolean,
 ): L.DivIcon {
-  const bg = getStopPinColor(priority)
+  const isPickup = stopType === 'PICKUP'
+  const bg = isPickup ? '#059669' : getStopPinColor(priority)
   const size = selected ? 36 : 30
+  const radius = isPickup ? '8px' : '9999px'
   const ring = selected
     ? '0 0 0 4px rgba(37,99,235,0.28), 0 6px 14px rgba(15,23,42,0.35)'
     : '0 4px 10px rgba(15,23,42,0.3)'
   return L.divIcon({
     className: 'tms-route-stop-icon',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${bg};color:#ffffff;border:3px solid #ffffff;box-shadow:${ring};display:flex;align-items:center;justify-content:center;font-size:${selected ? 14 : 12}px;font-weight:800;font-family:Inter,sans-serif;">
+    html: `<div style="position:relative;width:${size}px;height:${size}px;border-radius:${radius};background:${bg};color:#ffffff;border:3px solid #ffffff;box-shadow:${ring};display:flex;align-items:center;justify-content:center;font-size:${selected ? 14 : 12}px;font-weight:800;font-family:Inter,sans-serif;">
       ${stopOrder}
+      ${
+        isPickup
+          ? `<span style="position:absolute;top:-7px;right:-7px;width:15px;height:15px;border-radius:9999px;background:#ecfdf5;border:1.5px solid #059669;color:#047857;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;">Y</span>`
+          : ''
+      }
     </div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
@@ -178,11 +207,13 @@ function downsamplePathForSimulator(path: Array<[number, number]>, targetMaxPoin
 
 export function OptimizedRouteMap({
   warehouse,
+  startSource = 'WAREHOUSE',
   stops,
   selectedStopId,
   liveLocation,
   isResting = false,
   autoFollow = false,
+  onAutoFollowChange,
   onSelectStop,
   onOsrmMetricsChange,
   onRoutePathReady,
@@ -193,6 +224,14 @@ export function OptimizedRouteMap({
   const stopMarkersRef = useRef<Map<number, L.Marker>>(new Map())
   const truckMarkerRef = useRef<L.Marker | null>(null)
   const truckIconKeyRef = useRef<string | null>(null)
+  const skipNextPanRef = useRef(false)
+  const fittedGeometryKeyRef = useRef<string | null>(null)
+
+  const autoFollowRef = useRef(autoFollow)
+  autoFollowRef.current = autoFollow
+
+  const onAutoFollowChangeRef = useRef(onAutoFollowChange)
+  onAutoFollowChangeRef.current = onAutoFollowChange
 
   const onSelectStopRef = useRef(onSelectStop)
   onSelectStopRef.current = onSelectStop
@@ -223,6 +262,13 @@ export function OptimizedRouteMap({
     mapRef.current = map
     layersGroupRef.current = group
 
+    // İstifadəçi xəritəni siçanla/barmaqla kənara çəkəndə izləmə kilidini avtomatik aç
+    map.on('dragstart', () => {
+      if (autoFollowRef.current) {
+        onAutoFollowChangeRef.current?.(false)
+      }
+    })
+
     const resizeObserver = new ResizeObserver(() => {
       map.invalidateSize()
     })
@@ -239,6 +285,7 @@ export function OptimizedRouteMap({
       stopMarkersRef.current.clear()
       truckMarkerRef.current = null
       truckIconKeyRef.current = null
+      fittedGeometryKeyRef.current = null
     }
   }, [])
 
@@ -253,6 +300,9 @@ export function OptimizedRouteMap({
 
     const waypoints: [number, number][] = []
 
+    const isOriginPickupStart = startSource === 'ORIGIN_PICKUP'
+    const isCurrentLocationStart = startSource === 'CURRENT_LOCATION'
+
     if (
       warehouse &&
       typeof warehouse.latitude === 'number' &&
@@ -261,11 +311,32 @@ export function OptimizedRouteMap({
       const whLatLng: [number, number] = [warehouse.latitude, warehouse.longitude]
       waypoints.push(whLatLng)
 
-      L.marker(whLatLng, { icon: createWarehouseIcon(), zIndexOffset: 500 })
+      const startLabel =
+        warehouse.name ||
+        (isCurrentLocationStart
+          ? 'Cari Mövqe (Canlı GPS)'
+          : isOriginPickupStart
+            ? 'Yükləmə Nöqtəsi'
+            : 'Şirkət Anbarı')
+      const popupTitle = isCurrentLocationStart
+        ? 'Marşrut Başlanğıcı (Cari Mövqe)'
+        : isOriginPickupStart
+          ? 'Başlanğıc (Yükləmə)'
+          : 'Başlanğıc Anbarı'
+      const popupTitleColor = isCurrentLocationStart
+        ? '#2563eb'
+        : isOriginPickupStart
+          ? '#059669'
+          : '#64748b'
+
+      L.marker(whLatLng, {
+        icon: createStartPointIcon(startLabel, startSource),
+        zIndexOffset: isCurrentLocationStart ? 100 : 500,
+      })
         .bindPopup(
           `<div style="min-width:170px;font-family:Inter,sans-serif;">
-            <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Başlanğıc Anbarı</div>
-            <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:2px;">${escapeHtml(warehouse.name || 'Şirkət Anbarı')}</div>
+            <div style="font-size:11px;color:${popupTitleColor};font-weight:700;text-transform:uppercase;">${popupTitle}</div>
+            <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:2px;">${escapeHtml(startLabel)}</div>
             <div style="font-size:11px;color:#475569;margin-top:4px;">${warehouse.latitude.toFixed(4)}, ${warehouse.longitude.toFixed(4)}</div>
           </div>`,
         )
@@ -277,21 +348,26 @@ export function OptimizedRouteMap({
       const stopLatLng: [number, number] = [stop.latitude, stop.longitude]
       waypoints.push(stopLatLng)
 
+      const isPickup = stop.stopType === 'PICKUP'
+      const stopTypeLabel = isPickup ? 'Yükləmə' : 'Boşaltma'
+      const stopTypeColor = isPickup ? '#059669' : '#2563eb'
+
       const marker = L.marker(stopLatLng, {
         icon: createNumberedStopIcon(
           stop.stopOrder,
           stop.priority,
-          stop.shipmentId === selectedStopId,
+          stop.stopType,
+          stop.stopOrder === selectedStopId,
         ),
         zIndexOffset: 200 + stop.stopOrder,
       })
         .bindPopup(
           `<div style="min-width:210px;font-family:Inter,sans-serif;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span style="font-size:11px;font-weight:700;color:#2563eb;">Dayanacaq #${stop.stopOrder}</span>
+              <span style="font-size:11px;font-weight:700;color:${stopTypeColor};">${stopTypeLabel} · Dayanacaq #${stop.stopOrder}</span>
               <span style="font-size:11px;font-weight:600;color:#475569;">${escapeHtml(stop.priorityDisplayName || stop.priority || 'Normal')}</span>
             </div>
-            <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:4px;">${escapeHtml(stop.trackingNumber)}</div>
+            <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:4px;font-family:monospace;">${escapeHtml(stop.trackingNumber)}</div>
             <div style="font-size:12px;color:#334155;margin-top:3px;">${escapeHtml(stop.destination)}</div>
             ${stop.customerCompanyName ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">Müştəri: ${escapeHtml(stop.customerCompanyName)}</div>` : ''}
             <div style="margin-top:6px;padding-top:6px;border-top:1px solid #e2e8f0;font-size:11px;color:#334155;">
@@ -303,18 +379,25 @@ export function OptimizedRouteMap({
         .addTo(group)
 
       marker.on('click', () => {
-        onSelectStopRef.current?.(stop.shipmentId)
+        onSelectStopRef.current?.(stop.stopOrder)
       })
 
-      stopMarkersRef.current.set(stop.shipmentId, marker)
+      stopMarkersRef.current.set(stop.stopOrder, marker)
     })
 
-    if (waypoints.length === 1) {
-      map.setView(waypoints[0], 12)
-    } else if (waypoints.length > 1) {
-      map.fitBounds(L.latLngBounds(waypoints), { padding: [45, 45], maxZoom: 14 })
-    } else {
-      map.setView(DEFAULT_BAKU_CENTER, 11)
+    const geometryKey = `${startSource}:${warehouse?.latitude ?? ''},${warehouse?.longitude ?? ''}|${stops
+      .map((s) => `${s.stopOrder}:${s.stopType ?? ''}:${s.latitude},${s.longitude}`)
+      .join('|')}`
+
+    if (fittedGeometryKeyRef.current !== geometryKey) {
+      fittedGeometryKeyRef.current = geometryKey
+      if (waypoints.length === 1) {
+        map.setView(waypoints[0], 12)
+      } else if (waypoints.length > 1) {
+        map.fitBounds(L.latLngBounds(waypoints), { padding: [45, 45], maxZoom: 14 })
+      } else {
+        map.setView(DEFAULT_BAKU_CENTER, 11)
+      }
     }
 
     if (waypoints.length < 2) {
@@ -427,7 +510,7 @@ export function OptimizedRouteMap({
     }
     // selectedStopId və liveLocation ayrıca effektlərlə yenilənir ki, xəritə zoom/pan sıfırlanmasın
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [warehouse, stops])
+  }, [warehouse, startSource, stops])
 
   // Canlı yük maşını markerini xəritənin zoom/pan vəziyyətini pozmadan yenilə
   useEffect(() => {
@@ -473,7 +556,11 @@ export function OptimizedRouteMap({
 
     // Yalnız "Maşını izlə" (autoFollow) aktivdirsə yumşaq şəkildə maşına fokusla (zoom-u dəyişmədən)
     if (autoFollow) {
-      map.panTo(pos, { animate: true })
+      if (skipNextPanRef.current) {
+        skipNextPanRef.current = false
+      } else {
+        map.panTo(pos, { animate: true })
+      }
     }
   }, [liveLocation, isResting, autoFollow])
 
@@ -483,10 +570,12 @@ export function OptimizedRouteMap({
     if (!map) return
 
     stops.forEach((stop) => {
-      const marker = stopMarkersRef.current.get(stop.shipmentId)
+      const marker = stopMarkersRef.current.get(stop.stopOrder)
       if (!marker) return
-      const isSelected = stop.shipmentId === selectedStopId
-      marker.setIcon(createNumberedStopIcon(stop.stopOrder, stop.priority, isSelected))
+      const isSelected = stop.stopOrder === selectedStopId
+      marker.setIcon(
+        createNumberedStopIcon(stop.stopOrder, stop.priority, stop.stopType, isSelected),
+      )
       if (isSelected) {
         map.panTo(marker.getLatLng(), { animate: true })
         marker.openPopup()
@@ -494,11 +583,45 @@ export function OptimizedRouteMap({
     })
   }, [selectedStopId, stops])
 
+  const hasLiveTruckCoords =
+    liveLocation != null &&
+    typeof liveLocation.currentLatitude === 'number' &&
+    typeof liveLocation.currentLongitude === 'number'
+
+  const handleCenterOnTruck = () => {
+    const map = mapRef.current
+    if (!map || !hasLiveTruckCoords || !liveLocation) return
+    const pos: [number, number] = [liveLocation.currentLatitude!, liveLocation.currentLongitude!]
+    skipNextPanRef.current = true
+    map.flyTo(pos, 15, { duration: 0.75 })
+    onAutoFollowChange?.(true)
+  }
+
   return (
-    <div
-      ref={containerRef}
-      className="h-[480px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-200"
-      style={{ zIndex: 1 }}
-    />
+    <div className="relative h-[480px] w-full overflow-hidden rounded-md border border-slate-200 bg-slate-200 dark:border-[#1F2937] dark:bg-[#0B1120]">
+      <div ref={containerRef} className="h-full w-full" style={{ zIndex: 1 }} />
+
+      {/* Sağ aşağı künc: Mərkəzlə / Maşını İzlə ikonu */}
+      <button
+        type="button"
+        onClick={handleCenterOnTruck}
+        disabled={!hasLiveTruckCoords}
+        title={
+          !hasLiveTruckCoords
+            ? 'Canlı GPS siqnalı gözlənilir'
+            : autoFollow
+              ? 'Maşın izlənir (kilidli) — yenidən mərkəzlə'
+              : 'Maşına yaxınlaş və izlə'
+        }
+        aria-label="Mərkəzlə / Maşını İzlə"
+        className={`absolute right-3 bottom-6 z-[400] inline-flex h-9 w-9 items-center justify-center rounded-md border shadow-md transition disabled:cursor-not-allowed disabled:opacity-45 ${
+          autoFollow
+            ? 'border-blue-700 bg-blue-600 text-white hover:bg-blue-700'
+            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-blue-700 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-blue-400'
+        }`}
+      >
+        <LocateFixed className="h-4 w-4" />
+      </button>
+    </div>
   )
 }

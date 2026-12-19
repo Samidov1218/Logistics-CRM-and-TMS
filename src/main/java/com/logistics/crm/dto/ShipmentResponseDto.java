@@ -91,6 +91,8 @@ public class ShipmentResponseDto {
     private String tripNumber;
     private DriverDto driver;
 
+    private Double originLatitude;
+    private Double originLongitude;
     private Double latitude;
     private Double longitude;
     private LocalDateTime scheduledAt;
@@ -106,6 +108,11 @@ public class ShipmentResponseDto {
     private Long customerId;
     private String customerCompanyName;
     private String customerFullName;
+
+    // Telematika: Təyinata çatma və canlı AETR istirahət nişanı
+    private LocalDateTime arrivedAtDestinationAt;
+    private boolean driverResting;
+    private LocalDateTime driverRestStartedAt;
 
     // Çatdırılma sübutu (POD) və Gömrük bəyannaməsi
     private LocalDateTime deliveredAt;

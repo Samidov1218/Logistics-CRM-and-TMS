@@ -197,16 +197,16 @@ export function CustomersPage() {
   if (!canAccess) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <div className="max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-amber-50 dark:bg-amber-950/45 text-amber-600 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
             Bu bölmə yalnız Admin və Dispetçer üçündür
           </h2>
           <Link
             to={getDefaultRouteForRole(role)}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Öz bölməmə keç
           </Link>
@@ -231,9 +231,9 @@ export function CustomersPage() {
       {/* Başlıq və düymələr */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">Müştəri Bazası</h2>
-          <p className="text-xs text-slate-500">
-            Cəmi <span className="font-semibold text-slate-700">{totalElements}</span> müştəri
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Müştəri Bazası</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Cəmi <span className="font-semibold text-slate-700 dark:text-slate-300">{totalElements}</span> müştəri
             qeydi
           </p>
         </div>
@@ -243,7 +243,7 @@ export function CustomersPage() {
             type="button"
             onClick={() => void fetchCustomers()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Yenilə
@@ -252,7 +252,7 @@ export function CustomersPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
             Yeni Müştəri
@@ -261,13 +261,13 @@ export function CustomersPage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div className="rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/45 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
 
       {/* Axtarış paneli */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 shadow-xs">
         <div className="relative min-w-[240px] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -275,7 +275,7 @@ export function CustomersPage() {
             placeholder="Şirkət adı, əlaqədar şəxs, email və ya telefon üzrə axtar..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-3.5 pl-10 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] py-2 pr-3.5 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
         {searchInput && (
@@ -286,7 +286,7 @@ export function CustomersPage() {
               setSearch('')
               setPage(0)
             }}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded border border-slate-200 dark:border-[#1F2937] px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70"
           >
             Təmizlə
           </button>
@@ -296,17 +296,17 @@ export function CustomersPage() {
       <ErrorAlert error={error} />
 
       {/* Müştərilər cədvəli */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-xs">
         {loading && !pageData ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
-            <p className="text-sm text-slate-500">Müştərilər yüklənir...</p>
+            <Loader2 className="h-7 w-7 animate-spin text-blue-600 dark:text-blue-400" />
+            <p className="text-sm text-slate-500 dark:text-slate-400">Müştərilər yüklənir...</p>
           </div>
         ) : customers.length === 0 ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center px-6 text-center">
             <Users className="h-11 w-11 text-slate-300" />
-            <h3 className="mt-3 text-base font-bold text-slate-800">Müştəri tapılmadı</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="mt-3 text-base font-bold text-slate-800 dark:text-slate-200">Müştəri tapılmadı</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {search
                 ? 'Axtarış kriteriyasına uyğun müştəri yoxdur.'
                 : 'İlk müştərini əlavə etmək üçün "Yeni Müştəri" düyməsini sıxın.'}
@@ -316,7 +316,7 @@ export function CustomersPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[840px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <tr className="border-b border-slate-200 dark:border-[#1F2937] bg-slate-50/80 dark:bg-[#0F172A] text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   <th className="px-4 py-3.5">Şirkət</th>
                   <th className="px-4 py-3.5">Əlaqədar şəxs</th>
                   <th className="px-4 py-3.5">Əlaqə</th>
@@ -324,18 +324,18 @@ export function CustomersPage() {
                   <th className="px-4 py-3.5 text-right">Əməliyyat</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {customers.map((c) => (
-                  <tr key={c.id} className="transition hover:bg-slate-50/80">
+                  <tr key={c.id} className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/70">
                     <td className="px-4 py-3.5 align-top">
                       <div className="flex items-start gap-2.5">
-                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 dark:bg-violet-950/45 text-violet-600">
                           <Building2 className="h-4 w-4" />
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-900">{c.companyName}</p>
+                          <p className="font-semibold text-slate-900 dark:text-slate-100">{c.companyName}</p>
                           {c.portalUserId && (
-                            <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                            <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-emerald-50 dark:bg-emerald-950/45 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                               <UserCheck className="h-3 w-3" />
                               Portal hesabı aktivdir
                             </span>
@@ -344,11 +344,11 @@ export function CustomersPage() {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3.5 align-top font-medium text-slate-800">
+                    <td className="px-4 py-3.5 align-top font-medium text-slate-800 dark:text-slate-200">
                       {c.fullName}
                     </td>
 
-                    <td className="px-4 py-3.5 align-top text-xs text-slate-600">
+                    <td className="px-4 py-3.5 align-top text-xs text-slate-600 dark:text-slate-400">
                       <p className="flex items-center gap-1.5">
                         <Mail className="h-3.5 w-3.5 text-slate-400" />
                         <span>{c.email}</span>
@@ -361,7 +361,7 @@ export function CustomersPage() {
                       )}
                     </td>
 
-                    <td className="px-4 py-3.5 align-top text-xs text-slate-600">
+                    <td className="px-4 py-3.5 align-top text-xs text-slate-600 dark:text-slate-400">
                       {c.address ? (
                         <span className="inline-flex items-start gap-1.5">
                           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -376,7 +376,7 @@ export function CustomersPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <Link
                           to={`/shipments?customerId=${c.id}&customerName=${encodeURIComponent(c.companyName)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-700"
                           title="Bu müştərinin yüklərinə bax"
                         >
                           <Package className="h-3.5 w-3.5" />
@@ -386,7 +386,7 @@ export function CustomersPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(c)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-400 transition hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-blue-950/60"
                           title="Redaktə et"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -396,7 +396,7 @@ export function CustomersPage() {
                           <button
                             type="button"
                             onClick={() => setDeletingCustomer(c)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:border-rose-200 hover:bg-rose-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 transition hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/60"
                             title="Müştərini sil"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -413,7 +413,7 @@ export function CustomersPage() {
 
         {/* Səhifələmə */}
         {totalElements > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-[#1F2937] bg-slate-50/70 dark:bg-[#0F172A] px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
             <div className="flex items-center gap-2">
               <span>Səhifədə:</span>
               <select
@@ -422,7 +422,7 @@ export function CustomersPage() {
                   setSize(Number(e.target.value))
                   setPage(0)
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-800 outline-none"
+                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-2 py-1 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none"
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>
@@ -440,7 +440,7 @@ export function CustomersPage() {
                 type="button"
                 disabled={page <= 0 || loading}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Əvvəlki
@@ -449,7 +449,7 @@ export function CustomersPage() {
                 type="button"
                 disabled={page + 1 >= totalPages || loading}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Növbəti
                 <ChevronRight className="h-4 w-4" />
@@ -462,15 +462,15 @@ export function CustomersPage() {
       {/* Yarat / Redaktə Modalı */}
       {formModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3 className="text-base font-bold text-slate-900">
+          <div className="w-full max-w-lg rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-6 py-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {editingCustomer ? 'Müştərini Redaktə Et' : 'Yeni Müştəri Əlavə Et'}
               </h3>
               <button
                 type="button"
                 onClick={() => setFormModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -480,7 +480,7 @@ export function CustomersPage() {
               <ErrorAlert error={modalError} />
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Şirkət adı <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -494,14 +494,14 @@ export function CustomersPage() {
                   className={inputCls('companyName')}
                 />
                 {fieldErrors.companyName && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                     {fieldErrors.companyName}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Əlaqədar şəxsin tam adı <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -515,13 +515,13 @@ export function CustomersPage() {
                   className={inputCls('fullName')}
                 />
                 {fieldErrors.fullName && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.fullName}</p>
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.fullName}</p>
                 )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     E-poçt <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -535,12 +535,12 @@ export function CustomersPage() {
                     className={inputCls('email')}
                   />
                   {fieldErrors.email && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.email}</p>
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.email}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Telefon</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Telefon</label>
                   <input
                     type="text"
                     placeholder="+994501234567"
@@ -552,13 +552,13 @@ export function CustomersPage() {
                     className={inputCls('phone')}
                   />
                   {fieldErrors.phone && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.phone}</p>
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.phone}</p>
                   )}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Ünvan</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Ünvan</label>
                 <input
                   type="text"
                   placeholder="Bakı, Nərimanov rayonu"
@@ -570,7 +570,7 @@ export function CustomersPage() {
                   className={inputCls('address')}
                 />
                 {fieldErrors.address && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.address}</p>
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{fieldErrors.address}</p>
                 )}
               </div>
 
@@ -579,14 +579,14 @@ export function CustomersPage() {
                   type="button"
                   onClick={() => setFormModalOpen(false)}
                   disabled={submitting}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                 >
                   Ləğv et
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                 >
                   {submitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -604,9 +604,9 @@ export function CustomersPage() {
       {/* Silmə Təsdiqi Modalı (ADMIN) */}
       {deletingCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">Müştərini silməyə əminsiniz?</h3>
-            <p className="mt-2 text-sm text-slate-600">
+          <div className="w-full max-w-md rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Müştərini silməyə əminsiniz?</h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               <strong>{deletingCustomer.companyName}</strong> ({deletingCustomer.fullName})
               sistemdən silinəcək. Əgər bu müştəriyə bağlı yüklər varsa, silmə əməliyyatı
               bloklanacaq.
@@ -616,7 +616,7 @@ export function CustomersPage() {
                 type="button"
                 onClick={() => setDeletingCustomer(null)}
                 disabled={deleteBusy}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               >
                 Ləğv et
               </button>
@@ -624,7 +624,7 @@ export function CustomersPage() {
                 type="button"
                 onClick={() => void handleConfirmDelete()}
                 disabled={deleteBusy}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
               >
                 {deleteBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Bəli, sil
