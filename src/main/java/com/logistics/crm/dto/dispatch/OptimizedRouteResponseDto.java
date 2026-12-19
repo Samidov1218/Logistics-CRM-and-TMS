@@ -20,6 +20,7 @@ public class OptimizedRouteResponseDto {
     private Long driverId;
     private String driverFullName;
     private String vehiclePlate;
+    private boolean resting;
     private WarehousePointDto startWarehouse;
     private BigDecimal roadFactor;
     private int totalStops;

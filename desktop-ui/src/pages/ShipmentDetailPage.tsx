@@ -91,6 +91,7 @@ const ACTIVE_ETA_STATUSES = new Set([
   'CUSTOMS_CLEARANCE',
   'SERVICING',
 ])
+const TERMINAL_WAITING_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'FAILED', 'REJECTED'])
 
 const ETA_RISK_STYLES: Record<DelayRiskLevel, { badge: string; card: string }> = {
   WILL_BE_LATE: {
@@ -244,8 +245,13 @@ export function ShipmentDetailPage() {
     setFinancialsError(null)
   }, [syncedShipmentId, syncedCarrierCost, syncedActualFuelCost, syncedTollCost])
 
-  // Aktiv boşdayanma taymeri varsa hər saniyə canlı sayğacı yenilə
-  const isWaitingActive = Boolean(shipment?.waitingStartedAt && !shipment?.waitingEndedAt)
+  // Aktiv boşdayanma taymeri varsa (və yük yekun statusda deyilsə) hər saniyə canlı sayğacı yenilə
+  const isTerminalWaitingStatus = Boolean(
+    shipment && TERMINAL_WAITING_STATUSES.has(shipment.status),
+  )
+  const isWaitingActive = Boolean(
+    shipment?.waitingStartedAt && !shipment?.waitingEndedAt && !isTerminalWaitingStatus,
+  )
   useEffect(() => {
     if (!isWaitingActive) return
     setNowMs(Date.now())
@@ -1233,10 +1239,8 @@ export function ShipmentDetailPage() {
             </div>
           )}
 
-          {/* SAP TM: Boşdayanma (Demurrage / Detention) Taymeri (ADMIN, DISPATCHER, DRIVER) */}
-          {(() => {
-            const canToggleWaiting =
-              shipment.status !== 'CANCELLED' && shipment.status !== 'REJECTED'
+          {/* SAP TM: Boşdayanma (Demurrage / Detention) Taymeri (yekun statuslarda gizlənir) */}
+          {!isTerminalWaitingStatus && (() => {
             const freeMins = shipment.freeWaitingMinutes ?? 120
             const ratePerHour = Number(shipment.detentionRatePerHour ?? 25)
             const startedMs = shipment.waitingStartedAt
@@ -1311,7 +1315,7 @@ export function ShipmentDetailPage() {
                     ) : (
                       <button
                         type="button"
-                        disabled={actionLoading !== null || !canToggleWaiting}
+                        disabled={actionLoading !== null}
                         onClick={() =>
                           void runAction(
                             'start-waiting',

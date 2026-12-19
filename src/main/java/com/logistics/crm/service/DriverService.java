@@ -8,10 +8,12 @@ import com.logistics.crm.entity.Driver;
 import com.logistics.crm.entity.User;
 import com.logistics.crm.enums.DriverLocationStatus;
 import com.logistics.crm.enums.Role;
+import com.logistics.crm.exception.ResourceConflictException;
 import com.logistics.crm.repository.DriverRepository;
 import com.logistics.crm.repository.ShipmentRepository;
 import com.logistics.crm.repository.TachographSessionRepository;
 import com.logistics.crm.repository.UserRepository;
+import com.logistics.crm.util.DistanceCalculatorUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -151,6 +153,25 @@ public class DriverService {
                 .or(() -> driverRepository.findByEmailAndCompanyId(currentUser.getEmail(), companyId))
                 .orElseThrow(() -> new NoSuchElementException("Bu hesaba bağlı sürücü profili tapılmadı: " + currentUser.getEmail()));
 
+        if (Boolean.TRUE.equals(driver.getIsResting())) {
+            boolean movingSpeed = request.getSpeedKmh() != null && request.getSpeedKmh() > 0.0;
+            boolean movedMoreThan50Meters = false;
+            if (driver.getCurrentLatitude() != null && driver.getCurrentLongitude() != null) {
+                double distanceMeters = DistanceCalculatorUtil.calculateDistance(
+                        driver.getCurrentLatitude(),
+                        driver.getCurrentLongitude(),
+                        request.getLatitude(),
+                        request.getLongitude()
+                ) * 1000.0;
+                movedMoreThan50Meters = distanceMeters > 50.0;
+            }
+            if (movingSpeed || movedMoreThan50Meters) {
+                throw new ResourceConflictException(
+                        "Sürücü hazırda AETR istirahət rejimindədir. Hərəkətə davam etmək üçün əvvəlcə istirahəti bitirin."
+                );
+            }
+        }
+
         LocalDateTime now = LocalDateTime.now(clock);
         driver.setCurrentLatitude(request.getLatitude());
         driver.setCurrentLongitude(request.getLongitude());
@@ -195,11 +216,13 @@ public class DriverService {
                     : DriverLocationStatus.STALE;
         }
 
+        boolean resting = Boolean.TRUE.equals(driver.getIsResting());
         return DriverLiveLocationDto.builder()
                 .driverId(driver.getId())
                 .driverFullName(driver.getFirstName() + " " + driver.getLastName())
                 .vehiclePlate(driver.getVehiclePlate())
-                .isResting(Boolean.TRUE.equals(driver.getIsResting()))
+                .isResting(resting)
+                .resting(resting)
                 .currentLatitude(driver.getCurrentLatitude())
                 .currentLongitude(driver.getCurrentLongitude())
                 .currentSpeedKmh(driver.getCurrentSpeedKmh())

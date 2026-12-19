@@ -21,6 +21,7 @@ import com.logistics.crm.enums.Priority;
 import com.logistics.crm.enums.Role;
 import com.logistics.crm.enums.ShipmentStatus;
 import com.logistics.crm.enums.ShipmentType;
+import com.logistics.crm.exception.ResourceConflictException;
 import com.logistics.crm.repository.CustomerRepository;
 import com.logistics.crm.repository.DriverRepository;
 import com.logistics.crm.repository.ShipmentHistoryRepository;
@@ -270,14 +271,31 @@ public class ShipmentService {
                     + "Sərhəd (AT_BORDER) və ya Tranzit (TRANSIT) statusları istifadə edilə bilməz.");
         }
 
+        LocalDateTime now = LocalDateTime.now(clock);
+        String autoClosedWaitingNote = null;
+        if (isTerminalStatus(newStatus)
+                && shipment.getWaitingStartedAt() != null
+                && shipment.getWaitingEndedAt() == null) {
+            autoClosedWaitingNote = closeActiveWaitingTimer(shipment, now);
+        }
+
         shipment.setStatus(newStatus);
         Shipment updatedShipment = shipmentRepository.save(shipment);
+
+        if (autoClosedWaitingNote != null) {
+            historyRepository.save(ShipmentHistory.builder()
+                    .shipment(updatedShipment)
+                    .status(newStatus)
+                    .description("Yük bağlandığı üçün avtomatik bağlandı — " + autoClosedWaitingNote)
+                    .timestamp(now)
+                    .build());
+        }
 
         historyRepository.save(ShipmentHistory.builder()
                 .shipment(updatedShipment)
                 .status(newStatus)
                 .description("Yükün statusu yeniləndi: " + newStatus.getDisplayName())
-                .timestamp(LocalDateTime.now(clock))
+                .timestamp(now)
                 .build());
 
         return convertToDto(updatedShipment);
@@ -482,6 +500,12 @@ public class ShipmentService {
             throw new IllegalStateException("Xəta: Bu kargoya hələ sürücü təyin edilməyib, yola çıxa bilməz!");
         }
 
+        if (Boolean.TRUE.equals(shipment.getDriver().getIsResting())) {
+            throw new ResourceConflictException(
+                    "Sürücü hazırda AETR istirahət rejimindədir. Hərəkətə davam etmək üçün əvvəlcə istirahəti bitirin."
+            );
+        }
+
         shipment.setStatus(ShipmentStatus.ON_ROUTE);
         Shipment savedShipment = shipmentRepository.save(shipment);
 
@@ -523,7 +547,18 @@ public class ShipmentService {
                     + ") olan yük tamamlana bilməz!");
         }
 
+        if (shipment.getDriver() != null && Boolean.TRUE.equals(shipment.getDriver().getIsResting())) {
+            throw new ResourceConflictException(
+                    "Sürücü hazırda AETR istirahət rejimindədir. Hərəkətə davam etmək üçün əvvəlcə istirahəti bitirin."
+            );
+        }
+
         LocalDateTime nowDateTime = LocalDateTime.now(clock);
+        String autoClosedWaitingNote = null;
+        if (shipment.getWaitingStartedAt() != null && shipment.getWaitingEndedAt() == null) {
+            autoClosedWaitingNote = closeActiveWaitingTimer(shipment, nowDateTime);
+        }
+
         boolean late = evaluateIsLate(shipment, nowDateTime);
         shipment.setStatus(ShipmentStatus.COMPLETED);
         shipment.setPreviousStatus(null);
@@ -564,6 +599,15 @@ public class ShipmentService {
 
         Shipment savedShipment = shipmentRepository.save(shipment);
         tachographService.stopDrivingSessionIfNoMovingShipments(shipment.getDriver());
+
+        if (autoClosedWaitingNote != null) {
+            historyRepository.save(ShipmentHistory.builder()
+                    .shipment(savedShipment)
+                    .status(savedShipment.getStatus())
+                    .description("Çatdırılma tamamlandığı üçün avtomatik bağlandı — " + autoClosedWaitingNote)
+                    .timestamp(nowDateTime)
+                    .build());
+        }
 
         historyRepository.save(ShipmentHistory.builder()
                 .shipment(savedShipment)
@@ -642,8 +686,10 @@ public class ShipmentService {
         Shipment shipment = getShipmentEntityById(shipmentId);
         assertShipmentAccess(shipment);
 
-        if (shipment.getStatus() == ShipmentStatus.CANCELLED || shipment.getStatus() == ShipmentStatus.REJECTED) {
-            throw new IllegalStateException("Ləğv edilmiş və ya rədd edilmiş yük üçün gözləmə taymeri başladıla bilməz!");
+        if (isTerminalStatus(shipment.getStatus())) {
+            throw new ResourceConflictException(
+                    "Çatdırılmış və ya bağlanmış yükdə boşdayanma taymeri idarə oluna bilməz."
+            );
         }
         if (shipment.getWaitingStartedAt() != null && shipment.getWaitingEndedAt() == null) {
             throw new IllegalStateException("Bu yük üçün boşdayanma (gözləmə) taymeri artıq aktivdir!");
@@ -682,14 +728,41 @@ public class ShipmentService {
         Shipment shipment = getShipmentEntityById(shipmentId);
         assertShipmentAccess(shipment);
 
+        if (isTerminalStatus(shipment.getStatus())) {
+            throw new ResourceConflictException(
+                    "Çatdırılmış və ya bağlanmış yükdə boşdayanma taymeri idarə oluna bilməz."
+            );
+        }
+
         if (shipment.getWaitingStartedAt() == null || shipment.getWaitingEndedAt() != null) {
             throw new IllegalStateException("Bu yük üçün aktiv boşdayanma (gözləmə) taymeri mövcud deyil!");
         }
 
         LocalDateTime now = LocalDateTime.now(clock);
-        shipment.setWaitingEndedAt(now);
+        String note = closeActiveWaitingTimer(shipment, now);
+        Shipment saved = shipmentRepository.save(shipment);
 
-        long totalWaitingMinutes = Math.max(0L, Duration.between(shipment.getWaitingStartedAt(), now).toMinutes());
+        historyRepository.save(ShipmentHistory.builder()
+                .shipment(saved)
+                .status(saved.getStatus())
+                .description(note)
+                .timestamp(now)
+                .build());
+
+        return convertToDto(saved);
+    }
+
+    private boolean isTerminalStatus(ShipmentStatus status) {
+        return status == ShipmentStatus.COMPLETED
+                || status == ShipmentStatus.CANCELLED
+                || status == ShipmentStatus.FAILED
+                || status == ShipmentStatus.REJECTED;
+    }
+
+    private String closeActiveWaitingTimer(Shipment shipment, LocalDateTime endedAt) {
+        shipment.setWaitingEndedAt(endedAt);
+
+        long totalWaitingMinutes = Math.max(0L, Duration.between(shipment.getWaitingStartedAt(), endedAt).toMinutes());
         int freeMinutes = shipment.getFreeWaitingMinutes() != null ? shipment.getFreeWaitingMinutes() : 120;
         BigDecimal ratePerHour = shipment.getDetentionRatePerHour() != null
                 ? shipment.getDetentionRatePerHour()
@@ -704,23 +777,13 @@ public class ShipmentService {
         }
 
         shipment.setDetentionFee(fee);
-        Shipment saved = shipmentRepository.save(shipment);
 
-        String currency = saved.getCurrency() != null ? saved.getCurrency() : "EUR";
-        String note = extraMinutes > 0
+        String currency = shipment.getCurrency() != null ? shipment.getCurrency() : "EUR";
+        return extraMinutes > 0
                 ? "Boşdayanma taymeri dayandırıldı: cəmi " + totalWaitingMinutes + " dəq (limitdən artıq "
                 + extraMinutes + " dəq) -> Cərimə: " + fee.toPlainString() + " " + currency
                 : "Boşdayanma taymeri dayandırıldı: cəmi " + totalWaitingMinutes + " dəq (ödənişsiz "
                 + freeMinutes + " dəq limiti daxilində, cərimə: 0.00 " + currency + ")";
-
-        historyRepository.save(ShipmentHistory.builder()
-                .shipment(saved)
-                .status(saved.getStatus())
-                .description(note)
-                .timestamp(now)
-                .build());
-
-        return convertToDto(saved);
     }
 
     @Transactional
@@ -737,6 +800,12 @@ public class ShipmentService {
                     + ") olan yük uğursuz kimi işarələnə bilməz!");
         }
 
+        LocalDateTime now = LocalDateTime.now(clock);
+        String autoClosedWaitingNote = null;
+        if (shipment.getWaitingStartedAt() != null && shipment.getWaitingEndedAt() == null) {
+            autoClosedWaitingNote = closeActiveWaitingTimer(shipment, now);
+        }
+
         shipment.setStatus(ShipmentStatus.FAILED);
         shipment.setPreviousStatus(null);
 
@@ -748,11 +817,20 @@ public class ShipmentService {
         Shipment savedShipment = shipmentRepository.save(shipment);
         tachographService.stopDrivingSessionIfNoMovingShipments(shipment.getDriver());
 
+        if (autoClosedWaitingNote != null) {
+            historyRepository.save(ShipmentHistory.builder()
+                    .shipment(savedShipment)
+                    .status(savedShipment.getStatus())
+                    .description("Çatdırılma uğursuz bağlandığı üçün avtomatik bağlandı — " + autoClosedWaitingNote)
+                    .timestamp(now)
+                    .build());
+        }
+
         historyRepository.save(ShipmentHistory.builder()
                 .shipment(savedShipment)
                 .status(savedShipment.getStatus())
                 .description("Uğursuz çatdırılma. Səbəb: " + reason.trim() + " | Kuryer: " + driverInfo)
-                .timestamp(LocalDateTime.now(clock))
+                .timestamp(now)
                 .build());
 
         return convertToDto(savedShipment);

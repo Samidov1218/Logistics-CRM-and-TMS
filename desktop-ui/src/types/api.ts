@@ -394,6 +394,7 @@ export interface OptimizedRouteResponse {
   driverId: number
   driverFullName: string
   vehiclePlate: string
+  resting: boolean
   startWarehouse: WarehousePoint | null
   roadFactor: number
   totalStops: number
@@ -440,6 +441,7 @@ export interface DriverLiveLocation {
   driverFullName: string
   vehiclePlate: string
   isResting: boolean
+  resting: boolean
   currentLatitude: number | null
   currentLongitude: number | null
   currentSpeedKmh: number | null

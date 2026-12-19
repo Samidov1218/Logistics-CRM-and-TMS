@@ -19,6 +19,7 @@ public class DriverLiveLocationDto {
     private String driverFullName;
     private String vehiclePlate;
     private Boolean isResting;
+    private boolean resting;
     private Double currentLatitude;
     private Double currentLongitude;
     private Double currentSpeedKmh;

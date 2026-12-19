@@ -209,7 +209,7 @@ public class DispatchOptimizationService {
         List<Shipment> activeShipments = shipmentRepository.findByDriverIdAndCompanyIdAndStatusIn(
                 driver.getId(),
                 company.getId(),
-                List.of(ShipmentStatus.SCHEDULED, ShipmentStatus.ON_ROUTE)
+                new ArrayList<>(ShipmentStatus.ACTIVE)
         );
 
         List<Shipment> routable = new ArrayList<>();
@@ -273,6 +273,7 @@ public class DispatchOptimizationService {
                 .driverId(driver.getId())
                 .driverFullName(driver.getFirstName() + " " + driver.getLastName())
                 .vehiclePlate(driver.getVehiclePlate())
+                .resting(Boolean.TRUE.equals(driver.getIsResting()))
                 .startWarehouse(OptimizedRouteResponseDto.WarehousePointDto.builder()
                         .name(settings.getWarehouseName())
                         .latitude(whLat)

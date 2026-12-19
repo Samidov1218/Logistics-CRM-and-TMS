@@ -17,6 +17,7 @@ interface OptimizedRouteMapProps {
   stops: RouteStop[]
   selectedStopId: number | null
   liveLocation?: DriverLiveLocation | null
+  isResting?: boolean
   autoFollow?: boolean
   onSelectStop?: (shipmentId: number) => void
   onOsrmMetricsChange?: (metrics: OsrmMetrics) => void
@@ -77,10 +78,10 @@ function createNumberedStopIcon(
   })
 }
 
-function createLiveTruckIcon(status: DriverLiveLocation['status']): L.DivIcon {
-  const isOnline = status === 'ONLINE'
-  const bg = isOnline ? '#059669' : '#d97706'
-  const ringColor = isOnline ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.35)'
+function createLiveTruckIcon(status: DriverLiveLocation['status'], resting: boolean): L.DivIcon {
+  const isOnline = !resting && status === 'ONLINE'
+  const bg = resting ? '#b45309' : isOnline ? '#059669' : '#d97706'
+  const ringColor = 'rgba(16,185,129,0.45)'
 
   return L.divIcon({
     className: 'tms-live-truck-icon',
@@ -98,6 +99,11 @@ function createLiveTruckIcon(status: DriverLiveLocation['status']): L.DivIcon {
           <circle cx="17" cy="18" r="2"/>
           <circle cx="7" cy="18" r="2"/>
         </svg>
+        ${
+          resting
+            ? `<span style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:9999px;background:#fef3c7;border:2px solid #b45309;color:#b45309;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;">P</span>`
+            : ''
+        }
       </div>
     </div>`,
     iconSize: [44, 44],
@@ -105,13 +111,17 @@ function createLiveTruckIcon(status: DriverLiveLocation['status']): L.DivIcon {
   })
 }
 
-function buildTruckPopupHtml(loc: DriverLiveLocation): string {
-  const statusLabel =
-    loc.status === 'ONLINE'
+function buildTruckPopupHtml(loc: DriverLiveLocation, resting: boolean): string {
+  const statusLabel = resting
+    ? '<span style="color:#b45309;font-weight:700;">İstirahətdədir (AETR Fasiləsi)</span>'
+    : loc.status === 'ONLINE'
       ? '<span style="color:#059669;font-weight:700;">Canlı GPS</span>'
       : '<span style="color:#d97706;font-weight:700;">Siqnal köhnəlib</span>'
-  const speedText =
-    loc.currentSpeedKmh != null ? `${loc.currentSpeedKmh.toFixed(1)} km/saat` : '—'
+  const speedText = resting
+    ? '0.0 km/saat (Dayanıb)'
+    : loc.currentSpeedKmh != null
+      ? `${loc.currentSpeedKmh.toFixed(1)} km/saat`
+      : '—'
   const updatedText = loc.lastLocationUpdatedAt ? formatDateTime(loc.lastLocationUpdatedAt) : '—'
 
   return `<div style="min-width:190px;font-family:Inter,sans-serif;">
@@ -171,6 +181,7 @@ export function OptimizedRouteMap({
   stops,
   selectedStopId,
   liveLocation,
+  isResting = false,
   autoFollow = false,
   onSelectStop,
   onOsrmMetricsChange,
@@ -181,7 +192,7 @@ export function OptimizedRouteMap({
   const layersGroupRef = useRef<L.LayerGroup | null>(null)
   const stopMarkersRef = useRef<Map<number, L.Marker>>(new Map())
   const truckMarkerRef = useRef<L.Marker | null>(null)
-  const truckStatusRef = useRef<DriverLiveLocation['status'] | null>(null)
+  const truckIconKeyRef = useRef<string | null>(null)
 
   const onSelectStopRef = useRef(onSelectStop)
   onSelectStopRef.current = onSelectStop
@@ -227,7 +238,7 @@ export function OptimizedRouteMap({
       layersGroupRef.current = null
       stopMarkersRef.current.clear()
       truckMarkerRef.current = null
-      truckStatusRef.current = null
+      truckIconKeyRef.current = null
     }
   }, [])
 
@@ -432,28 +443,30 @@ export function OptimizedRouteMap({
       if (truckMarkerRef.current) {
         truckMarkerRef.current.remove()
         truckMarkerRef.current = null
-        truckStatusRef.current = null
+        truckIconKeyRef.current = null
       }
       return
     }
 
+    const effectiveResting = Boolean(isResting || liveLocation.resting || liveLocation.isResting)
+    const iconKey = `${liveLocation.status}:${effectiveResting}`
     const pos: [number, number] = [liveLocation.currentLatitude!, liveLocation.currentLongitude!]
-    const popupHtml = buildTruckPopupHtml(liveLocation)
+    const popupHtml = buildTruckPopupHtml(liveLocation, effectiveResting)
 
     if (!truckMarkerRef.current) {
       const marker = L.marker(pos, {
-        icon: createLiveTruckIcon(liveLocation.status),
+        icon: createLiveTruckIcon(liveLocation.status, effectiveResting),
         zIndexOffset: 1000,
       })
         .bindPopup(popupHtml)
         .addTo(map)
       truckMarkerRef.current = marker
-      truckStatusRef.current = liveLocation.status
+      truckIconKeyRef.current = iconKey
     } else {
       truckMarkerRef.current.setLatLng(pos)
-      if (truckStatusRef.current !== liveLocation.status) {
-        truckMarkerRef.current.setIcon(createLiveTruckIcon(liveLocation.status))
-        truckStatusRef.current = liveLocation.status
+      if (truckIconKeyRef.current !== iconKey) {
+        truckMarkerRef.current.setIcon(createLiveTruckIcon(liveLocation.status, effectiveResting))
+        truckIconKeyRef.current = iconKey
       }
       truckMarkerRef.current.setPopupContent(popupHtml)
     }
@@ -462,7 +475,7 @@ export function OptimizedRouteMap({
     if (autoFollow) {
       map.panTo(pos, { animate: true })
     }
-  }, [liveLocation, autoFollow])
+  }, [liveLocation, isResting, autoFollow])
 
   // Seçilmiş dayanacaq dəyişəndə xəritəni ora yönəlt və popup-ı aç
   useEffect(() => {

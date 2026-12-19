@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -394,6 +395,93 @@ class SalesPipelineAndProfitabilityTests {
             assertThat(row.getCell(23).getNumericCellValue()).isEqualTo(200.0);
             assertThat(row.getCell(24).getCellType()).isEqualTo(CellType.NUMERIC);
         }
+    }
+
+    @Test
+    void demurrageTimerShouldLockOnCompletedShipmentAndAutoCloseOnDelivery() throws Exception {
+        String adminToken = registerCompany("Demurrage Guard Co", "5300000003", "admin@demguard.az", "pass123");
+        long driverId = createDriver(adminToken, "Rəşad", "reshad@demguard.az", "99-DG-202");
+
+        // Create customer
+        MvcResult custRes = mockMvc.perform(post("/api/customers")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "companyName", "Bakı Terminal MMC",
+                                "fullName", "Orxan Məmmədov",
+                                "email", "orxan@terminal.az",
+                                "phone", "0501112233",
+                                "address", "Bakı, Qaradağ"
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long customerId = objectMapper.readTree(custRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Create shipment, assign driver, and start route
+        MvcResult shipRes = mockMvc.perform(post("/api/shipments")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "customerId", customerId,
+                                "origin", "Bakı, Anbar",
+                                "destination", "Sumqayıt, Sənaye",
+                                "weight", 500.0,
+                                "latitude", 40.5897,
+                                "longitude", 49.6686
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode createdShip = objectMapper.readTree(shipRes.getResponse().getContentAsString());
+        long shipId = createdShip.get("id").asLong();
+        BigDecimal baseRevenue = createdShip.get("totalCost").decimalValue();
+
+        mockMvc.perform(put("/api/shipments/" + shipId + "/assign-driver/" + driverId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/shipments/" + shipId + "/start-route")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        // Start waiting timer and backdate waitingStartedAt by 180 minutes (120 min free + 60 min extra @ 25/hr = 25.00)
+        mockMvc.perform(post("/api/shipments/" + shipId + "/waiting/start")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.waitingStartedAt").isNotEmpty())
+                .andExpect(jsonPath("$.waitingEndedAt").isEmpty());
+
+        Shipment shipEntity = shipmentRepository.findById(shipId).orElseThrow();
+        shipEntity.setWaitingStartedAt(LocalDateTime.now(clock).minusMinutes(180));
+        shipmentRepository.save(shipEntity);
+
+        // (b) Complete delivery while waiting timer is still open -> auto-closes timer & calculates detentionFee
+        MvcResult completedRes = mockMvc.perform(put("/api/shipments/" + shipId + "/complete-delivery")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Elçin"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.waitingEndedAt").isNotEmpty())
+                .andExpect(jsonPath("$.detentionFee").value(25.0))
+                .andReturn();
+        JsonNode completedNode = objectMapper.readTree(completedRes.getResponse().getContentAsString());
+        assertThat(completedNode.get("totalCost").decimalValue())
+                .isEqualByComparingTo(baseRevenue.add(new BigDecimal("25.00")));
+        assertThat(completedNode.get("waitingMinutes").asLong()).isGreaterThanOrEqualTo(180L);
+
+        // (a) Terminal status (COMPLETED) blocks both /waiting/start and /waiting/stop with 409 Conflict
+        MvcResult startConflictRes = mockMvc.perform(post("/api/shipments/" + shipId + "/waiting/start")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isConflict())
+                .andReturn();
+        assertThat(startConflictRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .contains("Çatdırılmış və ya bağlanmış yükdə boşdayanma taymeri idarə oluna bilməz.");
+
+        MvcResult stopConflictRes = mockMvc.perform(post("/api/shipments/" + shipId + "/waiting/stop")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isConflict())
+                .andReturn();
+        assertThat(stopConflictRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .contains("Çatdırılmış və ya bağlanmış yükdə boşdayanma taymeri idarə oluna bilməz.");
     }
 
     private String registerCompany(String name, String tax, String email, String pass) throws Exception {
