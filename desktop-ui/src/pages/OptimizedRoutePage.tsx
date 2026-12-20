@@ -17,6 +17,7 @@ import {
   Route,
   ShieldAlert,
   Square,
+  Timer,
   Truck,
   Warehouse,
 } from 'lucide-react'
@@ -39,7 +40,12 @@ import {
 } from '../api/driversApi'
 import { parseApiError } from '../api/errors'
 import type { ParsedApiError } from '../api/errors'
-import { completeDeliveryApi } from '../api/shipmentsApi'
+import {
+  completeDeliveryApi,
+  getShipmentByIdApi,
+  startWaitingApi,
+  stopWaitingApi,
+} from '../api/shipmentsApi'
 import { endMyRestApi, getMyTachographStatusApi } from '../api/tachographApi'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { OptimizedRouteMap } from '../components/OptimizedRouteMap'
@@ -50,6 +56,7 @@ import type {
   DriverLocationStatus,
   DriverResponse,
   OptimizedRouteResponse,
+  ShipmentResponse,
 } from '../types/api'
 import {
   PRIORITY_BADGE_STYLES,
@@ -61,6 +68,9 @@ interface OptimizedRoutePageProps {
   mode: 'admin' | 'driver'
 }
 
+const SIMULATOR_POINTS_PER_LEG = 25
+const COORD_DUPLICATE_EPS = 1e-6
+
 function formatElapsedTime(seconds: number | null | undefined): string {
   if (seconds == null || seconds < 0) return 'indi'
   if (seconds < 5) return 'indi'
@@ -69,6 +79,175 @@ function formatElapsedTime(seconds: number | null | undefined): string {
   if (mins < 60) return `${mins} dəq əvvəl`
   const hours = Math.floor(mins / 60)
   return `${hours} saat əvvəl`
+}
+
+function formatLiveWaitingElapsed(startedAt: string, nowMs: number): string {
+  const startMs = new Date(startedAt).getTime()
+  if (Number.isNaN(startMs)) return '0 dəq'
+  const totalSec = Math.max(0, Math.floor((nowMs - startMs) / 1000))
+  const mins = Math.floor(totalSec / 60)
+  const secs = totalSec % 60
+  return `${mins} dəq ${String(secs).padStart(2, '0')} san`
+}
+
+function approxDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const cosLat = Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180)
+  const dLat = (lat2 - lat1) * 111.32
+  const dLng = (lng2 - lng1) * 111.32 * cosLat
+  return Math.hypot(dLat, dLng)
+}
+
+function isSameCoord(a: [number, number], b: [number, number]): boolean {
+  return (
+    Math.abs(a[0] - b[0]) <= COORD_DUPLICATE_EPS &&
+    Math.abs(a[1] - b[1]) <= COORD_DUPLICATE_EPS
+  )
+}
+
+function pushUniqueCoord(target: Array<[number, number]>, pt: [number, number]): void {
+  const rounded: [number, number] = [Number(pt[0].toFixed(6)), Number(pt[1].toFixed(6))]
+  const prev = target[target.length - 1]
+  if (!prev || !isSameCoord(prev, rounded)) {
+    target.push(rounded)
+  }
+}
+
+function findStopSplitIndex(
+  rawPath: Array<[number, number]>,
+  searchFromIdx: number,
+  targetLat: number,
+  targetLng: number,
+): number {
+  let globalBestIdx = searchFromIdx
+  let globalBestDist = Infinity
+
+  for (let i = searchFromIdx; i < rawPath.length; i++) {
+    const d = approxDistanceKm(rawPath[i][0], rawPath[i][1], targetLat, targetLng)
+    if (d < globalBestDist) {
+      globalBestDist = d
+      globalBestIdx = i
+    }
+  }
+
+  // Dairəvi və ya təkrar keçidli marşrutlarda eyni dayanacaqdan İLK keçiddəki lokal minimumu tap
+  if (globalBestDist <= 10.0) {
+    const enterThreshold = Math.max(globalBestDist * 2.5, 5.0)
+    const exitThreshold = Math.max(globalBestDist * 4.0, 15.0)
+    let entered = false
+    let localBestIdx = globalBestIdx
+    let localBestDist = Infinity
+    for (let i = searchFromIdx; i < rawPath.length; i++) {
+      const d = approxDistanceKm(rawPath[i][0], rawPath[i][1], targetLat, targetLng)
+      if (!entered) {
+        if (d <= enterThreshold) {
+          entered = true
+          localBestDist = d
+          localBestIdx = i
+        }
+      } else {
+        if (d < localBestDist) {
+          localBestDist = d
+          localBestIdx = i
+        } else if (d > exitThreshold) {
+          return localBestIdx
+        }
+      }
+    }
+    if (entered) return localBestIdx
+  }
+
+  return globalBestIdx
+}
+
+/**
+ * OSRM marşrut xəttini Başlanğıc -> Dayanacaq 1 -> Dayanacaq 2 ... mərhələlərinə bölür,
+ * hər mərhələni ayrıca seyrəldir (~25 nöqtə) və hər mərhələnin sonuna dayanacağın DƏQİQ
+ * (stop.latitude, stop.longitude) koordinatını məcburi daxil edir.
+ */
+function buildSegmentedSimulatorPath(
+  rawPath: Array<[number, number]>,
+  startPoint: { latitude: number; longitude: number } | null,
+  stops: OptimizedRouteResponse['stops'],
+  pointsPerLeg = SIMULATOR_POINTS_PER_LEG,
+): Array<[number, number]> {
+  const stopCoords: Array<[number, number]> = []
+  for (const stop of stops) {
+    if (typeof stop.latitude === 'number' && typeof stop.longitude === 'number') {
+      pushUniqueCoord(stopCoords, [stop.latitude, stop.longitude])
+    }
+  }
+
+  if (stopCoords.length === 0) {
+    if (rawPath.length >= 2) {
+      const targetMax = pointsPerLeg * 2
+      if (rawPath.length <= targetMax) return rawPath
+      const sampled: Array<[number, number]> = []
+      const lastIdx = rawPath.length - 1
+      for (let i = 0; i < targetMax; i++) {
+        const idx = Math.round((i * lastIdx) / (targetMax - 1))
+        pushUniqueCoord(sampled, rawPath[idx])
+      }
+      return sampled
+    }
+    const baseLat = startPoint?.latitude ?? 40.4093
+    const baseLng = startPoint?.longitude ?? 49.8671
+    return buildFallbackDemoLoop(baseLat, baseLng)
+  }
+
+  const result: Array<[number, number]> = []
+  if (
+    startPoint &&
+    typeof startPoint.latitude === 'number' &&
+    typeof startPoint.longitude === 'number'
+  ) {
+    pushUniqueCoord(result, [startPoint.latitude, startPoint.longitude])
+  } else if (rawPath.length > 0) {
+    pushUniqueCoord(result, rawPath[0])
+  }
+
+  // OSRM xətti hələ hazır deyilsə: hər mərhələni düz xətlə interpolasiya et + dəqiq dayanacaq nöqtəsi
+  if (rawPath.length < 2) {
+    for (const stopCoord of stopCoords) {
+      const prev = result[result.length - 1]
+      if (prev && !isSameCoord(prev, stopCoord)) {
+        const steps = Math.max(10, Math.min(pointsPerLeg, 20))
+        for (let s = 1; s < steps; s++) {
+          const t = s / steps
+          pushUniqueCoord(result, [
+            prev[0] + (stopCoord[0] - prev[0]) * t,
+            prev[1] + (stopCoord[1] - prev[1]) * t,
+          ])
+        }
+      }
+      pushUniqueCoord(result, stopCoord)
+    }
+    return result
+  }
+
+  let searchFromIdx = 0
+  for (let k = 0; k < stopCoords.length; k++) {
+    const [targetLat, targetLng] = stopCoords[k]
+    const isLastStop = k === stopCoords.length - 1
+    const splitIdx = isLastStop
+      ? rawPath.length - 1
+      : findStopSplitIndex(rawPath, searchFromIdx, targetLat, targetLng)
+
+    const rawSegment = rawPath.slice(searchFromIdx, splitIdx + 1)
+    if (rawSegment.length > 2) {
+      const interiorCount = Math.min(pointsPerLeg - 1, rawSegment.length - 2)
+      const segLastIdx = rawSegment.length - 1
+      for (let j = 1; j <= interiorCount; j++) {
+        const idx = Math.round((j * segLastIdx) / (interiorCount + 1))
+        pushUniqueCoord(result, rawSegment[idx])
+      }
+    }
+
+    // Məcburi: hər mərhələnin son nöqtəsi dəqiq dayanacaq koordinatıdır (0.00 km sapma)
+    pushUniqueCoord(result, [targetLat, targetLng])
+    searchFromIdx = splitIdx
+  }
+
+  return result
 }
 
 function buildFallbackDemoLoop(centerLat: number, centerLng: number): Array<[number, number]> {
@@ -180,6 +359,9 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
   const [simStatus, setSimStatus] = useState<SimulatorStatusResponse | null>(null)
   const [simActionBusy, setSimActionBusy] = useState(false)
   const [completingShipmentId, setCompletingShipmentId] = useState<number | null>(null)
+  const [awaitingShipments, setAwaitingShipments] = useState<Record<number, ShipmentResponse>>({})
+  const [waitingActionShipmentId, setWaitingActionShipmentId] = useState<number | null>(null)
+  const [waitingNowMs, setWaitingNowMs] = useState(() => Date.now())
   const prevSimStateRef = useRef<SimulatorState | null>(null)
 
   // AETR İstirahət statusu
@@ -199,13 +381,13 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
   }, [routeData])
 
   const simulatorPath = useMemo<Array<[number, number]>>(() => {
-    if (routePath.length >= 2) {
-      return routePath
-    }
-    const baseLat = effectiveStartPoint?.latitude ?? 40.4093
-    const baseLng = effectiveStartPoint?.longitude ?? 49.8671
-    return buildFallbackDemoLoop(baseLat, baseLng)
-  }, [routePath, effectiveStartPoint])
+    return buildSegmentedSimulatorPath(
+      routePath,
+      effectiveStartPoint,
+      routeData?.stops ?? [],
+      SIMULATOR_POINTS_PER_LEG,
+    )
+  }, [routePath, effectiveStartPoint, routeData])
 
   // Admin / Dispetçer üçün sürücü siyahısını çək
   useEffect(() => {
@@ -698,6 +880,39 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
     }
   }
 
+  const handleStartWaitingAtStop = async (shipmentId: number) => {
+    if (!isDriverMode || waitingActionShipmentId !== null) return
+    setWaitingActionShipmentId(shipmentId)
+    setGpsError(null)
+    try {
+      const updated = await startWaitingApi(shipmentId)
+      setAwaitingShipments((prev) => ({ ...prev, [shipmentId]: updated }))
+      setWaitingNowMs(Date.now())
+      setGpsInfo('Boşdayanma (gözləmə) taymeri başladıldı.')
+    } catch (err) {
+      setGpsError(parseApiError(err).message || 'Gözləmə taymeri başladılarkən xəta baş verdi.')
+    } finally {
+      setWaitingActionShipmentId(null)
+    }
+  }
+
+  const handleStopWaitingAtStop = async (shipmentId: number) => {
+    if (!isDriverMode || waitingActionShipmentId !== null) return
+    setWaitingActionShipmentId(shipmentId)
+    setGpsError(null)
+    try {
+      const updated = await stopWaitingApi(shipmentId)
+      setAwaitingShipments((prev) => ({ ...prev, [shipmentId]: updated }))
+      setGpsInfo(
+        `Boşdayanma taymeri bitirildi (${updated.waitingMinutes ?? 0} dəq qeydə alındı).`,
+      )
+    } catch (err) {
+      setGpsError(parseApiError(err).message || 'Gözləmə taymeri bitirilərkən xəta baş verdi.')
+    } finally {
+      setWaitingActionShipmentId(null)
+    }
+  }
+
   const handlePauseSimulator = async () => {
     if (!isDriverMode || simActionBusy) return
     setSimActionBusy(true)
@@ -729,6 +944,52 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
       setSimActionBusy(false)
     }
   }
+
+  // PAUSED_AT_STOP zamanı gözləyən yüklərin boşdayanma (waiting) vəziyyətini çək
+  const awaitingDeliveryIdsKey =
+    isDriverMode && simStatus?.state === 'PAUSED_AT_STOP'
+      ? (simStatus.awaitingDeliveryShipmentIds ?? []).join(',')
+      : ''
+
+  useEffect(() => {
+    if (!awaitingDeliveryIdsKey) {
+      setAwaitingShipments({})
+      return
+    }
+    const ids = awaitingDeliveryIdsKey
+      .split(',')
+      .map(Number)
+      .filter((n) => Number.isFinite(n) && n > 0)
+    if (ids.length === 0) return
+
+    let cancelled = false
+    Promise.all(ids.map((id) => getShipmentByIdApi(id).catch(() => null))).then((results) => {
+      if (cancelled) return
+      const next: Record<number, ShipmentResponse> = {}
+      results.forEach((sh) => {
+        if (sh) next[sh.id] = sh
+      })
+      setAwaitingShipments(next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [awaitingDeliveryIdsKey])
+
+  // Aktiv boşdayanma taymeri varsa hər saniyə canlı dəqiqə/saniyəni yenilə
+  const hasActiveAwaitingTimer = useMemo(() => {
+    if (!awaitingDeliveryIdsKey) return false
+    return Object.values(awaitingShipments).some(
+      (sh) => Boolean(sh.waitingStartedAt && !sh.waitingEndedAt),
+    )
+  }, [awaitingDeliveryIdsKey, awaitingShipments])
+
+  useEffect(() => {
+    if (!hasActiveAwaitingTimer) return
+    setWaitingNowMs(Date.now())
+    const timer = window.setInterval(() => setWaitingNowMs(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [hasActiveAwaitingTimer])
 
   const handleDriverChange = (newId: number) => {
     setSelectedDriverId(newId)
@@ -929,27 +1190,79 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
                 const matchingStop = stops.find(
                   (s) => s.shipmentId === shId && s.stopType !== 'PICKUP',
                 )
+                const shipmentDetail = awaitingShipments[shId]
+                const isWaitingActive = Boolean(
+                  shipmentDetail?.waitingStartedAt && !shipmentDetail?.waitingEndedAt,
+                )
+                const hasCompletedWaiting = Boolean(
+                  shipmentDetail?.waitingStartedAt && shipmentDetail?.waitingEndedAt,
+                )
+                const isWaitingBusy = waitingActionShipmentId === shId
                 const isCompleting = completingShipmentId === shId
                 return (
                   <div
                     key={shId}
                     className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-200/90 bg-white px-3 py-2 text-xs dark:border-emerald-800/60 dark:bg-[#111827]"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex flex-wrap items-center gap-2">
                       <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
-                        {matchingStop?.trackingNumber ?? `Yük #${shId}`}
+                        {matchingStop?.trackingNumber ??
+                          shipmentDetail?.trackingNumber ??
+                          `Yük #${shId}`}
                       </span>
-                      {matchingStop?.destination && (
-                        <span className="ml-2 text-slate-600 dark:text-slate-300">
-                          {matchingStop.destination}
+                      {(matchingStop?.destination || shipmentDetail?.destination) && (
+                        <span className="text-slate-600 dark:text-slate-300">
+                          {matchingStop?.destination ?? shipmentDetail?.destination}
+                        </span>
+                      )}
+                      {isWaitingActive && shipmentDetail?.waitingStartedAt && (
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 tabular-nums ring-1 ring-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-700/80">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-600 dark:bg-amber-400" />
+                          Gözləmə: {formatLiveWaitingElapsed(shipmentDetail.waitingStartedAt, waitingNowMs)}
+                        </span>
+                      )}
+                      {!isWaitingActive && hasCompletedWaiting && (
+                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums dark:bg-slate-800 dark:text-slate-300">
+                          <Timer className="h-3 w-3" />
+                          Gözləmə qeydə alınıb: {shipmentDetail?.waitingMinutes ?? 0} dəq
                         </span>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {isWaitingActive ? (
+                        <button
+                          type="button"
+                          disabled={waitingActionShipmentId !== null || completingShipmentId !== null}
+                          onClick={() => void handleStopWaitingAtStop(shId)}
+                          className="inline-flex items-center gap-1.5 rounded bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 disabled:opacity-60"
+                        >
+                          {isWaitingBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Square className="h-3 w-3 fill-current" />
+                          )}
+                          Gözləməni Bitir
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={waitingActionShipmentId !== null || completingShipmentId !== null}
+                          onClick={() => void handleStartWaitingAtStop(shId)}
+                          className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-amber-700 disabled:opacity-60"
+                        >
+                          {isWaitingBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Timer className="h-3.5 w-3.5" />
+                          )}
+                          Gözləməni Başlat
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        disabled={completingShipmentId !== null}
+                        disabled={completingShipmentId !== null || waitingActionShipmentId !== null}
                         onClick={() => void handleQuickCompleteDelivery(shId)}
                         className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                       >

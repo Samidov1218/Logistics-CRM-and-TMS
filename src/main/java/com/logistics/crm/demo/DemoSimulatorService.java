@@ -372,6 +372,17 @@ public class DemoSimulatorService {
                             .collect(Collectors.joining(", "));
                     session.setPausedAtStopLabel(stopLabel.isBlank() ? "Təyinat məntəqəsi" : stopLabel);
                     session.setPauseTicksRemaining(0);
+                    // Eyni dayanacaqda (handover) olan aralıq PICKUP nöqtəsini işarələ ki, boşaltmadan sonra yolda əlavə pauza yaranmasın
+                    for (int sIdx = 0; sIdx < session.getStopPoints().size(); sIdx++) {
+                        CoordinatePoint stopPt = session.getStopPoints().get(sIdx);
+                        double distToStopKm = TelematicsAutomationService.distancePointToSegmentKm(
+                                prevLat, prevLng, nextPoint.lat(), nextPoint.lng(),
+                                stopPt.lat(), stopPt.lng()
+                        );
+                        if (distToStopKm <= TelematicsAutomationService.PICKUP_GEOFENCE_RADIUS_KM) {
+                            session.getPausedStopIndices().add(sIdx);
+                        }
+                    }
                     session.setState(SimulatorState.PAUSED_AT_STOP);
 
                     driver.setCurrentSpeedKmh(0.0);

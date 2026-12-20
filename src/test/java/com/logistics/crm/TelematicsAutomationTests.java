@@ -45,6 +45,14 @@ class TelematicsAutomationTests {
     private static final double VIENNA_LNG = 16.3738;
     private static final double ISTANBUL_LAT = 41.0082;
     private static final double ISTANBUL_LNG = 28.9784;
+    private static final double MILAN_LAT = 45.4642;
+    private static final double MILAN_LNG = 9.1900;
+    private static final double BARCELONA_LAT = 41.3874;
+    private static final double BARCELONA_LNG = 2.1686;
+    private static final double LYON_LAT = 45.7640;
+    private static final double LYON_LNG = 4.8357;
+    private static final double LUXEMBOURG_LAT = 49.6116;
+    private static final double LUXEMBOURG_LNG = 6.1319;
 
     @Autowired
     private MockMvc mockMvc;
@@ -430,6 +438,152 @@ class TelematicsAutomationTests {
         assertThat(route.get("totalStops").asInt()).isEqualTo(1);
         assertThat(route.get("stops").get(0).get("stopType").asText()).isEqualTo("DELIVERY");
         assertThat(route.get("stops").get(0).get("destination").asText()).isEqualTo("Budapeşt");
+    }
+
+    @Test
+    void multiStopSameCityHandoverIstanbulBarcelonaLuxembourgShouldPauseWaitCompleteAndAutoStartSecondShipment() throws Exception {
+        ensureSharedCompany();
+        String adminToken = sharedAdminToken;
+        long customerId = sharedCustomerId;
+        createDriverStaff(adminToken, "driver7@handover.az", "drv123", "Kamran", "Əliyev", "+994501112207", "99-ET-707");
+        String driverToken = login("driver7@handover.az", "drv123");
+        long driverId = findDriverByEmail("driver7@handover.az").getId();
+
+        // 1. Eyni sürücüdə 1-ci yük (İstanbul -> Barselona) və 2-ci yük (Barselona -> Lüksemburq)
+        long s1Id = createShipment(adminToken, customerId, "İstanbul", "Barselona",
+                ISTANBUL_LAT, ISTANBUL_LNG, BARCELONA_LAT, BARCELONA_LNG, 800.0);
+        long s2Id = createShipment(adminToken, customerId, "Barselona", "Lüksemburq",
+                BARCELONA_LAT, BARCELONA_LNG, LUXEMBOURG_LAT, LUXEMBOURG_LNG, 750.0);
+        assignDriver(adminToken, s1Id, driverId);
+        assignDriver(adminToken, s2Id, driverId);
+
+        assertThat(getShipment(adminToken, s1Id).get("status").asText()).isEqualTo("SCHEDULED");
+        assertThat(getShipment(adminToken, s2Id).get("status").asText()).isEqualTo("SCHEDULED");
+
+        // Uzun məsafəli seqmentli marşrut: İstanbul -> Milan -> Barselona (dəqiq dayanacaq) -> Lyon -> Lüksemburq (dəqiq dayanacaq)
+        List<Map<String, Double>> points = List.of(
+                Map.of("lat", ISTANBUL_LAT, "lng", ISTANBUL_LNG),
+                Map.of("lat", MILAN_LAT, "lng", MILAN_LNG),
+                Map.of("lat", BARCELONA_LAT, "lng", BARCELONA_LNG),
+                Map.of("lat", LYON_LAT, "lng", LYON_LNG),
+                Map.of("lat", LUXEMBOURG_LAT, "lng", LUXEMBOURG_LNG)
+        );
+        List<Map<String, Double>> stopPoints = List.of(
+                Map.of("lat", BARCELONA_LAT, "lng", BARCELONA_LNG)
+        );
+
+        mockMvc.perform(post("/api/demo/simulator/start")
+                        .header("Authorization", "Bearer " + driverToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "points", points,
+                                "stopPoints", stopPoints
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("RUNNING"));
+
+        // 2. İstanbuldan tərpənəndə: 1-ci yük avtomatik ON_ROUTE olur, 2-ci yük SCHEDULED qalır
+        demoSimulatorService.tick(); // İstanbul
+        assertThat(getShipment(adminToken, s1Id).get("status").asText()).isEqualTo("ON_ROUTE");
+        assertThat(getShipment(adminToken, s2Id).get("status").asText()).isEqualTo("SCHEDULED");
+        assertThat(getHistoryDescriptions(adminToken, s1Id))
+                .anyMatch(d -> d.contains("Nəqliyyat vasitəsi hərəkətə başladı — avtomatik yola çıxış qeydə alındı."));
+
+        demoSimulatorService.tick(); // Milan (aralıq magistral nöqtəsi)
+        assertThat(getShipment(adminToken, s1Id).get("arrivedAtDestinationAt").isNull()).isTrue();
+        assertThat(getShipment(adminToken, s2Id).get("status").asText()).isEqualTo("SCHEDULED");
+
+        // 3. Barselonaya çatanda: 1-ci yükdə arrivedAtDestinationAt dolur, simulyator PAUSED_AT_STOP olur (speed = 0),
+        //    2-ci yük hələ SCHEDULED qalır və növbəti tick-lərdə maşın irəli getmir
+        demoSimulatorService.tick(); // Barselona
+        JsonNode s1AtBarcelona = getShipment(adminToken, s1Id);
+        JsonNode s2AtBarcelona = getShipment(adminToken, s2Id);
+        assertThat(s1AtBarcelona.get("arrivedAtDestinationAt").isNull()).isFalse();
+        assertThat(s1AtBarcelona.get("status").asText()).isEqualTo("ON_ROUTE");
+        assertThat(s2AtBarcelona.get("status").asText()).isEqualTo("SCHEDULED");
+
+        Driver pausedAtBarcelona = driverRepository.findById(driverId).orElseThrow();
+        assertThat(pausedAtBarcelona.getCurrentLatitude()).isEqualTo(BARCELONA_LAT);
+        assertThat(pausedAtBarcelona.getCurrentLongitude()).isEqualTo(BARCELONA_LNG);
+        assertThat(pausedAtBarcelona.getCurrentSpeedKmh()).isEqualTo(0.0);
+
+        MvcResult pausedRes = mockMvc.perform(get("/api/demo/simulator/status")
+                        .header("Authorization", "Bearer " + driverToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("PAUSED_AT_STOP"))
+                .andExpect(jsonPath("$.awaitingDeliveryShipmentIds[0]").value(s1Id))
+                .andReturn();
+        assertThat(objectMapper.readTree(pausedRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .get("pausedAtStopLabel").asText()).contains("Barselona");
+
+        // Növbəti tick-lərdə 1-ci yük tamamlanmadığı üçün maşın Barselonada qalmalı, irəli getməməlidir
+        demoSimulatorService.tick();
+        demoSimulatorService.tick();
+        Driver stillAtBarcelona = driverRepository.findById(driverId).orElseThrow();
+        assertThat(stillAtBarcelona.getCurrentLatitude()).isEqualTo(BARCELONA_LAT);
+        assertThat(stillAtBarcelona.getCurrentLongitude()).isEqualTo(BARCELONA_LNG);
+        assertThat(stillAtBarcelona.getCurrentSpeedKmh()).isEqualTo(0.0);
+        assertThat(getShipment(adminToken, s2Id).get("status").asText()).isEqualTo("SCHEDULED");
+
+        // 4. 1-ci yükdə boşdayanma taymeri açılıb bağlana bilir, sonra completeDelivery edilir
+        MvcResult waitStartRes = mockMvc.perform(post("/api/shipments/" + s1Id + "/waiting/start")
+                        .header("Authorization", "Bearer " + driverToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode waitStartedJson = objectMapper.readTree(waitStartRes.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(waitStartedJson.get("waitingStartedAt").isNull()).isFalse();
+        assertThat(waitStartedJson.get("waitingEndedAt").isNull()).isTrue();
+
+        MvcResult waitStopRes = mockMvc.perform(post("/api/shipments/" + s1Id + "/waiting/stop")
+                        .header("Authorization", "Bearer " + driverToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode waitStoppedJson = objectMapper.readTree(waitStopRes.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(waitStoppedJson.get("waitingEndedAt").isNull()).isFalse();
+
+        mockMvc.perform(put("/api/shipments/" + s1Id + "/complete-delivery")
+                        .header("Authorization", "Bearer " + driverToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+
+        // 5. Növbəti tick-də simulyator avtomatik RUNNING olur, Barselonadan Lüksemburqa tərpənən addımda 2-ci yük avtomatik ON_ROUTE olur
+        demoSimulatorService.tick(); // Lyon istiqamətinə tərpəniş (prev = Barselona, speed = 72)
+        mockMvc.perform(get("/api/demo/simulator/status")
+                        .header("Authorization", "Bearer " + driverToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("RUNNING"));
+
+        Driver departingBarcelona = driverRepository.findById(driverId).orElseThrow();
+        assertThat(departingBarcelona.getCurrentLatitude()).isEqualTo(LYON_LAT);
+        assertThat(departingBarcelona.getCurrentLongitude()).isEqualTo(LYON_LNG);
+
+        JsonNode s2OnRoute = getShipment(adminToken, s2Id);
+        assertThat(s2OnRoute.get("status").asText()).isEqualTo("ON_ROUTE");
+        assertThat(s2OnRoute.get("arrivedAtDestinationAt").isNull()).isTrue();
+        assertThat(getHistoryDescriptions(adminToken, s2Id))
+                .anyMatch(d -> d.contains("Nəqliyyat vasitəsi hərəkətə başladı — avtomatik yola çıxış qeydə alındı."));
+
+        // 6. Lüksemburqa çatanda 2-ci yükdə arrivedAtDestinationAt dolur və simulyator yenidən PAUSED_AT_STOP olur
+        demoSimulatorService.tick(); // Lüksemburq
+        JsonNode s2AtLuxembourg = getShipment(adminToken, s2Id);
+        assertThat(s2AtLuxembourg.get("arrivedAtDestinationAt").isNull()).isFalse();
+        assertThat(s2AtLuxembourg.get("status").asText()).isEqualTo("ON_ROUTE");
+
+        Driver pausedAtLuxembourg = driverRepository.findById(driverId).orElseThrow();
+        assertThat(pausedAtLuxembourg.getCurrentLatitude()).isEqualTo(LUXEMBOURG_LAT);
+        assertThat(pausedAtLuxembourg.getCurrentLongitude()).isEqualTo(LUXEMBOURG_LNG);
+        assertThat(pausedAtLuxembourg.getCurrentSpeedKmh()).isEqualTo(0.0);
+
+        MvcResult luxStatusRes = mockMvc.perform(get("/api/demo/simulator/status")
+                        .header("Authorization", "Bearer " + driverToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("PAUSED_AT_STOP"))
+                .andExpect(jsonPath("$.awaitingDeliveryShipmentIds[0]").value(s2Id))
+                .andReturn();
+        assertThat(objectMapper.readTree(luxStatusRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .get("pausedAtStopLabel").asText()).contains("Lüksemburq");
     }
 
     // ==================== KÖMƏKÇİ METODLAR ====================

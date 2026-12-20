@@ -169,7 +169,7 @@ function buildTruckPopupHtml(loc: DriverLiveLocation, resting: boolean): string 
 /**
  * OSRM olmadıqda dayanacaqlar arasında hamar interpolasiya olunmuş simulyasiya nöqtələri yaradır.
  */
-function interpolateWaypoints(waypoints: Array<[number, number]>, stepsPerSegment = 12): Array<[number, number]> {
+function interpolateWaypoints(waypoints: Array<[number, number]>, stepsPerSegment = 20): Array<[number, number]> {
   if (waypoints.length <= 1) return waypoints
   const result: Array<[number, number]> = []
   for (let i = 0; i < waypoints.length - 1; i++) {
@@ -185,24 +185,6 @@ function interpolateWaypoints(waypoints: Array<[number, number]>, stepsPerSegmen
   }
   result.push(waypoints[waypoints.length - 1])
   return result
-}
-
-/**
- * Çox sıx OSRM yol koordinatlarını simulyasiya üçün rahat görünən addımlara (~25-80 nöqtə) endirir.
- */
-function downsamplePathForSimulator(path: Array<[number, number]>, targetMaxPoints = 60): Array<[number, number]> {
-  if (path.length <= targetMaxPoints) return path
-  const step = Math.ceil(path.length / targetMaxPoints)
-  const sampled: Array<[number, number]> = []
-  for (let i = 0; i < path.length; i += step) {
-    sampled.push(path[i])
-  }
-  const last = path[path.length - 1]
-  const lastSampled = sampled[sampled.length - 1]
-  if (lastSampled[0] !== last[0] || lastSampled[1] !== last[1]) {
-    sampled.push(last)
-  }
-  return sampled
 }
 
 export function OptimizedRouteMap({
@@ -429,7 +411,7 @@ export function OptimizedRouteMap({
         durationMinutes: null,
         loading: false,
       })
-      onRoutePathReadyRef.current?.(interpolateWaypoints(waypoints, 12))
+      onRoutePathReadyRef.current?.(interpolateWaypoints(waypoints, 20))
     }
 
     onOsrmMetricsRef.current?.({
@@ -492,7 +474,7 @@ export function OptimizedRouteMap({
             durationMinutes: mins,
             loading: false,
           })
-          onRoutePathReadyRef.current?.(downsamplePathForSimulator(latLngPath, 60))
+          onRoutePathReadyRef.current?.(latLngPath)
         },
       )
       .catch(() => {

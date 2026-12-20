@@ -384,8 +384,25 @@ export function ShipmentFormModal({
 
     const hasOriginLat = !useWarehouseOrigin && originLatitude.trim() !== ''
     const hasOriginLng = !useWarehouseOrigin && originLongitude.trim() !== ''
-    if (hasOriginLat !== hasOriginLng) {
-      errors.originLatitude = 'Çıxış koordinatlarının hər ikisini doldurun və ya boş buraxın.'
+    if (!useWarehouseOrigin) {
+      if (!hasOriginLat || !hasOriginLng) {
+        errors.originLatitude =
+          'Xüsusi çıxış nöqtəsi üçün xəritədən və ya axtarışdan koordinat seçin.'
+      } else {
+        const parsedOLat = Number(originLatitude)
+        const parsedOLng = Number(originLongitude)
+        if (
+          Number.isNaN(parsedOLat) ||
+          Number.isNaN(parsedOLng) ||
+          parsedOLat < -90 ||
+          parsedOLat > 90 ||
+          parsedOLng < -180 ||
+          parsedOLng > 180
+        ) {
+          errors.originLatitude =
+            'Çıxış koordinatları düzgün aralıqda olmalıdır (Lat: -90..90, Lng: -180..180).'
+        }
+      }
     }
 
     if (timeWindowStart && timeWindowEnd && timeWindowStart > timeWindowEnd) {
@@ -839,7 +856,13 @@ export function ShipmentFormModal({
               </div>
 
               {/* Çıxış nöqtəsi rejimi: Mərkəzi Anbar vs Xüsusi Yükləmə Nöqtəsi (Point-to-Point) */}
-              <div className="space-y-2.5 rounded border border-slate-200 bg-slate-50/70 p-3 dark:border-[#1F2937] dark:bg-[#0F172A]">
+              <div
+                className={`space-y-2.5 rounded border p-3 ${
+                  fieldErrors.originLatitude
+                    ? 'border-rose-400 bg-rose-50/50 dark:border-rose-700 dark:bg-rose-950/30'
+                    : 'border-slate-200 bg-slate-50/70 dark:border-[#1F2937] dark:bg-[#0F172A]'
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800 select-none dark:text-slate-200">
                     <input
