@@ -189,7 +189,9 @@ class SmartDispatchAndRouteTests {
                         .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk());
         mockMvc.perform(put("/api/shipments/" + intlDoneId + "/complete-delivery")
-                        .header("Authorization", "Bearer " + tokenA))
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Anar Quliyev"))))
                 .andExpect(status().isOk());
 
         // 5. Verify Dashboard totalRevenue equals full invoice total (freightCost + fuelSurcharge + internationalFee)!

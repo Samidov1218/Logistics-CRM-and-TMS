@@ -41,12 +41,12 @@ import {
 import { parseApiError } from '../api/errors'
 import type { ParsedApiError } from '../api/errors'
 import {
-  completeDeliveryApi,
   getShipmentByIdApi,
   startWaitingApi,
   stopWaitingApi,
 } from '../api/shipmentsApi'
 import { endMyRestApi, getMyTachographStatusApi } from '../api/tachographApi'
+import { CompleteDeliveryModal } from '../components/CompleteDeliveryModal'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { OptimizedRouteMap } from '../components/OptimizedRouteMap'
 import type { OsrmMetrics } from '../components/OptimizedRouteMap'
@@ -358,11 +358,18 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
   const [simulatorAvailable, setSimulatorAvailable] = useState<boolean | null>(null)
   const [simStatus, setSimStatus] = useState<SimulatorStatusResponse | null>(null)
   const [simActionBusy, setSimActionBusy] = useState(false)
-  const [completingShipmentId, setCompletingShipmentId] = useState<number | null>(null)
+  const [podModalTarget, setPodModalTarget] = useState<{
+    shipmentId: number
+    trackingNumber?: string | null
+    destination?: string | null
+    waitingStartedAt?: string | null
+    waitingEndedAt?: string | null
+  } | null>(null)
   const [awaitingShipments, setAwaitingShipments] = useState<Record<number, ShipmentResponse>>({})
   const [waitingActionShipmentId, setWaitingActionShipmentId] = useState<number | null>(null)
   const [waitingNowMs, setWaitingNowMs] = useState(() => Date.now())
   const prevSimStateRef = useRef<SimulatorState | null>(null)
+  const completedViaModalRef = useRef(false)
 
   // AETR İstirahət statusu
   const [driverResting, setDriverResting] = useState(false)
@@ -524,7 +531,11 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
 
       // PAUSED_AT_STOP -> RUNNING / COMPLETED keçidində (məs. çatdırılma başqa tab-da təsdiqlənəndə) marşrut xəttini 1 dəfə yenilə
       if (prevState === 'PAUSED_AT_STOP' && (st.state === 'RUNNING' || st.state === 'COMPLETED')) {
-        void loadRoute()
+        if (completedViaModalRef.current) {
+          completedViaModalRef.current = false
+        } else {
+          void loadRoute()
+        }
       }
 
       const resting = Boolean(st.driverResting)
@@ -863,21 +874,44 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
     }
   }
 
-  const handleQuickCompleteDelivery = async (shipmentId: number) => {
-    if (!isDriverMode || completingShipmentId !== null) return
-    setCompletingShipmentId(shipmentId)
+  const handleOpenCompleteModal = (shipmentId: number) => {
+    if (!isDriverMode || waitingActionShipmentId !== null) return
+    const matchingStop = (routeDataRef.current?.stops ?? []).find(
+      (s) => s.shipmentId === shipmentId && s.stopType !== 'PICKUP',
+    )
+    const shipmentDetail = awaitingShipments[shipmentId]
     setGpsError(null)
-    try {
-      await completeDeliveryApi(shipmentId, {})
-      setGpsInfo(
-        'Çatdırılma təsdiqləndi — marşrut cari mövqedən yeniləndi və simulyator növbəti dayanacağa davam edəcək.',
-      )
-      await Promise.all([loadRoute(), syncSimulatorStatus()])
-    } catch (err) {
-      setGpsError(parseApiError(err).message || 'Çatdırılma təsdiqlənərkən xəta baş verdi.')
-    } finally {
-      setCompletingShipmentId(null)
+    setPodModalTarget({
+      shipmentId,
+      trackingNumber: matchingStop?.trackingNumber ?? shipmentDetail?.trackingNumber ?? null,
+      destination: matchingStop?.destination ?? shipmentDetail?.destination ?? null,
+      waitingStartedAt: shipmentDetail?.waitingStartedAt ?? null,
+      waitingEndedAt: shipmentDetail?.waitingEndedAt ?? null,
+    })
+  }
+
+  const handlePodCompleted = async (
+    updated: ShipmentResponse,
+    meta: { photoUploaded: boolean },
+  ) => {
+    const remainingAwaiting = (simStatus?.awaitingDeliveryShipmentIds ?? []).filter(
+      (id) => id !== updated.id,
+    )
+    if (remainingAwaiting.length === 0) {
+      completedViaModalRef.current = true
     }
+    setPodModalTarget(null)
+    setAwaitingShipments((prev) => {
+      const next = { ...prev }
+      delete next[updated.id]
+      return next
+    })
+    setGpsInfo(
+      meta.photoUploaded
+        ? 'Çatdırılma şəkli yükləndi və çatdırılma təsdiqləndi — marşrut cari mövqedən yeniləndi, simulyator növbəti dayanacağa davam edəcək.'
+        : 'Çatdırılma təsdiqləndi — marşrut cari mövqedən yeniləndi və simulyator növbəti dayanacağa davam edəcək.',
+    )
+    await Promise.all([loadRoute(), syncSimulatorStatus()])
   }
 
   const handleStartWaitingAtStop = async (shipmentId: number) => {
@@ -1198,7 +1232,6 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
                   shipmentDetail?.waitingStartedAt && shipmentDetail?.waitingEndedAt,
                 )
                 const isWaitingBusy = waitingActionShipmentId === shId
-                const isCompleting = completingShipmentId === shId
                 return (
                   <div
                     key={shId}
@@ -1233,7 +1266,7 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
                       {isWaitingActive ? (
                         <button
                           type="button"
-                          disabled={waitingActionShipmentId !== null || completingShipmentId !== null}
+                          disabled={waitingActionShipmentId !== null || podModalTarget !== null}
                           onClick={() => void handleStopWaitingAtStop(shId)}
                           className="inline-flex items-center gap-1.5 rounded bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 disabled:opacity-60"
                         >
@@ -1247,7 +1280,7 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
                       ) : (
                         <button
                           type="button"
-                          disabled={waitingActionShipmentId !== null || completingShipmentId !== null}
+                          disabled={waitingActionShipmentId !== null || podModalTarget !== null}
                           onClick={() => void handleStartWaitingAtStop(shId)}
                           className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-amber-700 disabled:opacity-60"
                         >
@@ -1262,15 +1295,11 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
 
                       <button
                         type="button"
-                        disabled={completingShipmentId !== null || waitingActionShipmentId !== null}
-                        onClick={() => void handleQuickCompleteDelivery(shId)}
+                        disabled={podModalTarget !== null || waitingActionShipmentId !== null}
+                        onClick={() => handleOpenCompleteModal(shId)}
                         className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                       >
-                        {isCompleting ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                        )}
+                        <CheckCircle2 className="h-3.5 w-3.5" />
                         Çatdırılmanı Tamamla
                       </button>
 
@@ -1818,6 +1847,30 @@ export function OptimizedRoutePage({ mode }: OptimizedRoutePageProps) {
           </div>
         </div>
       )}
+
+      {/* Ortaq Çatdırılma Tamamlama (POD) Modalı */}
+      <CompleteDeliveryModal
+        open={podModalTarget !== null}
+        shipmentId={podModalTarget?.shipmentId ?? null}
+        trackingNumber={podModalTarget?.trackingNumber}
+        destination={podModalTarget?.destination}
+        waitingStartedAt={
+          podModalTarget
+            ? (awaitingShipments[podModalTarget.shipmentId]?.waitingStartedAt ??
+              podModalTarget.waitingStartedAt)
+            : null
+        }
+        waitingEndedAt={
+          podModalTarget
+            ? (awaitingShipments[podModalTarget.shipmentId]?.waitingEndedAt ??
+              podModalTarget.waitingEndedAt)
+            : null
+        }
+        onClose={() => setPodModalTarget(null)}
+        onCompleted={(updated, meta) => {
+          void handlePodCompleted(updated, meta)
+        }}
+      />
     </div>
   )
 }

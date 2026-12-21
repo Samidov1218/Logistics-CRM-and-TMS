@@ -313,7 +313,9 @@ class SalesPipelineAndProfitabilityTests {
 
         // Complete Ship 1
         mockMvc.perform(put("/api/shipments/" + ship1Id + "/complete-delivery")
-                        .header("Authorization", "Bearer " + adminAToken))
+                        .header("Authorization", "Bearer " + adminAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Orxan Əliyev"))))
                 .andExpect(status().isOk());
 
         // Ship 2 (from Quote 2 -> convert & make LOSS-MAKING with huge internal cost)
@@ -343,7 +345,9 @@ class SalesPipelineAndProfitabilityTests {
                         .header("Authorization", "Bearer " + adminAToken))
                 .andExpect(status().isOk());
         mockMvc.perform(put("/api/shipments/" + ship2Id + "/complete-delivery")
-                        .header("Authorization", "Bearer " + adminAToken))
+                        .header("Authorization", "Bearer " + adminAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Kamran Vəliyev"))))
                 .andExpect(status().isOk());
 
         // Dashboard includes detentionFee, totalInternalCost, totalNetProfit, averageMarginPercent, lossMakingShipments

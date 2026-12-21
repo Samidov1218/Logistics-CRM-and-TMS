@@ -75,8 +75,16 @@
   background: #0b1120;
 }
 
-.dark .leaflet-tile-pane {
+.dark :not(.tms-managed-map) > .leaflet-container .leaflet-tile-pane {
   filter: brightness(0.84) contrast(1.06) saturate(0.85);
+}
+
+.tms-dark-osm-tiles .leaflet-container {
+  background: #0f172a;
+}
+
+.tms-dark-osm-tiles .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%) saturate(70%);
 }
 
 .dark .leaflet-control-zoom a {

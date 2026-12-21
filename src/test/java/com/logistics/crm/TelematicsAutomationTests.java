@@ -298,7 +298,7 @@ class TelematicsAutomationTests {
         mockMvc.perform(put("/api/shipments/" + s1Id + "/complete-delivery")
                         .header("Authorization", "Bearer " + driverToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "László Nagy"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
 
@@ -387,7 +387,7 @@ class TelematicsAutomationTests {
         mockMvc.perform(put("/api/shipments/" + s1Id + "/complete-delivery")
                         .header("Authorization", "Bearer " + driverToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "László Nagy"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
 
@@ -544,7 +544,7 @@ class TelematicsAutomationTests {
         mockMvc.perform(put("/api/shipments/" + s1Id + "/complete-delivery")
                         .header("Authorization", "Bearer " + driverToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Carlos Garcia"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
 

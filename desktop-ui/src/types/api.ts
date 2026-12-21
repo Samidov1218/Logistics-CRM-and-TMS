@@ -317,7 +317,7 @@ export interface ShipmentHistoryItem {
 }
 
 export interface CompleteDeliveryRequest {
-  receiverName?: string
+  receiverName: string
   deliveryNote?: string
   deliveryPhotoUrl?: string
 }

@@ -149,11 +149,11 @@ export async function startRouteApi(shipmentId: number): Promise<ShipmentRespons
 
 export async function completeDeliveryApi(
   shipmentId: number,
-  pod?: CompleteDeliveryRequest,
+  pod: CompleteDeliveryRequest,
 ): Promise<ShipmentResponse> {
   const { data } = await apiClient.put<ShipmentResponse>(
     `/api/shipments/${shipmentId}/complete-delivery`,
-    pod ?? {},
+    pod,
   )
   return data
 }

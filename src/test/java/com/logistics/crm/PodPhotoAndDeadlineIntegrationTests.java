@@ -183,7 +183,7 @@ class PodPhotoAndDeadlineIntegrationTests {
                 .andExpect(jsonPath("$.isLate").value(false))
                 .andExpect(jsonPath("$.deliveryPhotoUrl").value(storedPath));
 
-        // Complete second shipment with JPEG uploaded by ADMIN -> isLate = false
+        // Complete second shipment with JPEG uploaded by ADMIN -> blank/missing receiverName MUST be rejected (400), then valid POD succeeds
         MockMultipartFile validJpeg = new MockMultipartFile("file", "pod2.jpg", "image/jpeg", SAMPLE_JPEG_BYTES);
         mockMvc.perform(multipart("/api/shipments/" + shipFutureDeadlineId + "/delivery-photo")
                         .file(validJpeg)
@@ -191,8 +191,20 @@ class PodPhotoAndDeadlineIntegrationTests {
                 .andExpect(status().isOk());
         mockMvc.perform(put("/api/shipments/" + shipFutureDeadlineId + "/complete-delivery")
                         .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/shipments/" + shipFutureDeadlineId + "/complete-delivery")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "   "))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.receiverName").isNotEmpty());
+        mockMvc.perform(put("/api/shipments/" + shipFutureDeadlineId + "/complete-delivery")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Nigar Həsənova"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isLate").value(false));
+                .andExpect(jsonPath("$.isLate").value(false))
+                .andExpect(jsonPath("$.receiverName").value("Nigar Həsənova"));
 
         // Dashboard OTDR must be 100.0% (0 late out of 2 delivered)!
         mockMvc.perform(get("/api/dashboard")

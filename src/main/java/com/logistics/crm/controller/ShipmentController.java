@@ -210,11 +210,11 @@ public class ShipmentController {
     }
 
     @PutMapping("/{id}/complete-delivery")
-    @Operation(summary = "Çatdırılmanı tamamlayır (opsional olaraq POD məlumatları qəbul edir)")
+    @Operation(summary = "Çatdırılmanı tamamlayır (təhvil alanın ad/soyadı daxil olmaqla POD məlumatları məcburidir)")
     @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCHER', 'DRIVER')")
     public ResponseEntity<ShipmentResponseDto> completeDelivery(
             @PathVariable Long id,
-            @RequestBody(required = false) CompleteDeliveryRequestDto podRequest
+            @Valid @RequestBody(required = false) CompleteDeliveryRequestDto podRequest
     ) {
         return ResponseEntity.ok(shipmentService.completeDelivery(id, podRequest));
     }

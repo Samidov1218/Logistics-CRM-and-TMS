@@ -162,7 +162,7 @@ class RestingDriverLockAndVisibilityTests {
         mockMvc.perform(put("/api/shipments/" + s1Id + "/complete-delivery")
                         .header("Authorization", "Bearer " + driverToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Rəşad Məmmədov"))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message", containsString("AETR istirahət")));
 
@@ -196,7 +196,7 @@ class RestingDriverLockAndVisibilityTests {
         mockMvc.perform(put("/api/shipments/" + s1Id + "/complete-delivery")
                         .header("Authorization", "Bearer " + driverToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Rəşad Məmmədov"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
     }

@@ -552,6 +552,10 @@ public class ShipmentService {
         Shipment shipment = getShipmentEntityById(shipmentId);
         assertShipmentAccess(shipment);
 
+        if (podRequest == null || podRequest.getReceiverName() == null || podRequest.getReceiverName().isBlank()) {
+            throw new IllegalArgumentException("Təhvil alan şəxsin ad və soyadı mütləq qeyd edilməlidir!");
+        }
+
         if (!shipment.getStatus().canTransitionTo(ShipmentStatus.COMPLETED)) {
             throw new IllegalStateException("Məntiq Xətası: Hazırkı statusda (" + shipment.getStatus()
                     + ") olan yük tamamlana bilməz!");
@@ -575,16 +579,12 @@ public class ShipmentService {
         shipment.setDeliveredAt(nowDateTime);
         shipment.setIsLate(late);
 
-        if (podRequest != null) {
-            if (podRequest.getReceiverName() != null && !podRequest.getReceiverName().isBlank()) {
-                shipment.setReceiverName(podRequest.getReceiverName().trim());
-            }
-            if (podRequest.getDeliveryNote() != null && !podRequest.getDeliveryNote().isBlank()) {
-                shipment.setDeliveryNote(podRequest.getDeliveryNote().trim());
-            }
-            if (podRequest.getDeliveryPhotoUrl() != null && !podRequest.getDeliveryPhotoUrl().isBlank()) {
-                shipment.setDeliveryPhotoUrl(podRequest.getDeliveryPhotoUrl().trim());
-            }
+        shipment.setReceiverName(podRequest.getReceiverName().trim());
+        if (podRequest.getDeliveryNote() != null && !podRequest.getDeliveryNote().isBlank()) {
+            shipment.setDeliveryNote(podRequest.getDeliveryNote().trim());
+        }
+        if (podRequest.getDeliveryPhotoUrl() != null && !podRequest.getDeliveryPhotoUrl().isBlank()) {
+            shipment.setDeliveryPhotoUrl(podRequest.getDeliveryPhotoUrl().trim());
         }
 
         String driverInfo = (shipment.getDriver() != null)

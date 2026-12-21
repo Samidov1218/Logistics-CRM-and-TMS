@@ -19,7 +19,6 @@ import {
   ImageOff,
   Layers,
   Leaf,
-  Link2,
   Loader2,
   MapPin,
   Maximize2,
@@ -33,22 +32,19 @@ import {
   Sparkles,
   Square,
   Timer,
-  Trash2,
   TrendingDown,
   TrendingUp,
   Truck,
-  Upload,
   UserMinus,
   X,
   XCircle,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { parseApiError } from '../api/errors'
 import type { ParsedApiError } from '../api/errors'
 import {
-  completeDeliveryApi,
   downloadShipmentInvoiceApi,
   failDeliveryApi,
   getDeliveryPhotoBlobApi,
@@ -61,8 +57,8 @@ import {
   unassignDriverApi,
   updateShipmentFinancialsApi,
   updateShipmentStatusApi,
-  uploadDeliveryPhotoApi,
 } from '../api/shipmentsApi'
+import { CompleteDeliveryModal } from '../components/CompleteDeliveryModal'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { ShipmentFormModal } from '../components/ShipmentFormModal'
 import { SmartDispatchModal } from '../components/SmartDispatchModal'
@@ -82,8 +78,6 @@ import {
   formatTimeShort,
 } from '../utils/shipmentStyles'
 
-const ALLOWED_POD_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const MAX_POD_FILE_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB
 const ACTIVE_ETA_STATUSES = new Set([
   'SCHEDULED',
   'ON_ROUTE',
@@ -124,12 +118,6 @@ function isExternalHttpUrl(url: string | null | undefined): boolean {
   return /^https?:\/\//i.test(url.trim())
 }
 
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-}
-
 function formatDurationSeconds(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds))
   const hours = Math.floor(safe / 3600)
@@ -158,15 +146,6 @@ export function ShipmentDetailPage() {
 
   // Çatdırılma tamamlama (POD) modalı
   const [podModalOpen, setPodModalOpen] = useState(false)
-  const [receiverName, setReceiverName] = useState('')
-  const [deliveryNote, setDeliveryNote] = useState('')
-  const [podPhotoTab, setPodPhotoTab] = useState<'upload' | 'url'>('upload')
-  const [deliveryPhotoUrl, setDeliveryPhotoUrl] = useState('')
-  const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null)
-  const [selectedPhotoPreviewUrl, setSelectedPhotoPreviewUrl] = useState<string | null>(null)
-  const [photoFileError, setPhotoFileError] = useState<string | null>(null)
-  const [podModalError, setPodModalError] = useState<ParsedApiError | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // POD şəkil göstərmə (Axios blob və ya xarici link) + Lightbox
   const [podBlobUrl, setPodBlobUrl] = useState<string | null>(null)
@@ -268,19 +247,6 @@ export function ShipmentDetailPage() {
     return () => window.clearInterval(intervalId)
   }, [isWaitingActive])
 
-  // Modalda seçilmiş fayl üçün lokal önizləmə URL-ni idarə et və yaddaşı təmizlə
-  useEffect(() => {
-    if (!selectedPhotoFile) {
-      setSelectedPhotoPreviewUrl(null)
-      return
-    }
-    const objectUrl = window.URL.createObjectURL(selectedPhotoFile)
-    setSelectedPhotoPreviewUrl(objectUrl)
-    return () => {
-      window.URL.revokeObjectURL(objectUrl)
-    }
-  }, [selectedPhotoFile])
-
   // Yüklənmiş server POD şəklini Axios blob ilə çək və unmount/dəyişiklikdə URL.revokeObjectURL et
   useEffect(() => {
     const photoUrl = shipment?.deliveryPhotoUrl?.trim()
@@ -358,89 +324,6 @@ export function ShipmentDetailPage() {
       showToast(successMsg)
     } catch (err) {
       setError(parseApiError(err))
-    } finally {
-      setActionLoading(null)
-    }
-  }
-
-  const resetPodModal = () => {
-    setPodModalOpen(false)
-    setReceiverName('')
-    setDeliveryNote('')
-    setDeliveryPhotoUrl('')
-    setPodPhotoTab('upload')
-    setSelectedPhotoFile(null)
-    setPhotoFileError(null)
-    setPodModalError(null)
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
-  }
-
-  const handlePhotoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setPhotoFileError(null)
-    setPodModalError(null)
-    const file = e.target.files?.[0] ?? null
-    if (!file) {
-      setSelectedPhotoFile(null)
-      return
-    }
-    if (!ALLOWED_POD_MIME_TYPES.has(file.type)) {
-      setSelectedPhotoFile(null)
-      setPhotoFileError('Yalnız JPEG, PNG və WEBP formatında şəkillər yüklənə bilər.')
-      e.target.value = ''
-      return
-    }
-    if (file.size > MAX_POD_FILE_SIZE_BYTES) {
-      setSelectedPhotoFile(null)
-      setPhotoFileError('Şəkil ölçüsü maksimum 5 MB ola bilər.')
-      e.target.value = ''
-      return
-    }
-    setSelectedPhotoFile(file)
-  }
-
-  const clearSelectedPhoto = () => {
-    setSelectedPhotoFile(null)
-    setPhotoFileError(null)
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
-  }
-
-  const handleCompleteDelivery = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setPodModalError(null)
-    setPhotoFileError(null)
-    setActionLoading('complete')
-    setError(null)
-
-    try {
-      let photoUploaded = false
-      if (podPhotoTab === 'upload' && selectedPhotoFile) {
-        await uploadDeliveryPhotoApi(shipmentId, selectedPhotoFile)
-        photoUploaded = true
-      }
-
-      const updated = await completeDeliveryApi(shipmentId, {
-        receiverName: receiverName.trim() || undefined,
-        deliveryNote: deliveryNote.trim() || undefined,
-        deliveryPhotoUrl:
-          podPhotoTab === 'url' && !photoUploaded
-            ? deliveryPhotoUrl.trim() || undefined
-            : undefined,
-      })
-
-      setShipment(updated)
-      await refreshHistoryOnly()
-      resetPodModal()
-      showToast(
-        photoUploaded
-          ? 'Çatdırılma şəkli yükləndi və çatdırılma uğurla tamamlandı!'
-          : 'Çatdırılma uğurla tamamlandı!',
-      )
-    } catch (err) {
-      setPodModalError(parseApiError(err))
     } finally {
       setActionLoading(null)
     }
@@ -776,11 +659,7 @@ export function ShipmentDetailPage() {
               <button
                 type="button"
                 disabled={actionLoading !== null}
-                onClick={() => {
-                  setPodModalError(null)
-                  setPhotoFileError(null)
-                  setPodModalOpen(true)
-                }}
+                onClick={() => setPodModalOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -835,11 +714,7 @@ export function ShipmentDetailPage() {
             {canComplete && (
               <button
                 type="button"
-                onClick={() => {
-                  setPodModalError(null)
-                  setPhotoFileError(null)
-                  setPodModalOpen(true)
-                }}
+                onClick={() => setPodModalOpen(true)}
                 disabled={actionLoading !== null}
                 className="inline-flex items-center gap-2 rounded bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
               >
@@ -1800,198 +1675,26 @@ export function ShipmentDetailPage() {
         }}
       />
 
-      {/* Çatdırılma Tamamlama (POD) Modalı */}
-      {podModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-md border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1F2937] px-5 py-4">
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Çatdırılmanı Tamamla (POD)
-              </h3>
-              <button
-                type="button"
-                onClick={resetPodModal}
-                disabled={actionLoading === 'complete'}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleCompleteDelivery} className="space-y-4 overflow-y-auto p-5">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Aşağıdakı çatdırılma sübutu sahələri opsionaldır, amma şəkil və təhvil alan şəxsi
-                qeyd etməyiniz tövsiyə olunur.
-              </p>
-
-              <ErrorAlert error={podModalError} />
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Təhvil alan şəxsin adı
-                </label>
-                <input
-                  type="text"
-                  placeholder="Rəşad Məmmədov"
-                  value={receiverName}
-                  onChange={(e) => setReceiverName(e.target.value)}
-                  className="w-full rounded border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Çatdırılma qeydi
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Anbarın 2-ci qapısında sağlam təhvil verildi"
-                  value={deliveryNote}
-                  onChange={(e) => setDeliveryNote(e.target.value)}
-                  className="w-full rounded border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
-
-              {/* Şəkil yükləmə / Birbaşa link sekmələri */}
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Çatdırılma Şəkli (POD Foto)
-                </label>
-                <div className="mb-3 grid grid-cols-2 gap-1.5 rounded bg-slate-100 dark:bg-slate-800/80 p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPodPhotoTab('upload')
-                      setPhotoFileError(null)
-                    }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      podPhotoTab === 'upload'
-                        ? 'bg-white dark:bg-[#111827] text-emerald-700 dark:text-emerald-400 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                    }`}
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    Şəkil yüklə
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPodPhotoTab('url')
-                      setPhotoFileError(null)
-                    }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      podPhotoTab === 'url'
-                        ? 'bg-white dark:bg-[#111827] text-emerald-700 dark:text-emerald-400 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                    }`}
-                  >
-                    <Link2 className="h-3.5 w-3.5" />
-                    Və ya birbaşa şəkil linki
-                  </button>
-                </div>
-
-                {podPhotoTab === 'upload' ? (
-                  <div className="space-y-2.5">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handlePhotoFileChange}
-                      className="hidden"
-                    />
-
-                    {!selectedPhotoFile ? (
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="flex w-full flex-col items-center justify-center gap-1.5 rounded border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#0F172A] px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40"
-                      >
-                        <div className="flex h-10 w-10 items-center justify-center rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400">
-                          <Camera className="h-5 w-5" />
-                        </div>
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Kompüterdən şəkil seçin
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          JPEG, PNG və ya WEBP · Maksimum 5 MB
-                        </span>
-                      </button>
-                    ) : (
-                      <div className="overflow-hidden rounded border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/35">
-                        {selectedPhotoPreviewUrl && (
-                          <img
-                            src={selectedPhotoPreviewUrl}
-                            alt="Seçilmiş POD şəklinin önizləməsi"
-                            className="max-h-48 w-full bg-slate-100 dark:bg-slate-800/80 object-contain"
-                          />
-                        )}
-                        <div className="flex items-center justify-between gap-2 border-t border-emerald-100 px-3 py-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
-                              {selectedPhotoFile.name}
-                            </p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {formatFileSize(selectedPhotoFile.size)}
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              className="rounded-lg border border-slate-200 dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
-                            >
-                              Dəyiş
-                            </button>
-                            <button
-                              type="button"
-                              onClick={clearSelectedPhoto}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/70 bg-white dark:bg-[#111827] px-2 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60"
-                              title="Seçilmiş şəkli sil"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                              Sil
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {photoFileError && (
-                      <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{photoFileError}</p>
-                    )}
-                  </div>
-                ) : (
-                  <input
-                    type="url"
-                    placeholder="https://example.com/pod-photo.jpg"
-                    value={deliveryPhotoUrl}
-                    onChange={(e) => setDeliveryPhotoUrl(e.target.value)}
-                    className="w-full rounded border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-                  />
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={resetPodModal}
-                  disabled={actionLoading === 'complete'}
-                  className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
-                >
-                  Ləğv et
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading === 'complete'}
-                  className="inline-flex items-center gap-2 rounded bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                >
-                  {actionLoading === 'complete' && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {actionLoading === 'complete' ? 'Yüklənir...' : 'Tamamla'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Ortaq Çatdırılma Tamamlama (POD) Modalı */}
+      <CompleteDeliveryModal
+        open={podModalOpen}
+        shipmentId={shipment.id}
+        trackingNumber={shipment.trackingNumber}
+        destination={shipment.destination}
+        waitingStartedAt={isTerminalWaitingStatus ? null : shipment.waitingStartedAt}
+        waitingEndedAt={shipment.waitingEndedAt}
+        onClose={() => setPodModalOpen(false)}
+        onCompleted={(updated, { photoUploaded }) => {
+          setShipment(updated)
+          setPodModalOpen(false)
+          void refreshHistoryOnly()
+          showToast(
+            photoUploaded
+              ? 'Çatdırılma şəkli yükləndi və çatdırılma uğurla tamamlandı!'
+              : 'Çatdırılma uğurla tamamlandı!',
+          )
+        }}
+      />
 
       {/* POD Şəkli Tam Ekran Lightbox Modalı */}
       {lightboxOpen &&

@@ -143,14 +143,18 @@ class DashboardExportAndAetrTests {
 
         // Complete Shipment 1 (on time)
         mockMvc.perform(put("/api/shipments/" + onTimeShipId + "/complete-delivery")
-                        .header("Authorization", "Bearer " + tokenA))
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Təhvil Alan 1"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isLate").value(false))
                 .andExpect(jsonPath("$.deliveredAt").isNotEmpty());
 
         // Complete Shipment 2 (3 days past scheduledAt -> LATE!)
         mockMvc.perform(put("/api/shipments/" + lateIntlShipId + "/complete-delivery")
-                        .header("Authorization", "Bearer " + tokenA))
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Təhvil Alan 2"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isLate").value(true))
                 .andExpect(jsonPath("$.deliveredAt").isNotEmpty());

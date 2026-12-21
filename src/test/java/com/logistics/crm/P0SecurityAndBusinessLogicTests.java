@@ -304,7 +304,9 @@ class P0SecurityAndBusinessLogicTests {
 
         // 13. Complete Shipment 1, verify cannot delete COMPLETED, CAN delete PENDING Shipment 2 (with history)
         mockMvc.perform(put("/api/shipments/" + shipment1Id + "/complete-delivery")
-                        .header("Authorization", "Bearer " + driverAToken))
+                        .header("Authorization", "Bearer " + driverAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("receiverName", "Rəşad Məmmədov"))))
                 .andExpect(status().isOk());
 
         mockMvc.perform(delete("/api/shipments/" + shipment1Id)

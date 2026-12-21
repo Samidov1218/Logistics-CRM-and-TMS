@@ -1,6 +1,7 @@
 package com.logistics.crm.service;
 
 import com.logistics.crm.config.AppProperties;
+import com.logistics.crm.dto.CompleteDeliveryRequestDto;
 import com.logistics.crm.dto.ShipmentRequestDto;
 import com.logistics.crm.dto.ShipmentResponseDto;
 import com.logistics.crm.entity.Company;
@@ -303,8 +304,19 @@ class ShipmentServiceTest {
         when(shipmentRepository.findByIdAndCompanyId(21L, 1L)).thenReturn(Optional.of(noDeadline));
         when(shipmentRepository.save(any(Shipment.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ShipmentResponseDto completedDto = service20sLater.completeDelivery(21L, null);
+        assertThatThrownBy(() -> service20sLater.completeDelivery(21L, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Təhvil alan");
+        assertThatThrownBy(() -> service20sLater.completeDelivery(21L, new CompleteDeliveryRequestDto("   ", null, null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Təhvil alan");
+
+        ShipmentResponseDto completedDto = service20sLater.completeDelivery(
+                21L,
+                new CompleteDeliveryRequestDto("Rəşad Məmmədov", null, null)
+        );
         assertThat(completedDto.getStatus()).isEqualTo("COMPLETED");
+        assertThat(completedDto.getReceiverName()).isEqualTo("Rəşad Məmmədov");
         assertThat(completedDto.getIsLate()).isFalse();
         assertThat(completedDto.getDeliveredAt()).isEqualTo(completed20sLater);
     }
